@@ -70,7 +70,17 @@ Módulos da API: auth, usuarios, clientes, produtos, pedidos, relatorios.
 
 ## Convenções
 
-- Código (variáveis, tabelas, rotas) em português, sem acentos.
+- **Idioma do código: inglês.** Todo trecho de código novo ou alterado (variáveis, funções,
+  classes, tipos, arquivos, pastas, rotas da API, tabelas/colunas, nomes de campos, chaves de
+  query, comentários) deve estar em inglês. O sistema continua em português para o usuário:
+  strings visíveis (textos de UI, mensagens de erro e de validação, labels, toasts, e-mails,
+  planilhas) ficam em português com acentos. Só strings são exceção.
+  - Vale a partir de 2026-11-23. O código existente ainda está em português (módulos, rotas,
+    schema Prisma, `packages/shared`): não renomeie em massa nem de passagem. Ao tocar em um
+    trecho antigo, siga o novo padrão só no que for novo/alterado e mantenha a consistência
+    local; a migração do legado é uma tarefa separada, combinada com o usuário.
+  - Valores de enum e nomes de tabelas/colunas já existentes no schema Prisma não mudam sem
+    perguntar (regra do schema como fonte da verdade).
 - Banco em snake_case (via `@map`), TypeScript em camelCase.
 - Validação de entrada com schemas de `packages/shared` (nestjs-zod na API).
 - Rotas protegidas com guard JWT + `@Roles()`.
