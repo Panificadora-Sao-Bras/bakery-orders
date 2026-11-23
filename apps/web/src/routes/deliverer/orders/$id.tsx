@@ -1,22 +1,22 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PedidoDetalhe } from '@/features/pedidos/pedido-detalhe';
-import { usePedido } from '@/features/pedidos/queries';
+import { OrderDetails } from '@/features/orders/order-details';
+import { useOrder } from '@/features/orders/queries';
 
-export const Route = createFileRoute('/entregador/pedidos/$id')({ component: PedidoPage });
+export const Route = createFileRoute('/deliverer/orders/$id')({ component: OrderDetailsPage });
 
-function PedidoPage() {
+function OrderDetailsPage() {
   const { id } = Route.useParams();
-  const { data, isPending, error } = usePedido(id);
+  const { data, isPending, error } = useOrder(id);
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/entregador" className="text-muted-foreground flex items-center gap-1.5 text-sm">
+      <Link to="/deliverer" className="text-muted-foreground flex items-center gap-1.5 text-sm">
         <ArrowLeft className="size-4" /> Meus pedidos
       </Link>
       {isPending && <Skeleton className="h-64" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
-      {data && <PedidoDetalhe pedido={data} />}
+      {data && <OrderDetails order={data} />}
     </div>
   );
 }

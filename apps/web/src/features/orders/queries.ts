@@ -1,56 +1,59 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
-  CriarPedidoInput,
-  FiltrosPedidos,
-  PaginaPedidos,
-  Pedido,
-  StatusEntrega,
-  StatusPagamento,
-} from '@pedidos/shared';
+  CreateOrderInput,
+  OrderFilters,
+  OrderPage,
+  Order,
+  DeliveryStatus,
+  PaymentStatus,
+} from '@orders/shared';
 import { api, qs } from '@/lib/api';
 
-const chave = ['pedidos'] as const;
+const baseKey = ['orders'] as const;
 
-export type FiltrosLista = Partial<Omit<FiltrosPedidos, 'page' | 'pageSize'>> & {
+export type ListFilters = Partial<Omit<OrderFilters, 'page' | 'pageSize'>> & {
   page?: number;
   pageSize?: number;
 };
 
-export const usePedidos = (f: FiltrosLista) =>
+export const useOrders = (f: ListFilters) =>
   useQuery({
-    queryKey: [...chave, 'lista', f],
-    queryFn: () => api<PaginaPedidos>(`/pedidos${qs(f)}`),
+    queryKey: [...baseKey, 'list', f],
+    queryFn: () => api<OrderPage>(`/orders${qs(f)}`),
     placeholderData: keepPreviousData,
   });
 
-export const usePedido = (id: string) =>
-  useQuery({ queryKey: [...chave, id], queryFn: () => api<Pedido>(`/pedidos/${id}`) });
+export const useOrder = (id: string) =>
+  useQuery({ queryKey: [...baseKey, id], queryFn: () => api<Order>(`/orders/${id}`) });
 
-export function useCriarPedido() {
+export function useCreateOrder() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (d: CriarPedidoInput) =>
-      api<Pedido>('/pedidos', { method: 'POST', body: JSON.stringify(d) }),
+    mutationFn: (d: CreateOrderInput) =>
+      api<Order>('/orders', { method: 'POST', body: JSON.stringify(d) }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: chave });
-      void qc.invalidateQueries({ queryKey: ['relatorios'] });
+      void qc.invalidateQueries({ queryKey: baseKey });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
     },
   });
 }
 
-function useAtualizarStatus<T>(id: string, sufixo: 'entrega' | 'pagamento') {
+function useUpdateStatus<T>(id: string, suffix: 'delivery' | 'payment') {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (corpo: T) =>
-      api<Pedido>(`/pedidos/${id}/${sufixo}`, { method: 'PATCH', body: JSON.stringify(corpo) }),
+    mutationFn: (payload: T) =>
+      api<Order>(`/orders/${id}/${suffix}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: chave });
-      void qc.invalidateQueries({ queryKey: ['relatorios'] });
+      void qc.invalidateQueries({ queryKey: baseKey });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
     },
   });
 }
 
-export const useAtualizarEntrega = (id: string) =>
-  useAtualizarStatus<{ statusEntrega: StatusEntrega }>(id, 'entrega');
-export const useAtualizarPagamento = (id: string) =>
-  useAtualizarStatus<{ statusPagamento: StatusPagamento }>(id, 'pagamento');
+export const useUpdateDelivery = (id: string) =>
+  useUpdateStatus<{ deliveryStatus: DeliveryStatus }>(id, 'delivery');
+export const useUpdatePayment = (id: string) =>
+  useUpdateStatus<{ paymentStatus: PaymentStatus }>(id, 'payment');

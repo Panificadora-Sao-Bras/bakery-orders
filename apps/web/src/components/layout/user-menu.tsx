@@ -9,49 +9,49 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { setSessao, useSessao } from '@/features/auth/session';
-import { PAPEL_LABEL } from '@/lib/labels';
+import { setSession, useSession } from '@/features/auth/session';
+import { ROLE_LABEL } from '@/lib/labels';
 
-export function iniciais(nome: string) {
-  const p = nome.trim().split(/\s+/);
+export function initials(name: string) {
+  const p = name.trim().split(/\s+/);
   return ((p[0]?.[0] ?? '') + (p.length > 1 ? (p[p.length - 1][0] ?? '') : '')).toUpperCase();
 }
 
-export function useSair() {
+export function useSignOut() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   return () => {
-    setSessao(null);
+    setSession(null);
     qc.clear();
     void navigate({ to: '/login' });
   };
 }
 
 export function UserMenu() {
-  const sessao = useSessao();
-  const sair = useSair();
-  if (!sessao) return null;
-  const { nome, papel, login } = sessao.usuario;
+  const session = useSession();
+  const signOut = useSignOut();
+  if (!session) return null;
+  const { name, role, login } = session.user;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="hover:bg-accent focus-visible:ring-ring/40 flex items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 outline-none focus-visible:ring-2">
         <span className="bg-primary-soft text-accent-foreground grid size-8 place-items-center rounded-full text-xs font-semibold">
-          {iniciais(nome)}
+          {initials(name)}
         </span>
         <span className="hidden text-left leading-tight sm:block">
-          <span className="block text-sm font-medium">{nome}</span>
-          <span className="text-muted-foreground block text-xs">{PAPEL_LABEL[papel]}</span>
+          <span className="block text-sm font-medium">{name}</span>
+          <span className="text-muted-foreground block text-xs">{ROLE_LABEL[role]}</span>
         </span>
         <ChevronDown className="text-muted-foreground size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>
-          <span className="block font-medium">{nome}</span>
+          <span className="block font-medium">{name}</span>
           <span className="text-muted-foreground block text-xs">@{login}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem destructive onSelect={sair}>
+        <DropdownMenuItem destructive onSelect={signOut}>
           <LogOut /> Sair
         </DropdownMenuItem>
       </DropdownMenuContent>

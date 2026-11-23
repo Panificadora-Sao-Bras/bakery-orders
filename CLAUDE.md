@@ -16,36 +16,38 @@ no momento da entrega.
 ## Estrutura
 
 ```
-apps/api/src/modules/<modulo>/   controller, service, dto, <modulo>.module.ts
+apps/api/src/modules/<module>/   controller, service, dto, <module>.module.ts
 apps/web/src/routes/admin/...    painel administrativo (desktop)
-apps/web/src/routes/entregador/  área do entregador (mobile-first, PWA)
+apps/web/src/routes/deliverer/   área do entregador (mobile-first, PWA)
 apps/web/src/features/<feature>/ componentes, hooks e queries por domínio
-packages/shared/src/schemas/     schemas Zod usados nos dois lados
+packages/shared/src/schemas/     schemas Zod usados nos dois lados (pacote `@orders/shared`)
 ```
 
-Módulos da API: auth, usuarios, clientes, produtos, pedidos, relatorios.
+Módulos da API: auth, users, customers, products, orders, reports.
+Rotas da API: `/api/{auth,users,customers,products,orders,reports}` (ex.: `PATCH /orders/:id/delivery`).
 
 ## Regras de domínio (não violar)
 
 - Valores monetários SEMPRE em centavos (Int). Nunca float. Formatar só na UI.
-- Preços têm histórico em `produto_precos` (só inserção, nunca update/delete).
-  Alterar preço = inserir novo registro + atualizar `produtos.preco_atual_centavos`
+- Preços têm histórico em `product_prices` (só inserção, nunca update/delete).
+  Alterar preço = inserir novo registro + atualizar `products.current_price_cents`
   na mesma transação.
-- `pedido_itens.preco_unitario_centavos` é copiado do preço vigente na criação
+- `order_items.unit_price_cents` é copiado do preço vigente na criação
   do pedido e nunca é recalculado. O total do pedido é calculado no backend.
-- Pedido tem dois status independentes: `status_entrega` e `status_pagamento`.
-- Clientes, produtos e usuários não são excluídos: usar `ativo = false`.
-- Pagamento: à vista (DINHEIRO, PIX, CARTAO) ou A_PRAZO com `data_vencimento`.
+- Pedido tem dois status independentes: `delivery_status` (PENDING, DELIVERED,
+  CANCELED) e `payment_status` (PENDING, PAID).
+- Clientes, produtos e usuários não são excluídos: usar `active = false`.
+- Pagamento: à vista (CASH, PIX, CARD) ou ON_CREDIT (a prazo) com `due_date`.
   Dashboard distingue faturado, recebido e a receber.
-- Papéis: ADMIN acessa tudo. ENTREGADOR só cria e lista os próprios pedidos e
-  consulta clientes/produtos ativos.
+- Papéis (`Role`): ADMIN acessa tudo. DELIVERER (entregador) só cria e lista os
+  próprios pedidos e consulta clientes/produtos ativos.
 - Datas de entrega são `date` (sem hora). Fuso: America/Maceio.
 - Modo offline do PWA está fora do escopo por enquanto.
 
 ## Telas principais
 
 - Produtos: listagem dos produtos (ativos por padrão, filtro para inativos) com
-  preço atual; visível para ADMIN e ENTREGADOR. Detalhe do produto mostra o
+  preço atual; visível para ADMIN e DELIVERER (entregador). Detalhe do produto mostra o
   histórico de preços (só ADMIN altera preço).
 - Clientes, usuários: CRUD no admin.
 - Pedidos: criação (admin e entregador), listagem com filtros, marcação de
@@ -55,10 +57,10 @@ Módulos da API: auth, usuarios, clientes, produtos, pedidos, relatorios.
 
 ## Definições financeiras (dashboard e exportação)
 
-- Pedidos CANCELADOS ficam fora de todos os totais.
-- Faturado = soma dos totais com `data_entrega` no período; Recebido = parte do faturado
-  com `status_pagamento = PAGO`; A receber = faturado - recebido; Vencido = A_PRAZO
-  pendente com `data_vencimento` anterior a hoje (America/Maceio).
+- Pedidos CANCELED ficam fora de todos os totais.
+- Faturado = soma dos totais com `delivery_date` no período; Recebido = parte do faturado
+  com `payment_status = PAID`; A receber = faturado - recebido; Vencido = ON_CREDIT
+  pendente com `due_date` anterior a hoje (America/Maceio).
 - Marcar entrega/pagamento é só ADMIN. Entregador registra o pedido já como entregue
   e (à vista) pago, se for o caso.
 
@@ -70,17 +72,19 @@ Módulos da API: auth, usuarios, clientes, produtos, pedidos, relatorios.
 
 ## Convenções
 
-- **Idioma do código: inglês.** Todo trecho de código novo ou alterado (variáveis, funções,
-  classes, tipos, arquivos, pastas, rotas da API, tabelas/colunas, nomes de campos, chaves de
-  query, comentários) deve estar em inglês. O sistema continua em português para o usuário:
-  strings visíveis (textos de UI, mensagens de erro e de validação, labels, toasts, e-mails,
-  planilhas) ficam em português com acentos. Só strings são exceção.
-  - Vale a partir de 2026-11-23. O código existente ainda está em português (módulos, rotas,
-    schema Prisma, `packages/shared`): não renomeie em massa nem de passagem. Ao tocar em um
-    trecho antigo, siga o novo padrão só no que for novo/alterado e mantenha a consistência
-    local; a migração do legado é uma tarefa separada, combinada com o usuário.
-  - Valores de enum e nomes de tabelas/colunas já existentes no schema Prisma não mudam sem
-    perguntar (regra do schema como fonte da verdade).
+- **Idioma do código: inglês.** Todo código (variáveis, funções, classes, tipos, arquivos,
+  pastas, rotas da API, tabelas/colunas, valores de enum, nomes de campos JSON, query params,
+  chaves de query/localStorage, comentários) é escrito em inglês. O sistema continua em
+  português para o usuário: strings visíveis (textos de UI, mensagens de erro e de validação,
+  labels, toasts, planilhas) ficam em português com acentos. Só strings são exceção.
+  - A base inteira já foi migrada para inglês (2026-11-23), inclusive o schema Prisma
+    (migration `rename_to_english`, só renomeação, sem perda de dados) e o pacote
+    `@orders/shared`.
+  - Ao escrever código novo, siga o glossário já usado: User, Customer, Product,
+    ProductPrice, Order, OrderItem; enums Role, DeliveryStatus, PaymentStatus, PaymentMethod.
+  - Mudanças no schema Prisma e nas regras de domínio continuam exigindo confirmação do usuário.
+  - Exceção consciente: nomes de infraestrutura (banco `pedidos_pao`, usuário e container do
+    Postgres no `docker-compose.yml`) seguem em português para não recriar o banco.
 - Banco em snake_case (via `@map`), TypeScript em camelCase.
 - Validação de entrada com schemas de `packages/shared` (nestjs-zod na API).
 - Rotas protegidas com guard JWT + `@Roles()`.

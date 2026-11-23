@@ -1,22 +1,28 @@
-import type { FormaPagamento, StatusEntrega, StatusPagamento } from '@pedidos/shared';
+import type { PaymentMethod, DeliveryStatus, PaymentStatus } from '@orders/shared';
 import { Badge } from '@/components/ui/badge';
-import { ENTREGA_LABEL, FORMA_LABEL, PAGAMENTO_LABEL } from '@/lib/labels';
+import { DELIVERY_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/labels';
 
-export function EntregaBadge({ status }: { status: StatusEntrega }) {
-  const v = status === 'ENTREGUE' ? 'success' : status === 'CANCELADO' ? 'danger' : 'warning';
-  return <Badge variant={v}>{ENTREGA_LABEL[status]}</Badge>;
+export function DeliveryBadge({ status }: { status: DeliveryStatus }) {
+  const v = status === 'DELIVERED' ? 'success' : status === 'CANCELED' ? 'danger' : 'warning';
+  return <Badge variant={v}>{DELIVERY_STATUS_LABEL[status]}</Badge>;
 }
 
-export function PagamentoBadge({ status }: { status: StatusPagamento }) {
+export function PaymentBadge({ status }: { status: PaymentStatus }) {
   return (
-    <Badge variant={status === 'PAGO' ? 'success' : 'warning'}>{PAGAMENTO_LABEL[status]}</Badge>
+    <Badge variant={status === 'PAID' ? 'success' : 'warning'}>
+      {PAYMENT_STATUS_LABEL[status]}
+    </Badge>
   );
 }
 
-export function FormaBadge({ forma }: { forma: FormaPagamento }) {
-  return <Badge variant={forma === 'A_PRAZO' ? 'info' : 'neutral'}>{FORMA_LABEL[forma]}</Badge>;
+export function PaymentMethodBadge({ method }: { method: PaymentMethod }) {
+  return (
+    <Badge variant={method === 'ON_CREDIT' ? 'info' : 'neutral'}>
+      {PAYMENT_METHOD_LABEL[method]}
+    </Badge>
+  );
 }
 
-export function AtivoBadge({ ativo }: { ativo: boolean }) {
-  return <Badge variant={ativo ? 'success' : 'neutral'}>{ativo ? 'Ativo' : 'Inativo'}</Badge>;
+export function ActiveBadge({ active }: { active: boolean }) {
+  return <Badge variant={active ? 'success' : 'neutral'}>{active ? 'Ativo' : 'Inativo'}</Badge>;
 }

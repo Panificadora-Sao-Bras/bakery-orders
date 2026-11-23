@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
-import type { Cliente } from '@pedidos/shared';
+import type { Customer } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,49 +11,49 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useDebounced } from '@/lib/use-debounced';
-import { useClientes } from './queries';
+import { useCustomers } from './queries';
 
-/** Seleção de UM cliente com busca (usado no pedido e nos filtros). */
-export function ClienteSelect({
+/** Pick ONE customer with search (used in the order form and in filters). */
+export function CustomerSelect({
   value,
   onChange,
   placeholder = 'Selecionar cliente',
-  limpavel,
-  invalido,
+  clearable,
+  invalid,
   id,
 }: {
-  value?: Cliente | null;
-  onChange: (c: Cliente | null) => void;
+  value?: Customer | null;
+  onChange: (c: Customer | null) => void;
   placeholder?: string;
-  limpavel?: boolean;
-  invalido?: boolean;
+  clearable?: boolean;
+  invalid?: boolean;
   id?: string;
 }) {
-  const [aberto, setAberto] = useState(false);
-  const [busca, setBusca] = useState('');
-  const termo = useDebounced(busca);
-  const { data, isPending } = useClientes(termo);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const term = useDebounced(search);
+  const { data, isPending } = useCustomers(term);
 
   return (
-    <DropdownMenu open={aberto} onOpenChange={setAberto}>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <div className="relative">
         <DropdownMenuTrigger asChild>
           <button
             id={id}
             type="button"
-            aria-invalid={invalido}
+            aria-invalid={invalid}
             className={cn(
               'border-input bg-card flex h-9 w-full items-center justify-between gap-2 rounded-md border px-3 text-left text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25',
-              invalido && 'border-destructive',
+              invalid && 'border-destructive',
             )}
           >
             <span className={cn('truncate', !value && 'text-muted-foreground/70')}>
-              {value?.nome ?? placeholder}
+              {value?.name ?? placeholder}
             </span>
             <ChevronDown className="text-muted-foreground size-4 shrink-0" />
           </button>
         </DropdownMenuTrigger>
-        {limpavel && value && (
+        {clearable && value && (
           <Button
             type="button"
             variant="ghost"
@@ -76,8 +76,8 @@ export function ClienteSelect({
             autoFocus
             className="pl-8"
             placeholder="Buscar cliente…"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.stopPropagation()}
           />
         </div>
@@ -91,11 +91,11 @@ export function ClienteSelect({
               key={c.id}
               onSelect={() => {
                 onChange(c);
-                setBusca('');
+                setSearch('');
               }}
             >
               <Check className={cn('shrink-0', value?.id === c.id ? 'opacity-100' : 'opacity-0')} />
-              <span className="truncate">{c.nome}</span>
+              <span className="truncate">{c.name}</span>
             </DropdownMenuItem>
           ))}
         </div>

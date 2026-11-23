@@ -11,19 +11,19 @@ import { UserMenu } from './user-menu';
 export interface NavItem {
   to: string;
   label: string;
-  icone: LucideIcon;
-  /** Painel: só ativo na rota exata. */
-  exato?: boolean;
+  icon: LucideIcon;
+  /** Dashboard: only active on the exact route. */
+  exact?: boolean;
 }
 export interface NavSection {
-  titulo: string;
-  itens: NavItem[];
+  title: string;
+  items: NavItem[];
 }
 
-const KEY = 'pedidos.menu-recolhido';
+const KEY = 'bakery.menu-collapsed';
 
-function useRecolhido() {
-  const [recolhido, setRecolhido] = useState(() => {
+function useCollapsed() {
+  const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(KEY) === '1';
     } catch {
@@ -32,54 +32,54 @@ function useRecolhido() {
   });
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, recolhido ? '1' : '0');
+      localStorage.setItem(KEY, collapsed ? '1' : '0');
     } catch {
       /* ignora */
     }
-  }, [recolhido]);
-  return [recolhido, setRecolhido] as const;
+  }, [collapsed]);
+  return [collapsed, setCollapsed] as const;
 }
 
 function NavLinks({
-  secoes,
-  recolhido,
-  onNavegar,
+  sections,
+  collapsed,
+  onNavigate,
 }: {
-  secoes: NavSection[];
-  recolhido?: boolean;
-  onNavegar?: () => void;
+  sections: NavSection[];
+  collapsed?: boolean;
+  onNavigate?: () => void;
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const ativo = (i: NavItem) =>
-    i.exato ? path === i.to : path === i.to || path.startsWith(`${i.to}/`);
+  const active = (i: NavItem) =>
+    i.exact ? path === i.to : path === i.to || path.startsWith(`${i.to}/`);
 
   return (
     <nav aria-label="Menu principal" className="flex flex-col gap-5">
-      {secoes.map((s) => (
-        <div key={s.titulo} className="flex flex-col gap-1">
-          {recolhido ? (
+      {sections.map((s) => (
+        <div key={s.title} className="flex flex-col gap-1">
+          {collapsed ? (
             <div className="bg-border mx-3 mb-1 h-px first:hidden" />
           ) : (
             <p className="text-muted-foreground px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
-              {s.titulo}
+              {s.title}
             </p>
           )}
-          {s.itens.map((i) => (
+          {s.items.map((i) => (
             <Link
               key={i.to}
               to={i.to as never}
-              title={recolhido ? i.label : undefined}
-              onClick={onNavegar}
+              title={collapsed ? i.label : undefined}
+              onClick={onNavigate}
               className={cn(
                 'flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                recolhido && 'justify-center px-0',
-                ativo(i)
+                collapsed && 'justify-center px-0',
+                active(i)
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
               )}
             >
-              <i.icone className="size-[18px] shrink-0" />
-              {!recolhido && <span className="truncate">{i.label}</span>}
+              <i.icon className="size-[18px] shrink-0" />
+              {!collapsed && <span className="truncate">{i.label}</span>}
             </Link>
           ))}
         </div>
@@ -89,47 +89,47 @@ function NavLinks({
 }
 
 export function AppShell({
-  secoes,
+  sections,
   children,
 }: {
-  secoes: NavSection[];
+  sections: NavSection[];
   children: React.ReactNode;
 }) {
-  const [recolhido, setRecolhido] = useRecolhido();
+  const [collapsed, setCollapsed] = useCollapsed();
   const [drawer, setDrawer] = useState(false);
 
   return (
     <div className="min-h-screen">
-      {/* Sidebar desktop */}
+      {/* Desktop sidebar */}
       <aside
         className={cn(
           'bg-card fixed inset-y-0 left-0 z-30 hidden flex-col border-r transition-[width] duration-200 lg:flex',
-          recolhido ? 'w-[76px]' : 'w-64',
+          collapsed ? 'w-[76px]' : 'w-64',
         )}
       >
         <div
-          className={cn('flex h-16 items-center border-b px-4', recolhido && 'justify-center px-0')}
+          className={cn('flex h-16 items-center border-b px-4', collapsed && 'justify-center px-0')}
         >
-          <BrandLogo compacto={recolhido} />
+          <BrandLogo compact={collapsed} />
         </div>
         <div className="flex-1 overflow-y-auto p-3">
-          <NavLinks secoes={secoes} recolhido={recolhido} />
+          <NavLinks sections={sections} collapsed={collapsed} />
         </div>
         <div className="border-t p-3">
           <Button
             variant="ghost"
-            size={recolhido ? 'icon' : 'sm'}
-            className={cn('text-muted-foreground w-full', recolhido && 'mx-auto w-9')}
-            onClick={() => setRecolhido(!recolhido)}
-            title={recolhido ? 'Expandir menu' : 'Recolher menu'}
+            size={collapsed ? 'icon' : 'sm'}
+            className={cn('text-muted-foreground w-full', collapsed && 'mx-auto w-9')}
+            onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? 'Expandir menu' : 'Recolher menu'}
           >
-            {recolhido ? <PanelLeftOpen /> : <PanelLeftClose />}
-            {!recolhido && 'Recolher menu'}
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+            {!collapsed && 'Recolher menu'}
           </Button>
         </div>
       </aside>
 
-      {/* Drawer mobile */}
+      {/* Mobile drawer */}
       <DialogPrimitive.Root open={drawer} onOpenChange={setDrawer}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-40 bg-[#102a1f]/40 lg:hidden" />
@@ -142,14 +142,14 @@ export function AppShell({
               <BrandLogo />
             </div>
             <div className="flex-1 overflow-y-auto p-3">
-              <NavLinks secoes={secoes} onNavegar={() => setDrawer(false)} />
+              <NavLinks sections={sections} onNavigate={() => setDrawer(false)} />
             </div>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
 
       <div
-        className={cn('transition-[padding] duration-200', recolhido ? 'lg:pl-[76px]' : 'lg:pl-64')}
+        className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-[76px]' : 'lg:pl-64')}
       >
         <header className="bg-card/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-6">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setDrawer(true)}>
@@ -157,9 +157,9 @@ export function AppShell({
             <span className="sr-only">Abrir menu</span>
           </Button>
           <div className="lg:hidden">
-            <BrandLogo compacto />
+            <BrandLogo compact />
           </div>
-          <p className="text-muted-foreground hidden text-sm lg:block">{BRAND.descricao}</p>
+          <p className="text-muted-foreground hidden text-sm lg:block">{BRAND.description}</p>
           <div className="ml-auto">
             <UserMenu />
           </div>

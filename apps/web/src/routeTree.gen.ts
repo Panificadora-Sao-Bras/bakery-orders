@@ -11,27 +11,27 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as EntregadorRouteImport } from './routes/entregador'
+import { Route as DelivererRouteImport } from './routes/deliverer'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as EntregadorIndexRouteImport } from './routes/entregador/index'
-import { Route as EntregadorClientesRouteImport } from './routes/entregador/clientes'
-import { Route as EntregadorNovoRouteImport } from './routes/entregador/novo'
-import { Route as EntregadorProdutosRouteImport } from './routes/entregador/produtos'
-import { Route as AdminClientesIndexRouteImport } from './routes/admin/clientes/index'
-import { Route as AdminClientesIdRouteImport } from './routes/admin/clientes/$id'
-import { Route as AdminClientesNovoRouteImport } from './routes/admin/clientes/novo'
-import { Route as AdminPedidosIndexRouteImport } from './routes/admin/pedidos/index'
-import { Route as AdminPedidosIdRouteImport } from './routes/admin/pedidos/$id'
-import { Route as AdminPedidosNovoRouteImport } from './routes/admin/pedidos/novo'
-import { Route as AdminProdutosIndexRouteImport } from './routes/admin/produtos/index'
-import { Route as AdminProdutosIdRouteImport } from './routes/admin/produtos/$id'
-import { Route as AdminProdutosNovoRouteImport } from './routes/admin/produtos/novo'
-import { Route as AdminRelatoriosIndexRouteImport } from './routes/admin/relatorios/index'
-import { Route as AdminUsuariosIndexRouteImport } from './routes/admin/usuarios/index'
-import { Route as AdminUsuariosIdRouteImport } from './routes/admin/usuarios/$id'
-import { Route as AdminUsuariosNovoRouteImport } from './routes/admin/usuarios/novo'
-import { Route as EntregadorPedidosIdRouteImport } from './routes/entregador/pedidos/$id'
+import { Route as DelivererIndexRouteImport } from './routes/deliverer/index'
+import { Route as DelivererCustomersRouteImport } from './routes/deliverer/customers'
+import { Route as DelivererNewRouteImport } from './routes/deliverer/new'
+import { Route as DelivererProductsRouteImport } from './routes/deliverer/products'
+import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
+import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
+import { Route as AdminCustomersNewRouteImport } from './routes/admin/customers/new'
+import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
+import { Route as AdminOrdersIdRouteImport } from './routes/admin/orders/$id'
+import { Route as AdminOrdersNewRouteImport } from './routes/admin/orders/new'
+import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
+import { Route as AdminProductsIdRouteImport } from './routes/admin/products/$id'
+import { Route as AdminProductsNewRouteImport } from './routes/admin/products/new'
+import { Route as AdminReportsIndexRouteImport } from './routes/admin/reports/index'
+import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
+import { Route as AdminUsersIdRouteImport } from './routes/admin/users/$id'
+import { Route as AdminUsersNewRouteImport } from './routes/admin/users/new'
+import { Route as DelivererOrdersIdRouteImport } from './routes/deliverer/orders/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,9 +43,9 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EntregadorRoute = EntregadorRouteImport.update({
-  id: '/entregador',
-  path: '/entregador',
+const DelivererRoute = DelivererRouteImport.update({
+  id: '/deliverer',
+  path: '/deliverer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -58,251 +58,251 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
-const EntregadorIndexRoute = EntregadorIndexRouteImport.update({
+const DelivererIndexRoute = DelivererIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => EntregadorRoute,
+  getParentRoute: () => DelivererRoute,
 } as any)
-const EntregadorClientesRoute = EntregadorClientesRouteImport.update({
-  id: '/clientes',
-  path: '/clientes',
-  getParentRoute: () => EntregadorRoute,
+const DelivererCustomersRoute = DelivererCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => DelivererRoute,
 } as any)
-const EntregadorNovoRoute = EntregadorNovoRouteImport.update({
-  id: '/novo',
-  path: '/novo',
-  getParentRoute: () => EntregadorRoute,
+const DelivererNewRoute = DelivererNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => DelivererRoute,
 } as any)
-const EntregadorProdutosRoute = EntregadorProdutosRouteImport.update({
-  id: '/produtos',
-  path: '/produtos',
-  getParentRoute: () => EntregadorRoute,
+const DelivererProductsRoute = DelivererProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => DelivererRoute,
 } as any)
-const AdminClientesIndexRoute = AdminClientesIndexRouteImport.update({
-  id: '/clientes/',
-  path: '/clientes/',
+const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
+  id: '/customers/',
+  path: '/customers/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminClientesIdRoute = AdminClientesIdRouteImport.update({
-  id: '/clientes/$id',
-  path: '/clientes/$id',
+const AdminCustomersIdRoute = AdminCustomersIdRouteImport.update({
+  id: '/customers/$id',
+  path: '/customers/$id',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminClientesNovoRoute = AdminClientesNovoRouteImport.update({
-  id: '/clientes/novo',
-  path: '/clientes/novo',
+const AdminCustomersNewRoute = AdminCustomersNewRouteImport.update({
+  id: '/customers/new',
+  path: '/customers/new',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminPedidosIndexRoute = AdminPedidosIndexRouteImport.update({
-  id: '/pedidos/',
-  path: '/pedidos/',
+const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminPedidosIdRoute = AdminPedidosIdRouteImport.update({
-  id: '/pedidos/$id',
-  path: '/pedidos/$id',
+const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
+  id: '/orders/$id',
+  path: '/orders/$id',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminPedidosNovoRoute = AdminPedidosNovoRouteImport.update({
-  id: '/pedidos/novo',
-  path: '/pedidos/novo',
+const AdminOrdersNewRoute = AdminOrdersNewRouteImport.update({
+  id: '/orders/new',
+  path: '/orders/new',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminProdutosIndexRoute = AdminProdutosIndexRouteImport.update({
-  id: '/produtos/',
-  path: '/produtos/',
+const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminProdutosIdRoute = AdminProdutosIdRouteImport.update({
-  id: '/produtos/$id',
-  path: '/produtos/$id',
+const AdminProductsIdRoute = AdminProductsIdRouteImport.update({
+  id: '/products/$id',
+  path: '/products/$id',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminProdutosNovoRoute = AdminProdutosNovoRouteImport.update({
-  id: '/produtos/novo',
-  path: '/produtos/novo',
+const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
+  id: '/products/new',
+  path: '/products/new',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminRelatoriosIndexRoute = AdminRelatoriosIndexRouteImport.update({
-  id: '/relatorios/',
-  path: '/relatorios/',
+const AdminReportsIndexRoute = AdminReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminUsuariosIndexRoute = AdminUsuariosIndexRouteImport.update({
-  id: '/usuarios/',
-  path: '/usuarios/',
+const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminUsuariosIdRoute = AdminUsuariosIdRouteImport.update({
-  id: '/usuarios/$id',
-  path: '/usuarios/$id',
+const AdminUsersIdRoute = AdminUsersIdRouteImport.update({
+  id: '/users/$id',
+  path: '/users/$id',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminUsuariosNovoRoute = AdminUsuariosNovoRouteImport.update({
-  id: '/usuarios/novo',
-  path: '/usuarios/novo',
+const AdminUsersNewRoute = AdminUsersNewRouteImport.update({
+  id: '/users/new',
+  path: '/users/new',
   getParentRoute: () => AdminRoute,
 } as any)
-const EntregadorPedidosIdRoute = EntregadorPedidosIdRouteImport.update({
-  id: '/pedidos/$id',
-  path: '/pedidos/$id',
-  getParentRoute: () => EntregadorRoute,
+const DelivererOrdersIdRoute = DelivererOrdersIdRouteImport.update({
+  id: '/orders/$id',
+  path: '/orders/$id',
+  getParentRoute: () => DelivererRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
-  '/entregador': typeof EntregadorRouteWithChildren
+  '/deliverer': typeof DelivererRouteWithChildren
   '/login': typeof LoginRoute
-  '/entregador/clientes': typeof EntregadorClientesRoute
-  '/entregador/novo': typeof EntregadorNovoRoute
-  '/entregador/produtos': typeof EntregadorProdutosRoute
+  '/deliverer/customers': typeof DelivererCustomersRoute
+  '/deliverer/new': typeof DelivererNewRoute
+  '/deliverer/products': typeof DelivererProductsRoute
   '/admin/': typeof AdminIndexRoute
-  '/entregador/': typeof EntregadorIndexRoute
-  '/admin/clientes/$id': typeof AdminClientesIdRoute
-  '/admin/clientes/novo': typeof AdminClientesNovoRoute
-  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
-  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
-  '/admin/produtos/$id': typeof AdminProdutosIdRoute
-  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
-  '/admin/usuarios/$id': typeof AdminUsuariosIdRoute
-  '/admin/usuarios/novo': typeof AdminUsuariosNovoRoute
-  '/entregador/pedidos/$id': typeof EntregadorPedidosIdRoute
-  '/admin/clientes/': typeof AdminClientesIndexRoute
-  '/admin/pedidos/': typeof AdminPedidosIndexRoute
-  '/admin/produtos/': typeof AdminProdutosIndexRoute
-  '/admin/relatorios/': typeof AdminRelatoriosIndexRoute
-  '/admin/usuarios/': typeof AdminUsuariosIndexRoute
+  '/deliverer/': typeof DelivererIndexRoute
+  '/admin/customers/$id': typeof AdminCustomersIdRoute
+  '/admin/customers/new': typeof AdminCustomersNewRoute
+  '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/admin/orders/new': typeof AdminOrdersNewRoute
+  '/admin/products/$id': typeof AdminProductsIdRoute
+  '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/users/$id': typeof AdminUsersIdRoute
+  '/admin/users/new': typeof AdminUsersNewRoute
+  '/deliverer/orders/$id': typeof DelivererOrdersIdRoute
+  '/admin/customers/': typeof AdminCustomersIndexRoute
+  '/admin/orders/': typeof AdminOrdersIndexRoute
+  '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/entregador/clientes': typeof EntregadorClientesRoute
-  '/entregador/novo': typeof EntregadorNovoRoute
-  '/entregador/produtos': typeof EntregadorProdutosRoute
+  '/deliverer/customers': typeof DelivererCustomersRoute
+  '/deliverer/new': typeof DelivererNewRoute
+  '/deliverer/products': typeof DelivererProductsRoute
   '/admin': typeof AdminIndexRoute
-  '/entregador': typeof EntregadorIndexRoute
-  '/admin/clientes/$id': typeof AdminClientesIdRoute
-  '/admin/clientes/novo': typeof AdminClientesNovoRoute
-  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
-  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
-  '/admin/produtos/$id': typeof AdminProdutosIdRoute
-  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
-  '/admin/usuarios/$id': typeof AdminUsuariosIdRoute
-  '/admin/usuarios/novo': typeof AdminUsuariosNovoRoute
-  '/entregador/pedidos/$id': typeof EntregadorPedidosIdRoute
-  '/admin/clientes': typeof AdminClientesIndexRoute
-  '/admin/pedidos': typeof AdminPedidosIndexRoute
-  '/admin/produtos': typeof AdminProdutosIndexRoute
-  '/admin/relatorios': typeof AdminRelatoriosIndexRoute
-  '/admin/usuarios': typeof AdminUsuariosIndexRoute
+  '/deliverer': typeof DelivererIndexRoute
+  '/admin/customers/$id': typeof AdminCustomersIdRoute
+  '/admin/customers/new': typeof AdminCustomersNewRoute
+  '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/admin/orders/new': typeof AdminOrdersNewRoute
+  '/admin/products/$id': typeof AdminProductsIdRoute
+  '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/users/$id': typeof AdminUsersIdRoute
+  '/admin/users/new': typeof AdminUsersNewRoute
+  '/deliverer/orders/$id': typeof DelivererOrdersIdRoute
+  '/admin/customers': typeof AdminCustomersIndexRoute
+  '/admin/orders': typeof AdminOrdersIndexRoute
+  '/admin/products': typeof AdminProductsIndexRoute
+  '/admin/reports': typeof AdminReportsIndexRoute
+  '/admin/users': typeof AdminUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
-  '/entregador': typeof EntregadorRouteWithChildren
+  '/deliverer': typeof DelivererRouteWithChildren
   '/login': typeof LoginRoute
-  '/entregador/clientes': typeof EntregadorClientesRoute
-  '/entregador/novo': typeof EntregadorNovoRoute
-  '/entregador/produtos': typeof EntregadorProdutosRoute
+  '/deliverer/customers': typeof DelivererCustomersRoute
+  '/deliverer/new': typeof DelivererNewRoute
+  '/deliverer/products': typeof DelivererProductsRoute
   '/admin/': typeof AdminIndexRoute
-  '/entregador/': typeof EntregadorIndexRoute
-  '/admin/clientes/$id': typeof AdminClientesIdRoute
-  '/admin/clientes/novo': typeof AdminClientesNovoRoute
-  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
-  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
-  '/admin/produtos/$id': typeof AdminProdutosIdRoute
-  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
-  '/admin/usuarios/$id': typeof AdminUsuariosIdRoute
-  '/admin/usuarios/novo': typeof AdminUsuariosNovoRoute
-  '/entregador/pedidos/$id': typeof EntregadorPedidosIdRoute
-  '/admin/clientes/': typeof AdminClientesIndexRoute
-  '/admin/pedidos/': typeof AdminPedidosIndexRoute
-  '/admin/produtos/': typeof AdminProdutosIndexRoute
-  '/admin/relatorios/': typeof AdminRelatoriosIndexRoute
-  '/admin/usuarios/': typeof AdminUsuariosIndexRoute
+  '/deliverer/': typeof DelivererIndexRoute
+  '/admin/customers/$id': typeof AdminCustomersIdRoute
+  '/admin/customers/new': typeof AdminCustomersNewRoute
+  '/admin/orders/$id': typeof AdminOrdersIdRoute
+  '/admin/orders/new': typeof AdminOrdersNewRoute
+  '/admin/products/$id': typeof AdminProductsIdRoute
+  '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/users/$id': typeof AdminUsersIdRoute
+  '/admin/users/new': typeof AdminUsersNewRoute
+  '/deliverer/orders/$id': typeof DelivererOrdersIdRoute
+  '/admin/customers/': typeof AdminCustomersIndexRoute
+  '/admin/orders/': typeof AdminOrdersIndexRoute
+  '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/admin'
-    | '/entregador'
+    | '/deliverer'
     | '/login'
-    | '/entregador/clientes'
-    | '/entregador/novo'
-    | '/entregador/produtos'
+    | '/deliverer/customers'
+    | '/deliverer/new'
+    | '/deliverer/products'
     | '/admin/'
-    | '/entregador/'
-    | '/admin/clientes/$id'
-    | '/admin/clientes/novo'
-    | '/admin/pedidos/$id'
-    | '/admin/pedidos/novo'
-    | '/admin/produtos/$id'
-    | '/admin/produtos/novo'
-    | '/admin/usuarios/$id'
-    | '/admin/usuarios/novo'
-    | '/entregador/pedidos/$id'
-    | '/admin/clientes/'
-    | '/admin/pedidos/'
-    | '/admin/produtos/'
-    | '/admin/relatorios/'
-    | '/admin/usuarios/'
+    | '/deliverer/'
+    | '/admin/customers/$id'
+    | '/admin/customers/new'
+    | '/admin/orders/$id'
+    | '/admin/orders/new'
+    | '/admin/products/$id'
+    | '/admin/products/new'
+    | '/admin/users/$id'
+    | '/admin/users/new'
+    | '/deliverer/orders/$id'
+    | '/admin/customers/'
+    | '/admin/orders/'
+    | '/admin/products/'
+    | '/admin/reports/'
+    | '/admin/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
-    | '/entregador/clientes'
-    | '/entregador/novo'
-    | '/entregador/produtos'
+    | '/deliverer/customers'
+    | '/deliverer/new'
+    | '/deliverer/products'
     | '/admin'
-    | '/entregador'
-    | '/admin/clientes/$id'
-    | '/admin/clientes/novo'
-    | '/admin/pedidos/$id'
-    | '/admin/pedidos/novo'
-    | '/admin/produtos/$id'
-    | '/admin/produtos/novo'
-    | '/admin/usuarios/$id'
-    | '/admin/usuarios/novo'
-    | '/entregador/pedidos/$id'
-    | '/admin/clientes'
-    | '/admin/pedidos'
-    | '/admin/produtos'
-    | '/admin/relatorios'
-    | '/admin/usuarios'
+    | '/deliverer'
+    | '/admin/customers/$id'
+    | '/admin/customers/new'
+    | '/admin/orders/$id'
+    | '/admin/orders/new'
+    | '/admin/products/$id'
+    | '/admin/products/new'
+    | '/admin/users/$id'
+    | '/admin/users/new'
+    | '/deliverer/orders/$id'
+    | '/admin/customers'
+    | '/admin/orders'
+    | '/admin/products'
+    | '/admin/reports'
+    | '/admin/users'
   id:
     | '__root__'
     | '/'
     | '/admin'
-    | '/entregador'
+    | '/deliverer'
     | '/login'
-    | '/entregador/clientes'
-    | '/entregador/novo'
-    | '/entregador/produtos'
+    | '/deliverer/customers'
+    | '/deliverer/new'
+    | '/deliverer/products'
     | '/admin/'
-    | '/entregador/'
-    | '/admin/clientes/$id'
-    | '/admin/clientes/novo'
-    | '/admin/pedidos/$id'
-    | '/admin/pedidos/novo'
-    | '/admin/produtos/$id'
-    | '/admin/produtos/novo'
-    | '/admin/usuarios/$id'
-    | '/admin/usuarios/novo'
-    | '/entregador/pedidos/$id'
-    | '/admin/clientes/'
-    | '/admin/pedidos/'
-    | '/admin/produtos/'
-    | '/admin/relatorios/'
-    | '/admin/usuarios/'
+    | '/deliverer/'
+    | '/admin/customers/$id'
+    | '/admin/customers/new'
+    | '/admin/orders/$id'
+    | '/admin/orders/new'
+    | '/admin/products/$id'
+    | '/admin/products/new'
+    | '/admin/users/$id'
+    | '/admin/users/new'
+    | '/deliverer/orders/$id'
+    | '/admin/customers/'
+    | '/admin/orders/'
+    | '/admin/products/'
+    | '/admin/reports/'
+    | '/admin/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
-  EntregadorRoute: typeof EntregadorRouteWithChildren
+  DelivererRoute: typeof DelivererRouteWithChildren
   LoginRoute: typeof LoginRoute
 }
 
@@ -322,11 +322,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/entregador': {
-      id: '/entregador'
-      path: '/entregador'
-      fullPath: '/entregador'
-      preLoaderRoute: typeof EntregadorRouteImport
+    '/deliverer': {
+      id: '/deliverer'
+      path: '/deliverer'
+      fullPath: '/deliverer'
+      preLoaderRoute: typeof DelivererRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -343,195 +343,195 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/entregador/': {
-      id: '/entregador/'
+    '/deliverer/': {
+      id: '/deliverer/'
       path: '/'
-      fullPath: '/entregador/'
-      preLoaderRoute: typeof EntregadorIndexRouteImport
-      parentRoute: typeof EntregadorRoute
+      fullPath: '/deliverer/'
+      preLoaderRoute: typeof DelivererIndexRouteImport
+      parentRoute: typeof DelivererRoute
     }
-    '/entregador/clientes': {
-      id: '/entregador/clientes'
-      path: '/clientes'
-      fullPath: '/entregador/clientes'
-      preLoaderRoute: typeof EntregadorClientesRouteImport
-      parentRoute: typeof EntregadorRoute
+    '/deliverer/customers': {
+      id: '/deliverer/customers'
+      path: '/customers'
+      fullPath: '/deliverer/customers'
+      preLoaderRoute: typeof DelivererCustomersRouteImport
+      parentRoute: typeof DelivererRoute
     }
-    '/entregador/novo': {
-      id: '/entregador/novo'
-      path: '/novo'
-      fullPath: '/entregador/novo'
-      preLoaderRoute: typeof EntregadorNovoRouteImport
-      parentRoute: typeof EntregadorRoute
+    '/deliverer/new': {
+      id: '/deliverer/new'
+      path: '/new'
+      fullPath: '/deliverer/new'
+      preLoaderRoute: typeof DelivererNewRouteImport
+      parentRoute: typeof DelivererRoute
     }
-    '/entregador/produtos': {
-      id: '/entregador/produtos'
-      path: '/produtos'
-      fullPath: '/entregador/produtos'
-      preLoaderRoute: typeof EntregadorProdutosRouteImport
-      parentRoute: typeof EntregadorRoute
+    '/deliverer/products': {
+      id: '/deliverer/products'
+      path: '/products'
+      fullPath: '/deliverer/products'
+      preLoaderRoute: typeof DelivererProductsRouteImport
+      parentRoute: typeof DelivererRoute
     }
-    '/admin/clientes/': {
-      id: '/admin/clientes/'
-      path: '/clientes'
-      fullPath: '/admin/clientes/'
-      preLoaderRoute: typeof AdminClientesIndexRouteImport
+    '/admin/customers/': {
+      id: '/admin/customers/'
+      path: '/customers'
+      fullPath: '/admin/customers/'
+      preLoaderRoute: typeof AdminCustomersIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/clientes/$id': {
-      id: '/admin/clientes/$id'
-      path: '/clientes/$id'
-      fullPath: '/admin/clientes/$id'
-      preLoaderRoute: typeof AdminClientesIdRouteImport
+    '/admin/customers/$id': {
+      id: '/admin/customers/$id'
+      path: '/customers/$id'
+      fullPath: '/admin/customers/$id'
+      preLoaderRoute: typeof AdminCustomersIdRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/clientes/novo': {
-      id: '/admin/clientes/novo'
-      path: '/clientes/novo'
-      fullPath: '/admin/clientes/novo'
-      preLoaderRoute: typeof AdminClientesNovoRouteImport
+    '/admin/customers/new': {
+      id: '/admin/customers/new'
+      path: '/customers/new'
+      fullPath: '/admin/customers/new'
+      preLoaderRoute: typeof AdminCustomersNewRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/pedidos/': {
-      id: '/admin/pedidos/'
-      path: '/pedidos'
-      fullPath: '/admin/pedidos/'
-      preLoaderRoute: typeof AdminPedidosIndexRouteImport
+    '/admin/orders/': {
+      id: '/admin/orders/'
+      path: '/orders'
+      fullPath: '/admin/orders/'
+      preLoaderRoute: typeof AdminOrdersIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/pedidos/$id': {
-      id: '/admin/pedidos/$id'
-      path: '/pedidos/$id'
-      fullPath: '/admin/pedidos/$id'
-      preLoaderRoute: typeof AdminPedidosIdRouteImport
+    '/admin/orders/$id': {
+      id: '/admin/orders/$id'
+      path: '/orders/$id'
+      fullPath: '/admin/orders/$id'
+      preLoaderRoute: typeof AdminOrdersIdRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/pedidos/novo': {
-      id: '/admin/pedidos/novo'
-      path: '/pedidos/novo'
-      fullPath: '/admin/pedidos/novo'
-      preLoaderRoute: typeof AdminPedidosNovoRouteImport
+    '/admin/orders/new': {
+      id: '/admin/orders/new'
+      path: '/orders/new'
+      fullPath: '/admin/orders/new'
+      preLoaderRoute: typeof AdminOrdersNewRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/produtos/': {
-      id: '/admin/produtos/'
-      path: '/produtos'
-      fullPath: '/admin/produtos/'
-      preLoaderRoute: typeof AdminProdutosIndexRouteImport
+    '/admin/products/': {
+      id: '/admin/products/'
+      path: '/products'
+      fullPath: '/admin/products/'
+      preLoaderRoute: typeof AdminProductsIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/produtos/$id': {
-      id: '/admin/produtos/$id'
-      path: '/produtos/$id'
-      fullPath: '/admin/produtos/$id'
-      preLoaderRoute: typeof AdminProdutosIdRouteImport
+    '/admin/products/$id': {
+      id: '/admin/products/$id'
+      path: '/products/$id'
+      fullPath: '/admin/products/$id'
+      preLoaderRoute: typeof AdminProductsIdRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/produtos/novo': {
-      id: '/admin/produtos/novo'
-      path: '/produtos/novo'
-      fullPath: '/admin/produtos/novo'
-      preLoaderRoute: typeof AdminProdutosNovoRouteImport
+    '/admin/products/new': {
+      id: '/admin/products/new'
+      path: '/products/new'
+      fullPath: '/admin/products/new'
+      preLoaderRoute: typeof AdminProductsNewRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/relatorios/': {
-      id: '/admin/relatorios/'
-      path: '/relatorios'
-      fullPath: '/admin/relatorios/'
-      preLoaderRoute: typeof AdminRelatoriosIndexRouteImport
+    '/admin/reports/': {
+      id: '/admin/reports/'
+      path: '/reports'
+      fullPath: '/admin/reports/'
+      preLoaderRoute: typeof AdminReportsIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/usuarios/': {
-      id: '/admin/usuarios/'
-      path: '/usuarios'
-      fullPath: '/admin/usuarios/'
-      preLoaderRoute: typeof AdminUsuariosIndexRouteImport
+    '/admin/users/': {
+      id: '/admin/users/'
+      path: '/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AdminUsersIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/usuarios/$id': {
-      id: '/admin/usuarios/$id'
-      path: '/usuarios/$id'
-      fullPath: '/admin/usuarios/$id'
-      preLoaderRoute: typeof AdminUsuariosIdRouteImport
+    '/admin/users/$id': {
+      id: '/admin/users/$id'
+      path: '/users/$id'
+      fullPath: '/admin/users/$id'
+      preLoaderRoute: typeof AdminUsersIdRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/usuarios/novo': {
-      id: '/admin/usuarios/novo'
-      path: '/usuarios/novo'
-      fullPath: '/admin/usuarios/novo'
-      preLoaderRoute: typeof AdminUsuariosNovoRouteImport
+    '/admin/users/new': {
+      id: '/admin/users/new'
+      path: '/users/new'
+      fullPath: '/admin/users/new'
+      preLoaderRoute: typeof AdminUsersNewRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/entregador/pedidos/$id': {
-      id: '/entregador/pedidos/$id'
-      path: '/pedidos/$id'
-      fullPath: '/entregador/pedidos/$id'
-      preLoaderRoute: typeof EntregadorPedidosIdRouteImport
-      parentRoute: typeof EntregadorRoute
+    '/deliverer/orders/$id': {
+      id: '/deliverer/orders/$id'
+      path: '/orders/$id'
+      fullPath: '/deliverer/orders/$id'
+      preLoaderRoute: typeof DelivererOrdersIdRouteImport
+      parentRoute: typeof DelivererRoute
     }
   }
 }
 
 interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
-  AdminClientesIdRoute: typeof AdminClientesIdRoute
-  AdminClientesNovoRoute: typeof AdminClientesNovoRoute
-  AdminPedidosIdRoute: typeof AdminPedidosIdRoute
-  AdminPedidosNovoRoute: typeof AdminPedidosNovoRoute
-  AdminProdutosIdRoute: typeof AdminProdutosIdRoute
-  AdminProdutosNovoRoute: typeof AdminProdutosNovoRoute
-  AdminUsuariosIdRoute: typeof AdminUsuariosIdRoute
-  AdminUsuariosNovoRoute: typeof AdminUsuariosNovoRoute
-  AdminClientesIndexRoute: typeof AdminClientesIndexRoute
-  AdminPedidosIndexRoute: typeof AdminPedidosIndexRoute
-  AdminProdutosIndexRoute: typeof AdminProdutosIndexRoute
-  AdminRelatoriosIndexRoute: typeof AdminRelatoriosIndexRoute
-  AdminUsuariosIndexRoute: typeof AdminUsuariosIndexRoute
+  AdminCustomersIdRoute: typeof AdminCustomersIdRoute
+  AdminCustomersNewRoute: typeof AdminCustomersNewRoute
+  AdminOrdersIdRoute: typeof AdminOrdersIdRoute
+  AdminOrdersNewRoute: typeof AdminOrdersNewRoute
+  AdminProductsIdRoute: typeof AdminProductsIdRoute
+  AdminProductsNewRoute: typeof AdminProductsNewRoute
+  AdminUsersIdRoute: typeof AdminUsersIdRoute
+  AdminUsersNewRoute: typeof AdminUsersNewRoute
+  AdminCustomersIndexRoute: typeof AdminCustomersIndexRoute
+  AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
+  AdminProductsIndexRoute: typeof AdminProductsIndexRoute
+  AdminReportsIndexRoute: typeof AdminReportsIndexRoute
+  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
-  AdminClientesIdRoute: AdminClientesIdRoute,
-  AdminClientesNovoRoute: AdminClientesNovoRoute,
-  AdminPedidosIdRoute: AdminPedidosIdRoute,
-  AdminPedidosNovoRoute: AdminPedidosNovoRoute,
-  AdminProdutosIdRoute: AdminProdutosIdRoute,
-  AdminProdutosNovoRoute: AdminProdutosNovoRoute,
-  AdminUsuariosIdRoute: AdminUsuariosIdRoute,
-  AdminUsuariosNovoRoute: AdminUsuariosNovoRoute,
-  AdminClientesIndexRoute: AdminClientesIndexRoute,
-  AdminPedidosIndexRoute: AdminPedidosIndexRoute,
-  AdminProdutosIndexRoute: AdminProdutosIndexRoute,
-  AdminRelatoriosIndexRoute: AdminRelatoriosIndexRoute,
-  AdminUsuariosIndexRoute: AdminUsuariosIndexRoute,
+  AdminCustomersIdRoute: AdminCustomersIdRoute,
+  AdminCustomersNewRoute: AdminCustomersNewRoute,
+  AdminOrdersIdRoute: AdminOrdersIdRoute,
+  AdminOrdersNewRoute: AdminOrdersNewRoute,
+  AdminProductsIdRoute: AdminProductsIdRoute,
+  AdminProductsNewRoute: AdminProductsNewRoute,
+  AdminUsersIdRoute: AdminUsersIdRoute,
+  AdminUsersNewRoute: AdminUsersNewRoute,
+  AdminCustomersIndexRoute: AdminCustomersIndexRoute,
+  AdminOrdersIndexRoute: AdminOrdersIndexRoute,
+  AdminProductsIndexRoute: AdminProductsIndexRoute,
+  AdminReportsIndexRoute: AdminReportsIndexRoute,
+  AdminUsersIndexRoute: AdminUsersIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
-interface EntregadorRouteChildren {
-  EntregadorClientesRoute: typeof EntregadorClientesRoute
-  EntregadorNovoRoute: typeof EntregadorNovoRoute
-  EntregadorProdutosRoute: typeof EntregadorProdutosRoute
-  EntregadorIndexRoute: typeof EntregadorIndexRoute
-  EntregadorPedidosIdRoute: typeof EntregadorPedidosIdRoute
+interface DelivererRouteChildren {
+  DelivererCustomersRoute: typeof DelivererCustomersRoute
+  DelivererNewRoute: typeof DelivererNewRoute
+  DelivererProductsRoute: typeof DelivererProductsRoute
+  DelivererIndexRoute: typeof DelivererIndexRoute
+  DelivererOrdersIdRoute: typeof DelivererOrdersIdRoute
 }
 
-const EntregadorRouteChildren: EntregadorRouteChildren = {
-  EntregadorClientesRoute: EntregadorClientesRoute,
-  EntregadorNovoRoute: EntregadorNovoRoute,
-  EntregadorProdutosRoute: EntregadorProdutosRoute,
-  EntregadorIndexRoute: EntregadorIndexRoute,
-  EntregadorPedidosIdRoute: EntregadorPedidosIdRoute,
+const DelivererRouteChildren: DelivererRouteChildren = {
+  DelivererCustomersRoute: DelivererCustomersRoute,
+  DelivererNewRoute: DelivererNewRoute,
+  DelivererProductsRoute: DelivererProductsRoute,
+  DelivererIndexRoute: DelivererIndexRoute,
+  DelivererOrdersIdRoute: DelivererOrdersIdRoute,
 }
 
-const EntregadorRouteWithChildren = EntregadorRoute._addFileChildren(
-  EntregadorRouteChildren,
+const DelivererRouteWithChildren = DelivererRoute._addFileChildren(
+  DelivererRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
-  EntregadorRoute: EntregadorRouteWithChildren,
+  DelivererRoute: DelivererRouteWithChildren,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,53 +1,51 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { PapelEnum, criarUsuarioSchema, type Usuario } from '@pedidos/shared';
+import { RoleEnum, createUserSchema, type User } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldError, Input, Select } from '@/components/ui/input';
 
-// Na edição o login não muda e a senha é opcional (vazia = não alterar).
-const editarFormSchema = z.object({
-  nome: criarUsuarioSchema.shape.nome,
-  papel: PapelEnum,
-  ativo: z.boolean(),
-  senha: z.union([z.literal(''), criarUsuarioSchema.shape.senha]),
+// When editing, the login does not change and the password is optional (empty = keep).
+const editFormSchema = z.object({
+  name: createUserSchema.shape.name,
+  role: RoleEnum,
+  active: z.boolean(),
+  password: z.union([z.literal(''), createUserSchema.shape.password]),
 });
-type CriarForm = z.input<typeof criarUsuarioSchema>;
-type EditarForm = z.infer<typeof editarFormSchema>;
+type CreateForm = z.input<typeof createUserSchema>;
+type EditForm = z.infer<typeof editFormSchema>;
 
-export type UsuarioFormProps =
+export type UserFormProps =
   | {
-      modo: 'criar';
-      onSubmit: (v: z.infer<typeof criarUsuarioSchema>) => void;
+      mode: 'criar';
+      onSubmit: (v: z.infer<typeof createUserSchema>) => void;
       pending: boolean;
-      erro?: string;
+      error?: string;
     }
   | {
-      modo: 'editar';
-      usuario: Usuario;
-      onSubmit: (v: EditarForm) => void;
+      mode: 'editar';
+      user: User;
+      onSubmit: (v: EditForm) => void;
       pending: boolean;
-      erro?: string;
+      error?: string;
     };
 
-export function UsuarioForm(props: UsuarioFormProps) {
-  const criando = props.modo === 'criar';
+export function UserForm(props: UserFormProps) {
+  const creating = props.mode === 'criar';
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<CriarForm & Partial<EditarForm>>({
-    resolver: zodResolver(
-      (criando ? criarUsuarioSchema : editarFormSchema) as z.ZodTypeAny,
-    ) as never,
-    defaultValues: criando
-      ? { nome: '', login: '', senha: '', papel: 'ENTREGADOR' }
+  } = useForm<CreateForm & Partial<EditForm>>({
+    resolver: zodResolver((creating ? createUserSchema : editFormSchema) as z.ZodTypeAny) as never,
+    defaultValues: creating
+      ? { name: '', login: '', password: '', role: 'DELIVERER' }
       : {
-          nome: props.usuario.nome,
-          papel: props.usuario.papel,
-          ativo: props.usuario.ativo,
-          senha: '',
+          name: props.user.name,
+          role: props.user.role,
+          active: props.user.active,
+          password: '',
         },
   });
 
@@ -55,39 +53,44 @@ export function UsuarioForm(props: UsuarioFormProps) {
     <form onSubmit={handleSubmit((v) => (props.onSubmit as (v: unknown) => void)(v))}>
       <Card className="max-w-xl">
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nome" htmlFor="nome" error={errors.nome?.message} className="sm:col-span-2">
-            <Input id="nome" {...register('nome')} />
+          <Field label="Nome" htmlFor="name" error={errors.name?.message} className="sm:col-span-2">
+            <Input id="name" {...register('name')} />
           </Field>
           <Field label="Login" htmlFor="login" error={errors.login?.message}>
-            {criando ? (
+            {creating ? (
               <Input id="login" autoCapitalize="none" {...register('login')} />
             ) : (
-              <Input id="login" value={props.usuario.login} disabled readOnly />
+              <Input id="login" value={props.user.login} disabled readOnly />
             )}
           </Field>
-          <Field label="Papel" htmlFor="papel">
-            <Select id="papel" {...register('papel')}>
-              <option value="ENTREGADOR">Entregador</option>
+          <Field label="Papel" htmlFor="role">
+            <Select id="role" {...register('role')}>
+              <option value="DELIVERER">Entregador</option>
               <option value="ADMIN">Administrador</option>
             </Select>
           </Field>
           <Field
-            label={criando ? 'Senha' : 'Nova senha'}
-            htmlFor="senha"
-            error={errors.senha?.message}
-            hint={criando ? undefined : 'Deixe em branco para manter a atual'}
+            label={creating ? 'Senha' : 'Nova senha'}
+            htmlFor="password"
+            error={errors.password?.message}
+            hint={creating ? undefined : 'Deixe em branco para manter a atual'}
             className="sm:col-span-2"
           >
-            <Input id="senha" type="password" autoComplete="new-password" {...register('senha')} />
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              {...register('password')}
+            />
           </Field>
-          {!criando && (
+          {!creating && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <input type="checkbox" className="accent-primary size-4" {...register('ativo')} />
+              <input type="checkbox" className="accent-primary size-4" {...register('active')} />
               Usuário ativo
             </label>
           )}
           <div className="sm:col-span-2">
-            <FieldError message={props.erro} />
+            <FieldError message={props.error} />
           </div>
           <div className="flex justify-end sm:col-span-2">
             <Button type="submit" disabled={props.pending}>

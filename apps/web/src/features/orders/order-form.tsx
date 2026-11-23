@@ -1,116 +1,116 @@
 import { useMemo, useRef, useState } from 'react';
 import { Minus, Plus, ShoppingBasket } from 'lucide-react';
 import { toast } from 'sonner';
-import { criarPedidoSchema, type Cliente, type FormaPagamento, type Pedido } from '@pedidos/shared';
+import { createOrderSchema, type Customer, type PaymentMethod, type Order } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, Input, Textarea } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ClienteSelect } from '@/features/clientes/cliente-select';
-import { useProdutos } from '@/features/produtos/queries';
-import { addDias, brl, hojeISO } from '@/lib/format';
-import { FORMA_LABEL } from '@/lib/labels';
+import { CustomerSelect } from '@/features/customers/customer-select';
+import { useProducts } from '@/features/products/queries';
+import { addDays, brl, todayISO } from '@/lib/format';
+import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
-import { useCriarPedido } from './queries';
+import { useCreateOrder } from './queries';
 
-const FORMAS: FormaPagamento[] = ['DINHEIRO', 'PIX', 'CARTAO', 'A_PRAZO'];
+const PAYMENT_METHODS: PaymentMethod[] = ['CASH', 'PIX', 'CARD', 'ON_CREDIT'];
 
 /**
- * Criação de pedido. Mesmo formulário para admin e entregador:
- * o entregador registra no momento da entrega, então "entregue" e (à vista) "pago"
- * já vêm marcados; o admin pode ajustar.
+ * Order creation. Same form for admin and deliverer: the deliverer registers the
+ * order at delivery time, so "delivered" and (for cash/pix/card) "paid" come
+ * pre-checked; the admin can adjust them.
  */
-export function PedidoForm({
-  modo,
-  onCriado,
+export function OrderForm({
+  mode,
+  onCreated,
 }: {
-  modo: 'admin' | 'entregador';
-  onCriado: (p: Pedido) => void;
+  mode: 'admin' | 'entregador';
+  onCreated: (p: Order) => void;
 }) {
-  const noCampo = modo === 'entregador';
-  const [cliente, setCliente] = useState<Cliente | null>(null);
-  const [dataEntrega, setDataEntrega] = useState(hojeISO);
-  const [forma, setForma] = useState<FormaPagamento>('DINHEIRO');
-  const [vencimento, setVencimento] = useState(() => addDias(hojeISO(), 15));
-  const [entregue, setEntregue] = useState(noCampo);
-  const [pago, setPago] = useState(noCampo);
-  const [obs, setObs] = useState('');
-  const [qtds, setQtds] = useState<Record<string, number>>({});
-  const [erros, setErros] = useState<Record<string, string>>({});
-  const idPedido = useRef(crypto.randomUUID()); // evita duplicar em duplo clique/reenvio
+  const inField = mode === 'entregador';
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [deliveryDate, setDeliveryDate] = useState(todayISO);
+  const [method, setMethod] = useState<PaymentMethod>('CASH');
+  const [dueDate, setDueDate] = useState(() => addDays(todayISO(), 15));
+  const [delivered, setDelivered] = useState(inField);
+  const [paid, setPaid] = useState(inField);
+  const [notes, setNotes] = useState('');
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const orderIdRef = useRef(crypto.randomUUID()); // evita duplicar em duplo clique/reenvio
 
-  const produtos = useProdutos();
-  const criar = useCriarPedido();
-  const aPrazo = forma === 'A_PRAZO';
+  const products = useProducts();
+  const create = useCreateOrder();
+  const onCredit = method === 'ON_CREDIT';
 
-  const linhas = useMemo(
-    () => (produtos.data ?? []).filter((p) => (qtds[p.id] ?? 0) > 0),
-    [produtos.data, qtds],
+  const lines = useMemo(
+    () => (products.data ?? []).filter((p) => (quantities[p.id] ?? 0) > 0),
+    [products.data, quantities],
   );
-  // Só para mostrar: o total oficial é calculado no servidor.
-  const total = linhas.reduce((s, p) => s + p.precoAtualCentavos * (qtds[p.id] ?? 0), 0);
-  const unidades = linhas.reduce((s, p) => s + (qtds[p.id] ?? 0), 0);
+  // Display only: the official total is computed on the server.
+  const total = lines.reduce((s, p) => s + p.currentPriceCents * (quantities[p.id] ?? 0), 0);
+  const unitCount = lines.reduce((s, p) => s + (quantities[p.id] ?? 0), 0);
 
-  const setQtd = (id: string, q: number) => {
-    setErros({});
-    setQtds((s) => ({ ...s, [id]: Math.max(0, Math.min(99999, q)) }));
+  const setQuantity = (id: string, q: number) => {
+    setErrors({});
+    setQuantities((s) => ({ ...s, [id]: Math.max(0, Math.min(99999, q)) }));
   };
 
-  function enviar(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = criarPedidoSchema.safeParse({
-      id: idPedido.current,
-      clienteId: cliente?.id ?? '',
-      dataEntrega,
-      formaPagamento: forma,
-      dataVencimento: aPrazo ? vencimento : null,
-      observacoes: obs,
-      entregue,
-      pago: !aPrazo && pago,
-      itens: linhas.map((p) => ({ produtoId: p.id, quantidade: qtds[p.id] })),
+    const parsed = createOrderSchema.safeParse({
+      id: orderIdRef.current,
+      customerId: customer?.id ?? '',
+      deliveryDate,
+      paymentMethod: method,
+      dueDate: onCredit ? dueDate : null,
+      notes,
+      delivered,
+      paid: !onCredit && paid,
+      items: lines.map((p) => ({ productId: p.id, quantity: quantities[p.id] })),
     });
     if (!parsed.success) {
       const m: Record<string, string> = {};
       for (const i of parsed.error.issues) m[String(i.path[0])] ??= i.message;
-      if (m.clienteId) m.clienteId = 'Selecione o cliente';
-      setErros(m);
+      if (m.customerId) m.customerId = 'Selecione o cliente';
+      setErrors(m);
       toast.error('Confira os campos destacados');
       return;
     }
-    setErros({});
-    criar.mutate(parsed.data, {
+    setErrors({});
+    create.mutate(parsed.data, {
       onSuccess: (p) => {
         toast.success('Pedido registrado');
-        onCriado(p);
+        onCreated(p);
       },
     });
   }
 
   return (
-    <form onSubmit={enviar} className={cn('flex flex-col gap-4', !noCampo && 'max-w-3xl')}>
+    <form onSubmit={submit} className={cn('flex flex-col gap-4', !inField && 'max-w-3xl')}>
       <Card>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Cliente"
-            htmlFor="cliente"
-            error={erros.clienteId}
+            htmlFor="customer"
+            error={errors.customerId}
             className="sm:col-span-2"
           >
-            <ClienteSelect
-              id="cliente"
-              value={cliente}
-              onChange={setCliente}
-              invalido={!!erros.clienteId}
+            <CustomerSelect
+              id="customer"
+              value={customer}
+              onChange={setCustomer}
+              invalid={!!errors.customerId}
             />
           </Field>
-          <Field label="Data da entrega" htmlFor="data" error={erros.dataEntrega}>
+          <Field label="Data da entrega" htmlFor="delivery-date" error={errors.deliveryDate}>
             <Input
-              id="data"
+              id="delivery-date"
               type="date"
-              value={dataEntrega}
+              value={deliveryDate}
               onChange={(e) => {
-                setDataEntrega(e.target.value);
-                setErros({});
+                setDeliveryDate(e.target.value);
+                setErrors({});
               }}
             />
           </Field>
@@ -122,9 +122,9 @@ export function PedidoForm({
           <CardTitle>Produtos</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-1 pt-3">
-          {produtos.isPending && <Skeleton className="h-32" />}
-          {produtos.data?.map((p) => {
-            const q = qtds[p.id] ?? 0;
+          {products.isPending && <Skeleton className="h-32" />}
+          {products.data?.map((p) => {
+            const q = quantities[p.id] ?? 0;
             return (
               <div
                 key={p.id}
@@ -134,9 +134,9 @@ export function PedidoForm({
                 )}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{p.nome}</p>
+                  <p className="truncate text-sm font-medium">{p.name}</p>
                   <p className="text-muted-foreground text-xs">
-                    {brl(p.precoAtualCentavos)} / {p.unidade}
+                    {brl(p.currentPriceCents)} / {p.unit}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -145,36 +145,38 @@ export function PedidoForm({
                     variant="outline"
                     size="icon"
                     disabled={q === 0}
-                    onClick={() => setQtd(p.id, q - 1)}
+                    onClick={() => setQuantity(p.id, q - 1)}
                   >
                     <Minus />
-                    <span className="sr-only">Diminuir {p.nome}</span>
+                    <span className="sr-only">Diminuir {p.name}</span>
                   </Button>
                   <Input
-                    aria-label={`Quantidade de ${p.nome}`}
+                    aria-label={`Quantidade de ${p.name}`}
                     inputMode="numeric"
                     className="h-9 w-14 px-1 text-center tabular-nums"
                     value={q}
-                    onChange={(e) => setQtd(p.id, Number(e.target.value.replace(/\D/g, '')) || 0)}
+                    onChange={(e) =>
+                      setQuantity(p.id, Number(e.target.value.replace(/\D/g, '')) || 0)
+                    }
                     onFocus={(e) => e.target.select()}
                   />
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    onClick={() => setQtd(p.id, q + 1)}
+                    onClick={() => setQuantity(p.id, q + 1)}
                   >
                     <Plus />
-                    <span className="sr-only">Aumentar {p.nome}</span>
+                    <span className="sr-only">Aumentar {p.name}</span>
                   </Button>
                 </div>
                 <p className="w-20 text-right text-sm font-medium tabular-nums">
-                  {q > 0 ? brl(q * p.precoAtualCentavos) : ''}
+                  {q > 0 ? brl(q * p.currentPriceCents) : ''}
                 </p>
               </div>
             );
           })}
-          <FieldError message={erros.itens} />
+          <FieldError message={errors.items} />
         </CardContent>
       </Card>
 
@@ -188,40 +190,40 @@ export function PedidoForm({
             role="radiogroup"
             aria-label="Forma de pagamento"
           >
-            {FORMAS.map((f) => (
+            {PAYMENT_METHODS.map((f) => (
               <button
                 key={f}
                 type="button"
                 role="radio"
-                aria-checked={forma === f}
+                aria-checked={method === f}
                 onClick={() => {
-                  setForma(f);
-                  setErros({});
-                  if (f === 'A_PRAZO') setPago(false);
-                  else if (noCampo) setPago(true);
+                  setMethod(f);
+                  setErrors({});
+                  if (f === 'ON_CREDIT') setPaid(false);
+                  else if (inField) setPaid(true);
                 }}
                 className={cn(
                   'h-10 rounded-lg border text-sm font-medium transition-colors',
-                  forma === f
+                  method === f
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'bg-card hover:bg-accent',
                 )}
               >
-                {FORMA_LABEL[f]}
+                {PAYMENT_METHOD_LABEL[f]}
               </button>
             ))}
           </div>
 
-          {aPrazo && (
-            <Field label="Vencimento" htmlFor="venc" error={erros.dataVencimento}>
+          {onCredit && (
+            <Field label="Vencimento" htmlFor="due-date" error={errors.dueDate}>
               <Input
-                id="venc"
+                id="due-date"
                 type="date"
-                min={dataEntrega}
-                value={vencimento}
+                min={deliveryDate}
+                value={dueDate}
                 onChange={(e) => {
-                  setVencimento(e.target.value);
-                  setErros({});
+                  setDueDate(e.target.value);
+                  setErrors({});
                 }}
               />
             </Field>
@@ -232,46 +234,51 @@ export function PedidoForm({
               <input
                 type="checkbox"
                 className="accent-primary size-4"
-                checked={entregue}
-                onChange={(e) => setEntregue(e.target.checked)}
+                checked={delivered}
+                onChange={(e) => setDelivered(e.target.checked)}
               />
               Entrega já realizada
             </label>
-            {!aPrazo && (
+            {!onCredit && (
               <label className="flex items-center gap-2.5">
                 <input
                   type="checkbox"
                   className="accent-primary size-4"
-                  checked={pago}
-                  onChange={(e) => setPago(e.target.checked)}
+                  checked={paid}
+                  onChange={(e) => setPaid(e.target.checked)}
                 />
                 Pagamento já recebido
               </label>
             )}
           </div>
 
-          <Field label="Observações" htmlFor="obs" error={erros.observacoes}>
-            <Textarea id="obs" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />
+          <Field label="Observações" htmlFor="notes" error={errors.notes}>
+            <Textarea
+              id="notes"
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </Field>
         </CardContent>
       </Card>
 
-      <FieldError message={criar.error?.message} />
+      <FieldError message={create.error?.message} />
 
       <div
         className={cn(
           'bg-card flex items-center justify-between gap-4 rounded-xl border p-4 shadow-sm',
-          noCampo && 'sticky bottom-24 z-10',
+          inField && 'sticky bottom-24 z-10',
         )}
       >
         <div>
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <ShoppingBasket className="size-3.5" /> {unidades} {unidades === 1 ? 'item' : 'itens'}
+            <ShoppingBasket className="size-3.5" /> {unitCount} {unitCount === 1 ? 'item' : 'itens'}
           </p>
           <p className="text-xl font-semibold tabular-nums">{brl(total)}</p>
         </div>
-        <Button type="submit" size="lg" disabled={criar.isPending}>
-          {criar.isPending ? 'Registrando…' : 'Registrar pedido'}
+        <Button type="submit" size="lg" disabled={create.isPending}>
+          {create.isPending ? 'Registrando…' : 'Registrar pedido'}
         </Button>
       </div>
     </form>

@@ -1,35 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AtualizarClienteInput, Cliente, CriarClienteInput } from '@pedidos/shared';
+import type { UpdateCustomerInput, Customer, CreateCustomerInput } from '@orders/shared';
 import { api, qs } from '@/lib/api';
 
-const chave = ['clientes'] as const;
+const baseKey = ['customers'] as const;
 
-export const useClientes = (busca = '', inativos = false) =>
+export const useCustomers = (search = '', inactive = false) =>
   useQuery({
-    queryKey: [...chave, 'lista', { busca, inativos }],
+    queryKey: [...baseKey, 'list', { search, inactive }],
     queryFn: () =>
-      api<Cliente[]>(
-        `/clientes${qs({ q: busca.trim() || undefined, inativos: inativos || undefined })}`,
+      api<Customer[]>(
+        `/customers${qs({ q: search.trim() || undefined, inactive: inactive || undefined })}`,
       ),
   });
 
-export const useCliente = (id: string) =>
-  useQuery({ queryKey: [...chave, id], queryFn: () => api<Cliente>(`/clientes/${id}`) });
+export const useCustomer = (id: string) =>
+  useQuery({ queryKey: [...baseKey, id], queryFn: () => api<Customer>(`/customers/${id}`) });
 
-export function useCriarCliente() {
+export function useCreateCustomer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (d: CriarClienteInput) =>
-      api<Cliente>('/clientes', { method: 'POST', body: JSON.stringify(d) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chave }),
+    mutationFn: (d: CreateCustomerInput) =>
+      api<Customer>('/customers', { method: 'POST', body: JSON.stringify(d) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }
 
-export function useAtualizarCliente(id: string) {
+export function useUpdateCustomer(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (d: AtualizarClienteInput) =>
-      api<Cliente>(`/clientes/${id}`, { method: 'PATCH', body: JSON.stringify(d) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chave }),
+    mutationFn: (d: UpdateCustomerInput) =>
+      api<Customer>(`/customers/${id}`, { method: 'PATCH', body: JSON.stringify(d) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }

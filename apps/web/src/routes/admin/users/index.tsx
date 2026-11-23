@@ -3,29 +3,29 @@ import { useState } from 'react';
 import { Pencil, Plus, UserCog } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
-import { AtivoBadge } from '@/components/shared/status-badges';
+import { ActiveBadge } from '@/components/shared/status-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { useUsuarios } from '@/features/usuarios/queries';
-import { PAPEL_LABEL } from '@/lib/labels';
+import { useUsers } from '@/features/users/queries';
+import { ROLE_LABEL } from '@/lib/labels';
 
-export const Route = createFileRoute('/admin/usuarios/')({ component: UsuariosPage });
+export const Route = createFileRoute('/admin/users/')({ component: UsersPage });
 
-function UsuariosPage() {
-  const [inativos, setInativos] = useState(false);
-  const { data, isPending, error } = useUsuarios(inativos);
+function UsersPage() {
+  const [inactive, setInactive] = useState(false);
+  const { data, isPending, error } = useUsers(inactive);
 
   return (
     <>
       <PageHeader
-        titulo="Usuários"
-        descricao="Administradores e entregadores com acesso ao sistema."
-        acoes={
+        title="Usuários"
+        description="Administradores e entregadores com acesso ao sistema."
+        actions={
           <Button asChild>
-            <Link to="/admin/usuarios/novo">
+            <Link to="/admin/users/new">
               <Plus /> Novo usuário
             </Link>
           </Button>
@@ -37,8 +37,8 @@ function UsuariosPage() {
             <input
               type="checkbox"
               className="accent-primary size-4"
-              checked={inativos}
-              onChange={(e) => setInativos(e.target.checked)}
+              checked={inactive}
+              onChange={(e) => setInactive(e.target.checked)}
             />
             Mostrar inativos
           </label>
@@ -51,7 +51,7 @@ function UsuariosPage() {
         )}
         {error && <p className="text-destructive p-4 text-sm">{error.message}</p>}
         {data && data.length === 0 && (
-          <EmptyState icone={UserCog} titulo="Nenhum usuário encontrado" />
+          <EmptyState icon={UserCog} title="Nenhum usuário encontrado" />
         )}
         {data && data.length > 0 && (
           <Table>
@@ -67,19 +67,19 @@ function UsuariosPage() {
             <tbody>
               {data.map((u) => (
                 <Tr key={u.id}>
-                  <Td className="font-medium">{u.nome}</Td>
+                  <Td className="font-medium">{u.name}</Td>
                   <Td className="text-muted-foreground">@{u.login}</Td>
                   <Td>
-                    <Badge variant={u.papel === 'ADMIN' ? 'info' : 'neutral'}>
-                      {PAPEL_LABEL[u.papel]}
+                    <Badge variant={u.role === 'ADMIN' ? 'info' : 'neutral'}>
+                      {ROLE_LABEL[u.role]}
                     </Badge>
                   </Td>
                   <Td>
-                    <AtivoBadge ativo={u.ativo} />
+                    <ActiveBadge active={u.active} />
                   </Td>
                   <Td className="text-right">
                     <Button asChild variant="ghost" size="sm">
-                      <Link to="/admin/usuarios/$id" params={{ id: u.id }}>
+                      <Link to="/admin/users/$id" params={{ id: u.id }}>
                         <Pencil /> Editar
                       </Link>
                     </Button>

@@ -1,8 +1,8 @@
 import { Input } from '@/components/ui/input';
 
 /**
- * Campo de valor em reais que trabalha em CENTAVOS (Int).
- * Digite só números: 1 2 5 0 -> R$ 12,50 (teclado numérico no celular).
+ * Amount field shown in reais that works in CENTS (Int).
+ * Type digits only: 1 2 5 0 -> R$ 12,50 (numeric keyboard on mobile).
  */
 export function MoneyInput({
   value,
@@ -10,9 +10,9 @@ export function MoneyInput({
   ...props
 }: {
   value: number;
-  onChange: (centavos: number) => void;
+  onChange: (cents: number) => void;
 } & Omit<React.ComponentProps<'input'>, 'value' | 'onChange'>) {
-  const texto = (value / 100).toLocaleString('pt-BR', {
+  const formatted = (value / 100).toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
   });
@@ -20,10 +20,10 @@ export function MoneyInput({
     <Input
       {...props}
       inputMode="numeric"
-      value={texto}
+      value={formatted}
       onChange={(e) => {
-        const digitos = e.target.value.replace(/\D/g, '').slice(0, 9);
-        onChange(digitos ? Number(digitos) : 0);
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
+        onChange(digits ? Number(digits) : 0);
       }}
     />
   );

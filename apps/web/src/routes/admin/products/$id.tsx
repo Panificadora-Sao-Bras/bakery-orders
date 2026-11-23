@@ -5,50 +5,50 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { ProdutoForm } from '@/features/produtos/produto-form';
+import { ProductForm } from '@/features/products/product-form';
 import {
-  useAlterarPreco,
-  useAtualizarProduto,
-  useHistoricoPrecos,
-  useProduto,
-} from '@/features/produtos/queries';
-import { brl, dataHoraBR } from '@/lib/format';
+  useChangePrice,
+  useUpdateProduct,
+  usePriceHistory,
+  useProduct,
+} from '@/features/products/queries';
+import { brl, dateTimeBR } from '@/lib/format';
 
-export const Route = createFileRoute('/admin/produtos/$id')({ component: ProdutoDetalhe });
+export const Route = createFileRoute('/admin/products/$id')({ component: ProductDetails });
 
-function ProdutoDetalhe() {
+function ProductDetails() {
   const { id } = Route.useParams();
-  const { data, isPending, error } = useProduto(id);
-  const atualizar = useAtualizarProduto(id);
-  const alterarPreco = useAlterarPreco(id);
-  const historico = useHistoricoPrecos(id, true);
+  const { data, isPending, error } = useProduct(id);
+  const update = useUpdateProduct(id);
+  const changePrice = useChangePrice(id);
+  const history = usePriceHistory(id, true);
 
   return (
     <>
       <PageHeader
-        titulo={data?.nome ?? 'Produto'}
-        descricao={
-          data ? `Preço atual: ${brl(data.precoAtualCentavos)} por ${data.unidade}` : undefined
+        title={data?.name ?? 'Produto'}
+        description={
+          data ? `Preço atual: ${brl(data.currentPriceCents)} por ${data.unit}` : undefined
         }
-        voltar={{ to: '/admin/produtos', label: 'Produtos' }}
+        back={{ to: '/admin/products', label: 'Produtos' }}
       />
       {isPending && <Skeleton className="h-72" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
       {data && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-6">
-            <ProdutoForm
-              produto={data}
-              pending={atualizar.isPending || alterarPreco.isPending}
-              erro={atualizar.error?.message ?? alterarPreco.error?.message}
-              onSubmit={async ({ ativo, nome, descricao, unidade, precoCentavos }) => {
+            <ProductForm
+              product={data}
+              pending={update.isPending || changePrice.isPending}
+              error={update.error?.message ?? changePrice.error?.message}
+              onSubmit={async ({ active, name, description, unit, priceCents }) => {
                 try {
-                  await atualizar.mutateAsync({ ativo, nome, descricao, unidade });
-                  if (precoCentavos !== data.precoAtualCentavos) {
-                    await alterarPreco.mutateAsync({ precoCentavos });
+                  await update.mutateAsync({ active, name, description, unit });
+                  if (priceCents !== data.currentPriceCents) {
+                    await changePrice.mutateAsync({ priceCents });
                   }
                   toast.success(
-                    ativo === false
+                    active === false
                       ? 'Produto salvo e inativado. Marque "Mostrar inativos" na lista para vê-lo.'
                       : 'Produto atualizado',
                   );
@@ -66,8 +66,8 @@ function ProdutoDetalhe() {
                 </CardTitle>
               </CardHeader>
               <div className="pt-3">
-                {historico.isPending && <Skeleton className="mx-5 mb-5 h-24" />}
-                {historico.data && (
+                {history.isPending && <Skeleton className="mx-5 mb-5 h-24" />}
+                {history.data && (
                   <Table>
                     <Thead>
                       <tr>
@@ -77,18 +77,18 @@ function ProdutoDetalhe() {
                       </tr>
                     </Thead>
                     <tbody>
-                      {historico.data.map((h, i) => (
+                      {history.data.map((h, i) => (
                         <Tr key={h.id}>
                           <Td className="text-muted-foreground">
-                            {dataHoraBR(h.vigenteDesde)}
+                            {dateTimeBR(h.effectiveFrom)}
                             {i === 0 && (
                               <span className="text-primary ml-2 text-xs font-medium">atual</span>
                             )}
                           </Td>
                           <Td className="text-right font-medium tabular-nums">
-                            {brl(h.precoCentavos)}
+                            {brl(h.priceCents)}
                           </Td>
-                          <Td>{h.alteradoPor.nome}</Td>
+                          <Td>{h.changedBy.name}</Td>
                         </Tr>
                       ))}
                     </tbody>

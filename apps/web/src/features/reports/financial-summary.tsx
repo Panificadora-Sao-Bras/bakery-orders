@@ -1,11 +1,11 @@
 import { AlertTriangle, CircleDollarSign, HandCoins, Receipt } from 'lucide-react';
-import type { Dashboard } from '@pedidos/shared';
+import type { Dashboard } from '@orders/shared';
 import { StatCard } from '@/components/shared/stat-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { brl, plural } from '@/lib/format';
 
-export function ResumoFinanceiro({ dados }: { dados?: Dashboard }) {
-  if (!dados) {
+export function FinancialSummary({ input }: { input?: Dashboard }) {
+  if (!input) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
@@ -14,34 +14,29 @@ export function ResumoFinanceiro({ dados }: { dados?: Dashboard }) {
       </div>
     );
   }
-  const t = dados.totais;
+  const t = input.totals;
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
-        titulo="Faturado"
-        valor={brl(t.faturadoCentavos)}
-        detalhe={plural(t.qtdPedidos, 'pedido', 'pedidos')}
-        icone={Receipt}
-        tom="primary"
+        title="Faturado"
+        value={brl(t.invoicedCents)}
+        detail={plural(t.orderCount, 'pedido', 'pedidos')}
+        icon={Receipt}
+        tone="primary"
       />
       <StatCard
-        titulo="Recebido"
-        valor={brl(t.recebidoCentavos)}
-        icone={CircleDollarSign}
-        tom="success"
+        title="Recebido"
+        value={brl(t.receivedCents)}
+        icon={CircleDollarSign}
+        tone="success"
       />
+      <StatCard title="A receber" value={brl(t.receivableCents)} icon={HandCoins} tone="warning" />
       <StatCard
-        titulo="A receber"
-        valor={brl(t.aReceberCentavos)}
-        icone={HandCoins}
-        tom="warning"
-      />
-      <StatCard
-        titulo="Vencido"
-        valor={brl(t.vencidoCentavos)}
-        detalhe="A prazo, passou do vencimento"
-        icone={AlertTriangle}
-        tom={t.vencidoCentavos > 0 ? 'danger' : 'info'}
+        title="Vencido"
+        value={brl(t.overdueCents)}
+        detail="A prazo, passou do vencimento"
+        icon={AlertTriangle}
+        tone={t.overdueCents > 0 ? 'danger' : 'info'}
       />
     </div>
   );

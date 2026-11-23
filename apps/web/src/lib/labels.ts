@@ -1,21 +1,21 @@
-import type { FormaPagamento, Papel, StatusEntrega, StatusPagamento } from '@pedidos/shared';
+import type { PaymentMethod, Role, DeliveryStatus, PaymentStatus } from '@orders/shared';
 
-export const FORMA_LABEL: Record<FormaPagamento, string> = {
-  DINHEIRO: 'Dinheiro',
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  CASH: 'Dinheiro',
   PIX: 'Pix',
-  CARTAO: 'Cartão',
-  A_PRAZO: 'A prazo',
+  CARD: 'Cartão',
+  ON_CREDIT: 'A prazo',
 };
-export const ENTREGA_LABEL: Record<StatusEntrega, string> = {
-  PENDENTE: 'Pendente',
-  ENTREGUE: 'Entregue',
-  CANCELADO: 'Cancelado',
+export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
+  PENDING: 'Pendente',
+  DELIVERED: 'Entregue',
+  CANCELED: 'Cancelado',
 };
-export const PAGAMENTO_LABEL: Record<StatusPagamento, string> = {
-  PENDENTE: 'Pendente',
-  PAGO: 'Pago',
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  PENDING: 'Pendente',
+  PAID: 'Pago',
 };
-export const PAPEL_LABEL: Record<Papel, string> = {
+export const ROLE_LABEL: Record<Role, string> = {
   ADMIN: 'Administrador',
-  ENTREGADOR: 'Entregador',
+  DELIVERER: 'Entregador',
 };

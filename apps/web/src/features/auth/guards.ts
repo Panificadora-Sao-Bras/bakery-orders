@@ -1,17 +1,17 @@
 import { redirect } from '@tanstack/react-router';
-import type { Papel } from '@pedidos/shared';
-import { getSessao } from './session';
+import type { Role } from '@orders/shared';
+import { getSession } from './session';
 
-export function destinoPorPapel(papel: Papel) {
-  return papel === 'ADMIN' ? '/admin' : '/entregador';
+export function roleHome(role: Role) {
+  return role === 'ADMIN' ? '/admin' : '/deliverer';
 }
 
-/** Para uso em `beforeLoad`: exige login e (opcionalmente) um dos papéis. */
-export function exigirPapel(...papeis: Papel[]) {
-  const sessao = getSessao();
-  if (!sessao) throw redirect({ to: '/login' });
-  // ADMIN acessa tudo.
-  if (papeis.length && sessao.usuario.papel !== 'ADMIN' && !papeis.includes(sessao.usuario.papel)) {
-    throw redirect({ to: destinoPorPapel(sessao.usuario.papel) });
+/** For use in `beforeLoad`: requires login and (optionally) one of the roles. */
+export function requireRole(...roles: Role[]) {
+  const session = getSession();
+  if (!session) throw redirect({ to: '/login' });
+  // ADMIN can access everything.
+  if (roles.length && session.user.role !== 'ADMIN' && !roles.includes(session.user.role)) {
+    throw redirect({ to: roleHome(session.user.role) });
   }
 }

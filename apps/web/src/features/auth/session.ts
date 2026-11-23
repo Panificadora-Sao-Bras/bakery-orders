@@ -1,45 +1,45 @@
 import { useSyncExternalStore } from 'react';
-import type { UsuarioAutenticado } from '@pedidos/shared';
+import type { AuthenticatedUser } from '@orders/shared';
 
-// TODO: migrar para cookie httpOnly (por ora localStorage, decisão do projeto).
-const KEY = 'pedidos.sessao';
+// TODO: migrate to an httpOnly cookie (localStorage for now, project decision).
+const KEY = 'bakery.session';
 
-export interface Sessao {
+export interface Session {
   accessToken: string;
-  usuario: UsuarioAutenticado;
+  user: AuthenticatedUser;
 }
 
-let cache: Sessao | null | undefined;
+let cache: Session | null | undefined;
 const listeners = new Set<() => void>();
 
-function ler(): Sessao | null {
+function readStoredSession(): Session | null {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Sessao) : null;
+    return raw ? (JSON.parse(raw) as Session) : null;
   } catch {
     return null;
   }
 }
 
-export function getSessao(): Sessao | null {
-  if (cache === undefined) cache = ler();
+export function getSession(): Session | null {
+  if (cache === undefined) cache = readStoredSession();
   return cache;
 }
 
-export function setSessao(sessao: Sessao | null) {
-  cache = sessao;
+export function setSession(session: Session | null) {
+  cache = session;
   try {
-    if (sessao) localStorage.setItem(KEY, JSON.stringify(sessao));
+    if (session) localStorage.setItem(KEY, JSON.stringify(session));
     else localStorage.removeItem(KEY);
   } catch {
-    // storage indisponível: mantém só em memória
+    // storage unavailable: keep it in memory only
   }
   listeners.forEach((l) => l());
 }
 
-export function useSessao() {
+export function useSession() {
   return useSyncExternalStore((cb) => {
     listeners.add(cb);
     return () => listeners.delete(cb);
-  }, getSessao);
+  }, getSession);
 }

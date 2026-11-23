@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { ClientesMultiSelect } from '@/features/clientes/clientes-multi-select';
-import { addDias, hojeISO, inicioDoMes } from '@/lib/format';
+import { CustomersMultiSelect } from '@/features/customers/customers-multi-select';
+import { addDays, todayISO, startOfMonth } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { FiltroPeriodo } from './queries';
+import type { PeriodFilter } from './queries';
 
 type Preset = 'mes' | '7d' | '30d' | 'mes-anterior' | 'custom';
 
@@ -14,30 +14,30 @@ const PRESETS: { id: Exclude<Preset, 'custom'>; label: string }[] = [
   { id: 'mes-anterior', label: 'Mês anterior' },
 ];
 
-function intervalo(p: Exclude<Preset, 'custom'>) {
-  const hoje = hojeISO();
+function range(p: Exclude<Preset, 'custom'>) {
+  const today = todayISO();
   switch (p) {
     case 'mes':
-      return { de: inicioDoMes(hoje), ate: hoje };
+      return { from: startOfMonth(today), to: today };
     case '7d':
-      return { de: addDias(hoje, -6), ate: hoje };
+      return { from: addDays(today, -6), to: today };
     case '30d':
-      return { de: addDias(hoje, -29), ate: hoje };
+      return { from: addDays(today, -29), to: today };
     case 'mes-anterior': {
-      const fimAnterior = addDias(inicioDoMes(hoje), -1);
-      return { de: inicioDoMes(fimAnterior), ate: fimAnterior };
+      const previousEnd = addDays(startOfMonth(today), -1);
+      return { from: startOfMonth(previousEnd), to: previousEnd };
     }
   }
 }
 
-export const filtroInicial = (): FiltroPeriodo => ({ ...intervalo('mes'), clienteIds: [] });
+export const initialFilter = (): PeriodFilter => ({ ...range('mes'), customerIds: [] });
 
-export function FiltroPeriodoBar({
+export function PeriodFilterBar({
   value,
   onChange,
 }: {
-  value: FiltroPeriodo;
-  onChange: (f: FiltroPeriodo) => void;
+  value: PeriodFilter;
+  onChange: (f: PeriodFilter) => void;
 }) {
   const [preset, setPreset] = useState<Preset>('mes');
 
@@ -49,7 +49,7 @@ export function FiltroPeriodoBar({
             key={p.id}
             onClick={() => {
               setPreset(p.id);
-              onChange({ ...value, ...intervalo(p.id) });
+              onChange({ ...value, ...range(p.id) });
             }}
             className={cn(
               'h-7 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
@@ -65,12 +65,12 @@ export function FiltroPeriodoBar({
           aria-label="De"
           type="date"
           className="w-[9.5rem]"
-          value={value.de}
-          max={value.ate}
+          value={value.from}
+          max={value.to}
           onChange={(e) => {
             if (!e.target.value) return;
             setPreset('custom');
-            onChange({ ...value, de: e.target.value });
+            onChange({ ...value, from: e.target.value });
           }}
         />
         <span className="text-muted-foreground text-sm">até</span>
@@ -78,18 +78,18 @@ export function FiltroPeriodoBar({
           aria-label="Até"
           type="date"
           className="w-[9.5rem]"
-          value={value.ate}
-          min={value.de}
+          value={value.to}
+          min={value.from}
           onChange={(e) => {
             if (!e.target.value) return;
             setPreset('custom');
-            onChange({ ...value, ate: e.target.value });
+            onChange({ ...value, to: e.target.value });
           }}
         />
       </div>
-      <ClientesMultiSelect
-        value={value.clienteIds}
-        onChange={(clienteIds) => onChange({ ...value, clienteIds })}
+      <CustomersMultiSelect
+        value={value.customerIds}
+        onChange={(customerIds) => onChange({ ...value, customerIds })}
       />
     </div>
   );

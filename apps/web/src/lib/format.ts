@@ -1,16 +1,16 @@
 const TZ = 'America/Maceio';
 
-export const brl = (centavos: number) =>
-  (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const brl = (cents: number) =>
+  (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-/** '2026-11-23' -> '23/11/2026' (sem passar por Date: evita erro de fuso). */
-export const dataBR = (iso: string | null | undefined) => {
+/** '2026-11-23' -> '23/11/2026' (without going through Date: avoids timezone bugs). */
+export const dateBR = (iso: string | null | undefined) => {
   if (!iso) return '—';
   const [a, m, d] = iso.slice(0, 10).split('-');
   return `${d}/${m}/${a}`;
 };
 
-export const dataHoraBR = (iso: string | null | undefined) =>
+export const dateTimeBR = (iso: string | null | undefined) =>
   iso
     ? new Date(iso).toLocaleString('pt-BR', {
         timeZone: TZ,
@@ -22,18 +22,18 @@ export const dataHoraBR = (iso: string | null | undefined) =>
       })
     : '—';
 
-/** Data de hoje (AAAA-MM-DD) no fuso America/Maceio. */
-export const hojeISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+/** Today's date (YYYY-MM-DD) in the America/Maceio timezone. */
+export const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 
-export function addDias(iso: string, dias: number) {
+export function addDays(iso: string, days: number) {
   const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
+  d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-export const inicioDoMes = (iso: string) => `${iso.slice(0, 7)}-01`;
+export const startOfMonth = (iso: string) => `${iso.slice(0, 7)}-01`;
 
-export function formatarDocumento(doc: string | null | undefined) {
+export function formatDocument(doc: string | null | undefined) {
   if (!doc) return '—';
   if (doc.length === 11) return doc.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
   if (doc.length === 14)
@@ -41,4 +41,4 @@ export function formatarDocumento(doc: string | null | undefined) {
   return doc;
 }
 
-export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

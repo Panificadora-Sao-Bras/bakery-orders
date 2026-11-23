@@ -1,10 +1,10 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { destinoPorPapel } from '@/features/auth/guards';
-import { getSessao } from '@/features/auth/session';
+import { roleHome } from '@/features/auth/guards';
+import { getSession } from '@/features/auth/session';
 
 export const Route = createFileRoute('/')({
   beforeLoad: () => {
-    const sessao = getSessao();
-    throw redirect({ to: sessao ? destinoPorPapel(sessao.usuario.papel) : '/login' });
+    const session = getSession();
+    throw redirect({ to: session ? roleHome(session.user.role) : '/login' });
   },
 });

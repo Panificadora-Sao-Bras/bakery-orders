@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { PedidoForm } from '@/features/pedidos/pedido-form';
+import { OrderForm } from '@/features/orders/order-form';
 
-export const Route = createFileRoute('/entregador/novo')({ component: NovoPedido });
+export const Route = createFileRoute('/deliverer/new')({ component: NewOrder });
 
-function NovoPedido() {
+function NewOrder() {
   const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-4">
@@ -13,9 +13,9 @@ function NovoPedido() {
           Registre a entrega no momento em que acontece.
         </p>
       </div>
-      <PedidoForm
-        modo="entregador"
-        onCriado={(p) => void navigate({ to: '/entregador/pedidos/$id', params: { id: p.id } })}
+      <OrderForm
+        mode="entregador"
+        onCreated={(p) => void navigate({ to: '/deliverer/orders/$id', params: { id: p.id } })}
       />
     </div>
   );

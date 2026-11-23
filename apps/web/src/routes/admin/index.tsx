@@ -15,43 +15,43 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { FiltroPeriodoBar, filtroInicial } from '@/features/relatorios/filtro-periodo';
-import { useDashboard } from '@/features/relatorios/queries';
-import { ResumoFinanceiro } from '@/features/relatorios/resumo-financeiro';
-import { brl, dataBR } from '@/lib/format';
-import { FORMA_LABEL } from '@/lib/labels';
+import { PeriodFilterBar, initialFilter } from '@/features/reports/period-filter';
+import { useDashboard } from '@/features/reports/queries';
+import { FinancialSummary } from '@/features/reports/financial-summary';
+import { brl, dateBR } from '@/lib/format';
+import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 
-export const Route = createFileRoute('/admin/')({ component: Painel });
+export const Route = createFileRoute('/admin/')({ component: DashboardPage });
 
-function Painel() {
-  const [filtro, setFiltro] = useState(filtroInicial);
-  const { data, isError, error } = useDashboard(filtro);
+function DashboardPage() {
+  const [filter, setFilter] = useState(initialFilter);
+  const { data, isError, error } = useDashboard(filter);
 
-  const serie = (data?.porDia ?? []).map((d) => ({
-    data: d.data.slice(8) + '/' + d.data.slice(5, 7),
-    iso: d.data,
-    Faturado: d.faturadoCentavos / 100,
-    Recebido: d.recebidoCentavos / 100,
+  const series = (data?.byDay ?? []).map((d) => ({
+    label: d.date.slice(8) + '/' + d.date.slice(5, 7),
+    iso: d.date,
+    invoiced: d.invoicedCents / 100,
+    received: d.receivedCents / 100,
   }));
-  const maxForma = Math.max(1, ...(data?.porFormaPagamento ?? []).map((f) => f.totalCentavos));
+  const maxMethod = Math.max(1, ...(data?.byPaymentMethod ?? []).map((f) => f.totalCents));
 
   return (
     <>
       <PageHeader
-        titulo="Painel"
-        descricao={`Resultado de ${dataBR(filtro.de)} a ${dataBR(filtro.ate)}.`}
-        acoes={
+        title="Painel"
+        description={`Resultado de ${dateBR(filter.from)} a ${dateBR(filter.to)}.`}
+        actions={
           <Button asChild>
-            <Link to="/admin/pedidos/novo">
+            <Link to="/admin/orders/new">
               <Plus /> Novo pedido
             </Link>
           </Button>
         }
       />
       <div className="flex flex-col gap-6">
-        <FiltroPeriodoBar value={filtro} onChange={setFiltro} />
+        <PeriodFilterBar value={filter} onChange={setFilter} />
         {isError && <p className="text-destructive text-sm">{error.message}</p>}
-        <ResumoFinanceiro dados={data} />
+        <FinancialSummary input={data} />
 
         <div className="grid gap-6 xl:grid-cols-3">
           <Card className="xl:col-span-2">
@@ -61,10 +61,10 @@ function Painel() {
             </CardHeader>
             <CardContent className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={serie} margin={{ left: -8, right: 4, top: 8 }} barGap={2}>
+                <BarChart data={series} margin={{ left: -8, right: 4, top: 8 }} barGap={2}>
                   <CartesianGrid vertical={false} stroke="#dde8e1" />
                   <XAxis
-                    dataKey="data"
+                    dataKey="label"
                     tickLine={false}
                     axisLine={false}
                     fontSize={12}
@@ -80,11 +80,11 @@ function Painel() {
                   <Tooltip
                     cursor={{ fill: '#eef4f0' }}
                     formatter={(v) => brl(Math.round(Number(v) * 100))}
-                    labelFormatter={(_, p) => dataBR(p?.[0]?.payload?.iso)}
+                    labelFormatter={(_, p) => dateBR(p?.[0]?.payload?.iso)}
                   />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="Faturado" fill="#9fcdb8" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="Recebido" fill="#177354" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="invoiced" name="Faturado" fill="#9fcdb8" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="received" name="Recebido" fill="#177354" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -95,19 +95,19 @@ function Painel() {
               <CardTitle>Por forma de pagamento</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              {data?.porFormaPagamento.length === 0 && (
+              {data?.byPaymentMethod.length === 0 && (
                 <p className="text-muted-foreground text-sm">Sem pedidos no período.</p>
               )}
-              {data?.porFormaPagamento.map((f) => (
-                <div key={f.forma}>
+              {data?.byPaymentMethod.map((f) => (
+                <div key={f.method}>
                   <div className="mb-1.5 flex justify-between text-sm">
-                    <span className="font-medium">{FORMA_LABEL[f.forma]}</span>
-                    <span className="tabular-nums">{brl(f.totalCentavos)}</span>
+                    <span className="font-medium">{PAYMENT_METHOD_LABEL[f.method]}</span>
+                    <span className="tabular-nums">{brl(f.totalCents)}</span>
                   </div>
                   <div className="bg-muted h-2 overflow-hidden rounded-full">
                     <div
                       className="bg-primary h-full rounded-full"
-                      style={{ width: `${(f.totalCentavos / maxForma) * 100}%` }}
+                      style={{ width: `${(f.totalCents / maxMethod) * 100}%` }}
                     />
                   </div>
                 </div>
@@ -122,7 +122,7 @@ function Painel() {
             <CardDescription>Por valor faturado no período.</CardDescription>
           </CardHeader>
           <div className="pt-3">
-            {data?.topClientes.length === 0 ? (
+            {data?.topCustomers.length === 0 ? (
               <p className="text-muted-foreground px-5 pb-5 text-sm">Sem pedidos no período.</p>
             ) : (
               <Table>
@@ -134,11 +134,11 @@ function Painel() {
                   </tr>
                 </Thead>
                 <tbody>
-                  {data?.topClientes.map((c) => (
-                    <Tr key={c.clienteId}>
-                      <Td className="font-medium">{c.nome}</Td>
-                      <Td className="text-right tabular-nums">{brl(c.faturadoCentavos)}</Td>
-                      <Td className="text-right tabular-nums">{brl(c.aReceberCentavos)}</Td>
+                  {data?.topCustomers.map((c) => (
+                    <Tr key={c.customerId}>
+                      <Td className="font-medium">{c.name}</Td>
+                      <Td className="text-right tabular-nums">{brl(c.invoicedCents)}</Td>
+                      <Td className="text-right tabular-nums">{brl(c.receivableCents)}</Td>
                     </Tr>
                   ))}
                 </tbody>

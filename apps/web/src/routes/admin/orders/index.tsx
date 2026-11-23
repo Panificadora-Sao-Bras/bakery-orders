@@ -4,52 +4,52 @@ import { z } from 'zod';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
 import { Pagination } from '@/components/shared/pagination';
-import { EntregaBadge, FormaBadge, PagamentoBadge } from '@/components/shared/status-badges';
+import { DeliveryBadge, PaymentMethodBadge, PaymentBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { FiltrosPedidosBar } from '@/features/pedidos/filtros-pedidos';
-import { usePedidos, type FiltrosLista } from '@/features/pedidos/queries';
-import { brl, dataBR } from '@/lib/format';
+import { OrderFiltersBar } from '@/features/orders/order-filters-bar';
+import { useOrders, type ListFilters } from '@/features/orders/queries';
+import { brl, dateBR } from '@/lib/format';
 
-const buscaSchema = z.object({
-  clienteId: z.string().optional(),
-  statusEntrega: z.enum(['PENDENTE', 'ENTREGUE', 'CANCELADO']).optional(),
-  statusPagamento: z.enum(['PENDENTE', 'PAGO']).optional(),
-  formaPagamento: z.enum(['DINHEIRO', 'PIX', 'CARTAO', 'A_PRAZO']).optional(),
-  de: z.string().optional(),
-  ate: z.string().optional(),
+const searchSchema = z.object({
+  customerId: z.string().optional(),
+  deliveryStatus: z.enum(['PENDING', 'DELIVERED', 'CANCELED']).optional(),
+  paymentStatus: z.enum(['PENDING', 'PAID']).optional(),
+  paymentMethod: z.enum(['CASH', 'PIX', 'CARD', 'ON_CREDIT']).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
   page: z.number().optional(),
 });
 
-export const Route = createFileRoute('/admin/pedidos/')({
-  validateSearch: buscaSchema,
-  component: PedidosPage,
+export const Route = createFileRoute('/admin/orders/')({
+  validateSearch: searchSchema,
+  component: OrdersPage,
 });
 
-function PedidosPage() {
-  const busca = Route.useSearch();
+function OrdersPage() {
+  const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const filtros: FiltrosLista = { ...busca, page: busca.page ?? 1, pageSize: 15 };
-  const { data, isPending, error } = usePedidos(filtros);
+  const filters: ListFilters = { ...search, page: search.page ?? 1, pageSize: 15 };
+  const { data, isPending, error } = useOrders(filters);
 
   return (
     <>
       <PageHeader
-        titulo="Pedidos"
-        descricao="Acompanhe entregas e pagamentos."
-        acoes={
+        title="Pedidos"
+        description="Acompanhe entregas e pagamentos."
+        actions={
           <Button asChild>
-            <Link to="/admin/pedidos/novo">
+            <Link to="/admin/orders/new">
               <Plus /> Novo pedido
             </Link>
           </Button>
         }
       />
       <Card>
-        <FiltrosPedidosBar
-          filtros={filtros}
+        <OrderFiltersBar
+          filters={filters}
           onChange={(f) => void navigate({ search: { ...f, pageSize: undefined } as never })}
         />
         {isPending && (
@@ -60,14 +60,14 @@ function PedidosPage() {
           </div>
         )}
         {error && <p className="text-destructive p-4 text-sm">{error.message}</p>}
-        {data && data.itens.length === 0 && (
+        {data && data.items.length === 0 && (
           <EmptyState
-            icone={ClipboardList}
-            titulo="Nenhum pedido encontrado"
-            descricao="Ajuste os filtros ou registre um novo pedido."
+            icon={ClipboardList}
+            title="Nenhum pedido encontrado"
+            description="Ajuste os filtros ou registre um novo pedido."
           />
         )}
-        {data && data.itens.length > 0 && (
+        {data && data.items.length > 0 && (
           <>
             <Table>
               <Thead>
@@ -82,26 +82,26 @@ function PedidosPage() {
                 </tr>
               </Thead>
               <tbody>
-                {data.itens.map((p) => (
+                {data.items.map((p) => (
                   <Tr key={p.id} className="hover:bg-muted/40">
-                    <Td className="whitespace-nowrap tabular-nums">{dataBR(p.dataEntrega)}</Td>
+                    <Td className="whitespace-nowrap tabular-nums">{dateBR(p.deliveryDate)}</Td>
                     <Td>
-                      <p className="font-medium">{p.cliente.nome}</p>
-                      <p className="text-muted-foreground text-xs">por {p.criadoPor.nome}</p>
+                      <p className="font-medium">{p.customer.name}</p>
+                      <p className="text-muted-foreground text-xs">por {p.createdBy.name}</p>
                     </Td>
                     <Td className="hidden lg:table-cell">
-                      <FormaBadge forma={p.formaPagamento} />
+                      <PaymentMethodBadge method={p.paymentMethod} />
                     </Td>
                     <Td>
-                      <EntregaBadge status={p.statusEntrega} />
+                      <DeliveryBadge status={p.deliveryStatus} />
                     </Td>
                     <Td>
-                      <PagamentoBadge status={p.statusPagamento} />
+                      <PaymentBadge status={p.paymentStatus} />
                     </Td>
-                    <Td className="text-right font-medium tabular-nums">{brl(p.totalCentavos)}</Td>
+                    <Td className="text-right font-medium tabular-nums">{brl(p.totalCents)}</Td>
                     <Td className="text-right">
                       <Button asChild variant="ghost" size="sm">
-                        <Link to="/admin/pedidos/$id" params={{ id: p.id }}>
+                        <Link to="/admin/orders/$id" params={{ id: p.id }}>
                           Abrir
                         </Link>
                       </Button>

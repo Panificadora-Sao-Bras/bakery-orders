@@ -1,17 +1,17 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { PageHeader } from '@/components/shared/page-header';
-import { PedidoForm } from '@/features/pedidos/pedido-form';
+import { OrderForm } from '@/features/orders/order-form';
 
-export const Route = createFileRoute('/admin/pedidos/novo')({ component: NovoPedido });
+export const Route = createFileRoute('/admin/orders/new')({ component: NewOrder });
 
-function NovoPedido() {
+function NewOrder() {
   const navigate = useNavigate();
   return (
     <>
-      <PageHeader titulo="Novo pedido" voltar={{ to: '/admin/pedidos', label: 'Pedidos' }} />
-      <PedidoForm
-        modo="admin"
-        onCriado={(p) => void navigate({ to: '/admin/pedidos/$id', params: { id: p.id } })}
+      <PageHeader title="Novo pedido" back={{ to: '/admin/orders', label: 'Pedidos' }} />
+      <OrderForm
+        mode="admin"
+        onCreated={(p) => void navigate({ to: '/admin/orders/$id', params: { id: p.id } })}
       />
     </>
   );

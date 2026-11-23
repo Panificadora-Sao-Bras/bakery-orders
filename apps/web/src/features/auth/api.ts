@@ -1,5 +1,5 @@
-import type { LoginInput, LoginResposta } from '@pedidos/shared';
+import type { LoginInput, LoginResponse } from '@orders/shared';
 import { api } from '@/lib/api';
 
-export const login = (dados: LoginInput) =>
-  api<LoginResposta>('/auth/login', { method: 'POST', body: JSON.stringify(dados) });
+export const login = (input: LoginInput) =>
+  api<LoginResponse>('/auth/login', { method: 'POST', body: JSON.stringify(input) });

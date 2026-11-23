@@ -1,54 +1,54 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
-  AlterarPrecoInput,
-  AtualizarProdutoInput,
-  CriarProdutoInput,
-  Produto,
-  ProdutoPreco,
-} from '@pedidos/shared';
+  ChangePriceInput,
+  UpdateProductInput,
+  CreateProductInput,
+  Product,
+  ProductPrice,
+} from '@orders/shared';
 import { api, qs } from '@/lib/api';
 
-const chave = ['produtos'] as const;
+const baseKey = ['products'] as const;
 
-export const useProdutos = (inativos = false) =>
+export const useProducts = (inactive = false) =>
   useQuery({
-    queryKey: [...chave, 'lista', { inativos }],
-    queryFn: () => api<Produto[]>(`/produtos${qs({ inativos: inativos || undefined })}`),
+    queryKey: [...baseKey, 'list', { inactive }],
+    queryFn: () => api<Product[]>(`/products${qs({ inactive: inactive || undefined })}`),
   });
 
-export const useProduto = (id: string) =>
-  useQuery({ queryKey: [...chave, id], queryFn: () => api<Produto>(`/produtos/${id}`) });
+export const useProduct = (id: string) =>
+  useQuery({ queryKey: [...baseKey, id], queryFn: () => api<Product>(`/products/${id}`) });
 
-export const useHistoricoPrecos = (id: string, habilitado: boolean) =>
+export const usePriceHistory = (id: string, enabled: boolean) =>
   useQuery({
-    queryKey: [...chave, id, 'precos'],
-    queryFn: () => api<ProdutoPreco[]>(`/produtos/${id}/precos`),
-    enabled: habilitado,
+    queryKey: [...baseKey, id, 'prices'],
+    queryFn: () => api<ProductPrice[]>(`/products/${id}/prices`),
+    enabled: enabled,
   });
 
-export function useCriarProduto() {
+export function useCreateProduct() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (d: CriarProdutoInput) =>
-      api<Produto>('/produtos', { method: 'POST', body: JSON.stringify(d) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chave }),
+    mutationFn: (d: CreateProductInput) =>
+      api<Product>('/products', { method: 'POST', body: JSON.stringify(d) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }
 
-export function useAtualizarProduto(id: string) {
+export function useUpdateProduct(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (d: AtualizarProdutoInput) =>
-      api<Produto>(`/produtos/${id}`, { method: 'PATCH', body: JSON.stringify(d) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chave }),
+    mutationFn: (d: UpdateProductInput) =>
+      api<Product>(`/products/${id}`, { method: 'PATCH', body: JSON.stringify(d) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }
 
-export function useAlterarPreco(id: string) {
+export function useChangePrice(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (d: AlterarPrecoInput) =>
-      api<Produto>(`/produtos/${id}/precos`, { method: 'POST', body: JSON.stringify(d) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chave }),
+    mutationFn: (d: ChangePriceInput) =>
+      api<Product>(`/products/${id}/prices`, { method: 'POST', body: JSON.stringify(d) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }

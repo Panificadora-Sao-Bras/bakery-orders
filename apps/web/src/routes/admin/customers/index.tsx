@@ -3,32 +3,32 @@ import { useState } from 'react';
 import { Pencil, Plus, Search, Users } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
-import { AtivoBadge } from '@/components/shared/status-badges';
+import { ActiveBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { useClientes } from '@/features/clientes/queries';
+import { useCustomers } from '@/features/customers/queries';
 import { useDebounced } from '@/lib/use-debounced';
-import { formatarDocumento } from '@/lib/format';
+import { formatDocument } from '@/lib/format';
 
-export const Route = createFileRoute('/admin/clientes/')({ component: ClientesPage });
+export const Route = createFileRoute('/admin/customers/')({ component: CustomersPage });
 
-function ClientesPage() {
-  const [busca, setBusca] = useState('');
-  const [inativos, setInativos] = useState(false);
-  const termo = useDebounced(busca);
-  const { data, isPending, error } = useClientes(termo, inativos);
+function CustomersPage() {
+  const [search, setSearch] = useState('');
+  const [inactive, setInactive] = useState(false);
+  const term = useDebounced(search);
+  const { data, isPending, error } = useCustomers(term, inactive);
 
   return (
     <>
       <PageHeader
-        titulo="Clientes"
-        descricao="Quem recebe as entregas da distribuidora."
-        acoes={
+        title="Clientes"
+        description="Quem recebe as entregas da distribuidora."
+        actions={
           <Button asChild>
-            <Link to="/admin/clientes/novo">
+            <Link to="/admin/customers/new">
               <Plus /> Novo cliente
             </Link>
           </Button>
@@ -41,16 +41,16 @@ function ClientesPage() {
             <Input
               className="pl-9"
               placeholder="Buscar por nome, documento ou telefone"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               className="accent-primary size-4"
-              checked={inativos}
-              onChange={(e) => setInativos(e.target.checked)}
+              checked={inactive}
+              onChange={(e) => setInactive(e.target.checked)}
             />
             Mostrar inativos
           </label>
@@ -65,17 +65,17 @@ function ClientesPage() {
         {error && <p className="text-destructive p-4 text-sm">{error.message}</p>}
         {data && data.length === 0 && (
           <EmptyState
-            icone={Users}
-            titulo={termo ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}
-            descricao={
-              termo
+            icon={Users}
+            title={term ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}
+            description={
+              term
                 ? 'Tente outro termo de busca.'
                 : 'Cadastre o primeiro cliente para começar a registrar pedidos.'
             }
-            acao={
-              !termo && (
+            action={
+              !term && (
                 <Button asChild>
-                  <Link to="/admin/clientes/novo">
+                  <Link to="/admin/customers/new">
                     <Plus /> Novo cliente
                   </Link>
                 </Button>
@@ -98,25 +98,21 @@ function ClientesPage() {
               {data.map((c) => (
                 <Tr key={c.id}>
                   <Td>
-                    <p className="font-medium">{c.nome}</p>
-                    {c.endereco && (
-                      <p className="text-muted-foreground max-w-xs truncate text-xs">
-                        {c.endereco}
-                      </p>
+                    <p className="font-medium">{c.name}</p>
+                    {c.address && (
+                      <p className="text-muted-foreground max-w-xs truncate text-xs">{c.address}</p>
                     )}
                   </Td>
                   <Td className="text-muted-foreground hidden md:table-cell">
-                    {formatarDocumento(c.documento)}
+                    {formatDocument(c.document)}
                   </Td>
-                  <Td className="text-muted-foreground hidden sm:table-cell">
-                    {c.telefone ?? '—'}
-                  </Td>
+                  <Td className="text-muted-foreground hidden sm:table-cell">{c.phone ?? '—'}</Td>
                   <Td>
-                    <AtivoBadge ativo={c.ativo} />
+                    <ActiveBadge active={c.active} />
                   </Td>
                   <Td className="text-right">
                     <Button asChild variant="ghost" size="sm">
-                      <Link to="/admin/clientes/$id" params={{ id: c.id }}>
+                      <Link to="/admin/customers/$id" params={{ id: c.id }}>
                         <Pencil /> Editar
                       </Link>
                     </Button>

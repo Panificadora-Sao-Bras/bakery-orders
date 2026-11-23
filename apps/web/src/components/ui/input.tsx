@@ -2,22 +2,22 @@ import * as React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const campo =
+const fieldClasses =
   'w-full rounded-md border border-input bg-card px-3 text-sm outline-none transition-shadow placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70 aria-invalid:border-destructive';
 
 function Input({ className, ...props }: React.ComponentProps<'input'>) {
-  return <input className={cn(campo, 'h-9', className)} {...props} />;
+  return <input className={cn(fieldClasses, 'h-9', className)} {...props} />;
 }
 
 function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
-  return <textarea className={cn(campo, 'min-h-20 py-2', className)} {...props} />;
+  return <textarea className={cn(fieldClasses, 'min-h-20 py-2', className)} {...props} />;
 }
 
-/** Select nativo com a seta trocada pelo mesmo ícone dos demais campos (ChevronDown 16px). */
+/** Native select with the arrow swapped for the same icon as the other fields (ChevronDown 16px). */
 function Select({ className, children, ...props }: React.ComponentProps<'select'>) {
   return (
     <div className="relative w-full">
-      <select className={cn(campo, 'h-9 appearance-none pr-9', className)} {...props}>
+      <select className={cn(fieldClasses, 'h-9 appearance-none pr-9', className)} {...props}>
         {children}
       </select>
       <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
@@ -33,7 +33,7 @@ function FieldError({ message }: { message?: string }) {
   return message ? <p className="text-destructive text-[13px]">{message}</p> : null;
 }
 
-/** Label + controle + erro/ajuda, empilhados. */
+/** Label + control + error/hint, stacked. */
 function Field({
   label,
   htmlFor,

@@ -1,40 +1,40 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 import { BarChart3, ClipboardList, LayoutDashboard, Package, UserCog, Users } from 'lucide-react';
 import { AppShell, type NavSection } from '@/components/layout/app-shell';
-import { exigirPapel } from '@/features/auth/guards';
+import { requireRole } from '@/features/auth/guards';
 
 export const Route = createFileRoute('/admin')({
-  beforeLoad: () => exigirPapel('ADMIN'),
+  beforeLoad: () => requireRole('ADMIN'),
   component: AdminLayout,
 });
 
-const SECOES: NavSection[] = [
+const SECTIONS: NavSection[] = [
   {
-    titulo: 'Operação',
-    itens: [
-      { to: '/admin', label: 'Painel', icone: LayoutDashboard, exato: true },
-      { to: '/admin/pedidos', label: 'Pedidos', icone: ClipboardList },
+    title: 'Operação',
+    items: [
+      { to: '/admin', label: 'Painel', icon: LayoutDashboard, exact: true },
+      { to: '/admin/orders', label: 'Pedidos', icon: ClipboardList },
     ],
   },
   {
-    titulo: 'Cadastros',
-    itens: [
-      { to: '/admin/clientes', label: 'Clientes', icone: Users },
-      { to: '/admin/produtos', label: 'Produtos', icone: Package },
+    title: 'Cadastros',
+    items: [
+      { to: '/admin/customers', label: 'Clientes', icon: Users },
+      { to: '/admin/products', label: 'Produtos', icon: Package },
     ],
   },
   {
-    titulo: 'Gestão',
-    itens: [
-      { to: '/admin/relatorios', label: 'Relatórios', icone: BarChart3 },
-      { to: '/admin/usuarios', label: 'Usuários', icone: UserCog },
+    title: 'Gestão',
+    items: [
+      { to: '/admin/reports', label: 'Relatórios', icon: BarChart3 },
+      { to: '/admin/users', label: 'Usuários', icon: UserCog },
     ],
   },
 ];
 
 function AdminLayout() {
   return (
-    <AppShell secoes={SECOES}>
+    <AppShell sections={SECTIONS}>
       <Outlet />
     </AppShell>
   );

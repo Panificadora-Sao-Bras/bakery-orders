@@ -1,47 +1,47 @@
 import { X } from 'lucide-react';
-import type { FormaPagamento, StatusEntrega, StatusPagamento } from '@pedidos/shared';
+import type { PaymentMethod, DeliveryStatus, PaymentStatus } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { ClienteSelect } from '@/features/clientes/cliente-select';
-import { useCliente } from '@/features/clientes/queries';
-import { ENTREGA_LABEL, FORMA_LABEL, PAGAMENTO_LABEL } from '@/lib/labels';
-import type { FiltrosLista } from './queries';
+import { CustomerSelect } from '@/features/customers/customer-select';
+import { useCustomer } from '@/features/customers/queries';
+import { DELIVERY_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/labels';
+import type { ListFilters } from './queries';
 
-export function FiltrosPedidosBar({
-  filtros,
+export function OrderFiltersBar({
+  filters,
   onChange,
 }: {
-  filtros: FiltrosLista;
-  onChange: (f: FiltrosLista) => void;
+  filters: ListFilters;
+  onChange: (f: ListFilters) => void;
 }) {
-  const cliente = useCliente(filtros.clienteId ?? '');
-  const set = (p: Partial<FiltrosLista>) => onChange({ ...filtros, ...p, page: 1 });
-  const ativo = !!(
-    filtros.clienteId ||
-    filtros.statusEntrega ||
-    filtros.statusPagamento ||
-    filtros.formaPagamento ||
-    filtros.de ||
-    filtros.ate
+  const customer = useCustomer(filters.customerId ?? '');
+  const set = (p: Partial<ListFilters>) => onChange({ ...filters, ...p, page: 1 });
+  const active = !!(
+    filters.customerId ||
+    filters.deliveryStatus ||
+    filters.paymentStatus ||
+    filters.paymentMethod ||
+    filters.from ||
+    filters.to
   );
 
   return (
     <div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <ClienteSelect
+      <CustomerSelect
         placeholder="Todos os clientes"
-        limpavel
-        value={filtros.clienteId ? (cliente.data ?? null) : null}
-        onChange={(c) => set({ clienteId: c?.id })}
+        clearable
+        value={filters.customerId ? (customer.data ?? null) : null}
+        onChange={(c) => set({ customerId: c?.id })}
       />
       <Select
         aria-label="Situação da entrega"
-        value={filtros.statusEntrega ?? ''}
+        value={filters.deliveryStatus ?? ''}
         onChange={(e) =>
-          set({ statusEntrega: (e.target.value || undefined) as StatusEntrega | undefined })
+          set({ deliveryStatus: (e.target.value || undefined) as DeliveryStatus | undefined })
         }
       >
         <option value="">Entrega: todas</option>
-        {Object.entries(ENTREGA_LABEL).map(([v, l]) => (
+        {Object.entries(DELIVERY_STATUS_LABEL).map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
@@ -49,13 +49,13 @@ export function FiltrosPedidosBar({
       </Select>
       <Select
         aria-label="Situação do pagamento"
-        value={filtros.statusPagamento ?? ''}
+        value={filters.paymentStatus ?? ''}
         onChange={(e) =>
-          set({ statusPagamento: (e.target.value || undefined) as StatusPagamento | undefined })
+          set({ paymentStatus: (e.target.value || undefined) as PaymentStatus | undefined })
         }
       >
         <option value="">Pagamento: todos</option>
-        {Object.entries(PAGAMENTO_LABEL).map(([v, l]) => (
+        {Object.entries(PAYMENT_STATUS_LABEL).map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
@@ -63,13 +63,13 @@ export function FiltrosPedidosBar({
       </Select>
       <Select
         aria-label="Forma de pagamento"
-        value={filtros.formaPagamento ?? ''}
+        value={filters.paymentMethod ?? ''}
         onChange={(e) =>
-          set({ formaPagamento: (e.target.value || undefined) as FormaPagamento | undefined })
+          set({ paymentMethod: (e.target.value || undefined) as PaymentMethod | undefined })
         }
       >
         <option value="">Forma: todas</option>
-        {Object.entries(FORMA_LABEL).map(([v, l]) => (
+        {Object.entries(PAYMENT_METHOD_LABEL).map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
@@ -79,23 +79,23 @@ export function FiltrosPedidosBar({
         <Input
           aria-label="Entrega de"
           type="date"
-          value={filtros.de ?? ''}
-          onChange={(e) => set({ de: e.target.value || undefined })}
+          value={filters.from ?? ''}
+          onChange={(e) => set({ from: e.target.value || undefined })}
         />
         <span className="text-muted-foreground text-sm">até</span>
         <Input
           aria-label="Entrega até"
           type="date"
-          value={filtros.ate ?? ''}
-          onChange={(e) => set({ ate: e.target.value || undefined })}
+          value={filters.to ?? ''}
+          onChange={(e) => set({ to: e.target.value || undefined })}
         />
       </div>
-      {ativo && (
+      {active && (
         <div className="flex items-center sm:col-span-2">
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => onChange({ page: 1, pageSize: filtros.pageSize })}
+            onClick={() => onChange({ page: 1, pageSize: filters.pageSize })}
           >
             <X /> Limpar filtros
           </Button>

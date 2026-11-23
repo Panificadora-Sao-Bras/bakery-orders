@@ -2,93 +2,87 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Ban, CheckCircle2, Truck, Undo2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
-import type { Pedido } from '@pedidos/shared';
+import type { Order } from '@orders/shared';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { EntregaBadge, FormaBadge, PagamentoBadge } from '@/components/shared/status-badges';
+import { DeliveryBadge, PaymentMethodBadge, PaymentBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { brl, dataBR, dataHoraBR } from '@/lib/format';
-import { useAtualizarEntrega, useAtualizarPagamento } from './queries';
+import { brl, dateBR, dateTimeBR } from '@/lib/format';
+import { useUpdateDelivery, useUpdatePayment } from './queries';
 
-function Info({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+function Info({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-muted-foreground text-xs">{rotulo}</dt>
+      <dt className="text-muted-foreground text-xs">{label}</dt>
       <dd className="mt-0.5 text-sm font-medium">{children}</dd>
     </div>
   );
 }
 
-/** Marcação de entrega/pagamento: só o admin (regra de papéis). */
-export function PedidoAcoes({ pedido }: { pedido: Pedido }) {
-  const entrega = useAtualizarEntrega(pedido.id);
-  const pagamento = useAtualizarPagamento(pedido.id);
-  const [cancelando, setCancelando] = useState(false);
-  const cancelado = pedido.statusEntrega === 'CANCELADO';
+/** Marking delivery/payment: admin only (role rules). */
+export function OrderActions({ order }: { order: Order }) {
+  const delivery = useUpdateDelivery(order.id);
+  const payment = useUpdatePayment(order.id);
+  const [canceling, setCanceling] = useState(false);
+  const isCanceled = order.deliveryStatus === 'CANCELED';
 
   const ok = (msg: string) => ({ onSuccess: () => toast.success(msg) });
-  const erro = entrega.error?.message ?? pagamento.error?.message;
+  const error = delivery.error?.message ?? payment.error?.message;
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {pedido.statusEntrega === 'PENDENTE' && (
+        {order.deliveryStatus === 'PENDING' && (
           <Button
-            disabled={entrega.isPending}
-            onClick={() => entrega.mutate({ statusEntrega: 'ENTREGUE' }, ok('Entrega registrada'))}
+            disabled={delivery.isPending}
+            onClick={() =>
+              delivery.mutate({ deliveryStatus: 'DELIVERED' }, ok('Entrega registrada'))
+            }
           >
             <Truck /> Marcar como entregue
           </Button>
         )}
-        {!cancelado && pedido.statusPagamento === 'PENDENTE' && (
+        {!isCanceled && order.paymentStatus === 'PENDING' && (
           <Button
             variant="secondary"
-            disabled={pagamento.isPending}
-            onClick={() =>
-              pagamento.mutate({ statusPagamento: 'PAGO' }, ok('Pagamento registrado'))
-            }
+            disabled={payment.isPending}
+            onClick={() => payment.mutate({ paymentStatus: 'PAID' }, ok('Pagamento registrado'))}
           >
             <Wallet /> Marcar como pago
           </Button>
         )}
-        {!cancelado && pedido.statusPagamento === 'PAGO' && (
+        {!isCanceled && order.paymentStatus === 'PAID' && (
           <Button
             variant="outline"
-            disabled={pagamento.isPending}
-            onClick={() =>
-              pagamento.mutate({ statusPagamento: 'PENDENTE' }, ok('Pagamento desfeito'))
-            }
+            disabled={payment.isPending}
+            onClick={() => payment.mutate({ paymentStatus: 'PENDING' }, ok('Pagamento desfeito'))}
           >
             <Undo2 /> Desfazer pagamento
           </Button>
         )}
-        {!cancelado && (
-          <Button
-            variant="outline"
-            className="text-destructive"
-            onClick={() => setCancelando(true)}
-          >
+        {!isCanceled && (
+          <Button variant="outline" className="text-destructive" onClick={() => setCanceling(true)}>
             <Ban /> Cancelar pedido
           </Button>
         )}
       </div>
-      {erro && <p className="text-destructive mt-2 text-sm">{erro}</p>}
+      {error && <p className="text-destructive mt-2 text-sm">{error}</p>}
       <ConfirmDialog
-        aberto={cancelando}
-        onFechar={() => setCancelando(false)}
-        titulo="Cancelar este pedido?"
-        descricao="O pedido sai dos totais faturados. Essa ação não pode ser desfeita."
-        confirmar="Cancelar pedido"
-        destrutivo
-        pendente={entrega.isPending}
-        onConfirmar={() =>
-          entrega.mutate(
-            { statusEntrega: 'CANCELADO' },
+        open={canceling}
+        onClose={() => setCanceling(false)}
+        title="Cancelar este pedido?"
+        description="O pedido sai dos totais faturados. Essa ação não pode ser desfeita."
+        confirmLabel="Cancelar pedido"
+        destructive
+        pending={delivery.isPending}
+        onConfirm={() =>
+          delivery.mutate(
+            { deliveryStatus: 'CANCELED' },
             {
               onSuccess: () => {
                 toast.success('Pedido cancelado');
-                setCancelando(false);
+                setCanceling(false);
               },
             },
           )
@@ -98,45 +92,43 @@ export function PedidoAcoes({ pedido }: { pedido: Pedido }) {
   );
 }
 
-export function PedidoDetalhe({ pedido, admin }: { pedido: Pedido; admin?: boolean }) {
+export function OrderDetails({ order, admin }: { order: Order; admin?: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <Card>
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
-            <EntregaBadge status={pedido.statusEntrega} />
-            <PagamentoBadge status={pedido.statusPagamento} />
-            <FormaBadge forma={pedido.formaPagamento} />
+            <DeliveryBadge status={order.deliveryStatus} />
+            <PaymentBadge status={order.paymentStatus} />
+            <PaymentMethodBadge method={order.paymentMethod} />
           </div>
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Info rotulo="Cliente">
+            <Info label="Cliente">
               {admin ? (
                 <Link
-                  to="/admin/clientes/$id"
-                  params={{ id: pedido.cliente.id }}
+                  to="/admin/customers/$id"
+                  params={{ id: order.customer.id }}
                   className="text-primary hover:underline"
                 >
-                  {pedido.cliente.nome}
+                  {order.customer.name}
                 </Link>
               ) : (
-                pedido.cliente.nome
+                order.customer.name
               )}
             </Info>
-            <Info rotulo="Data da entrega">{dataBR(pedido.dataEntrega)}</Info>
-            <Info rotulo="Registrado por">{pedido.criadoPor.nome}</Info>
-            <Info rotulo="Registrado em">{dataHoraBR(pedido.criadoEm)}</Info>
-            {pedido.dataVencimento && (
-              <Info rotulo="Vencimento">{dataBR(pedido.dataVencimento)}</Info>
-            )}
-            {pedido.pagoEm && <Info rotulo="Pago em">{dataHoraBR(pedido.pagoEm)}</Info>}
+            <Info label="Data da entrega">{dateBR(order.deliveryDate)}</Info>
+            <Info label="Registrado por">{order.createdBy.name}</Info>
+            <Info label="Registrado em">{dateTimeBR(order.createdAt)}</Info>
+            {order.dueDate && <Info label="Vencimento">{dateBR(order.dueDate)}</Info>}
+            {order.paidAt && <Info label="Pago em">{dateTimeBR(order.paidAt)}</Info>}
           </dl>
-          {pedido.observacoes && (
+          {order.notes && (
             <div className="bg-muted/60 rounded-lg p-3 text-sm">
               <p className="text-muted-foreground mb-0.5 text-xs">Observações</p>
-              {pedido.observacoes}
+              {order.notes}
             </div>
           )}
-          {admin && <PedidoAcoes pedido={pedido} />}
+          {admin && <OrderActions order={order} />}
         </CardContent>
       </Card>
 
@@ -155,16 +147,16 @@ export function PedidoDetalhe({ pedido, admin }: { pedido: Pedido; admin?: boole
               </tr>
             </Thead>
             <tbody>
-              {pedido.itens.map((i) => (
+              {order.items.map((i) => (
                 <Tr key={i.id}>
-                  <Td className="font-medium">{i.produtoNome}</Td>
+                  <Td className="font-medium">{i.productName}</Td>
                   <Td className="text-right tabular-nums">
-                    {i.quantidade} {i.unidade}
+                    {i.quantity} {i.unit}
                   </Td>
                   <Td className="text-muted-foreground hidden text-right tabular-nums sm:table-cell">
-                    {brl(i.precoUnitarioCentavos)}
+                    {brl(i.unitPriceCents)}
                   </Td>
-                  <Td className="text-right font-medium tabular-nums">{brl(i.subtotalCentavos)}</Td>
+                  <Td className="text-right font-medium tabular-nums">{brl(i.subtotalCents)}</Td>
                 </Tr>
               ))}
             </tbody>
@@ -173,7 +165,7 @@ export function PedidoDetalhe({ pedido, admin }: { pedido: Pedido; admin?: boole
             <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
               <CheckCircle2 className="size-4" /> Total do pedido
             </span>
-            <span className="text-xl font-semibold tabular-nums">{brl(pedido.totalCentavos)}</span>
+            <span className="text-xl font-semibold tabular-nums">{brl(order.totalCents)}</span>
           </div>
         </div>
       </Card>

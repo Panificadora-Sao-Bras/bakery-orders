@@ -2,33 +2,33 @@ import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ChevronRight, ClipboardList, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
-import { EntregaBadge, PagamentoBadge } from '@/components/shared/status-badges';
+import { DeliveryBadge, PaymentBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { usePedidos } from '@/features/pedidos/queries';
-import { addDias, brl, dataBR, hojeISO, plural } from '@/lib/format';
+import { useOrders } from '@/features/orders/queries';
+import { addDays, brl, dateBR, todayISO, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-export const Route = createFileRoute('/entregador/')({ component: MeusPedidos });
+export const Route = createFileRoute('/deliverer/')({ component: MyOrders });
 
-const PERIODOS = [
+const PERIODS = [
   { id: 'hoje', label: 'Hoje' },
   { id: '7d', label: '7 dias' },
   { id: 'todos', label: 'Todos' },
 ] as const;
 
-function MeusPedidos() {
-  const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]['id']>('hoje');
-  const hoje = hojeISO();
-  const { data, isPending, error } = usePedidos({
-    de: periodo === 'hoje' ? hoje : periodo === '7d' ? addDias(hoje, -6) : undefined,
-    ate: periodo === 'todos' ? undefined : hoje,
+function MyOrders() {
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('hoje');
+  const today = todayISO();
+  const { data, isPending, error } = useOrders({
+    from: period === 'hoje' ? today : period === '7d' ? addDays(today, -6) : undefined,
+    to: period === 'todos' ? undefined : today,
     pageSize: 50,
   });
 
-  const ativos = data?.itens.filter((p) => p.statusEntrega !== 'CANCELADO') ?? [];
-  const total = ativos.reduce((s, p) => s + p.totalCentavos, 0);
+  const activeOrders = data?.items.filter((p) => p.deliveryStatus !== 'CANCELED') ?? [];
+  const total = activeOrders.reduce((s, p) => s + p.totalCents, 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -38,15 +38,15 @@ function MeusPedidos() {
       </div>
 
       <div className="bg-muted flex rounded-lg p-1" role="tablist">
-        {PERIODOS.map((p) => (
+        {PERIODS.map((p) => (
           <button
             key={p.id}
             role="tab"
-            aria-selected={periodo === p.id}
-            onClick={() => setPeriodo(p.id)}
+            aria-selected={period === p.id}
+            onClick={() => setPeriod(p.id)}
             className={cn(
               'h-8 flex-1 rounded-md text-sm font-medium transition-colors',
-              periodo === p.id ? 'bg-card shadow-sm' : 'text-muted-foreground',
+              period === p.id ? 'bg-card shadow-sm' : 'text-muted-foreground',
             )}
           >
             {p.label}
@@ -54,14 +54,16 @@ function MeusPedidos() {
         ))}
       </div>
 
-      {data && data.itens.length > 0 && (
+      {data && data.items.length > 0 && (
         <Card className="bg-primary text-primary-foreground flex items-center justify-between border-0 p-4">
           <div>
-            <p className="text-xs text-white/70">{plural(ativos.length, 'pedido', 'pedidos')}</p>
+            <p className="text-xs text-white/70">
+              {plural(activeOrders.length, 'pedido', 'pedidos')}
+            </p>
             <p className="text-2xl font-semibold tabular-nums">{brl(total)}</p>
           </div>
           <Button asChild variant="secondary" size="sm">
-            <Link to="/entregador/novo">
+            <Link to="/deliverer/new">
               <Plus /> Novo
             </Link>
           </Button>
@@ -75,15 +77,15 @@ function MeusPedidos() {
         </div>
       )}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
-      {data && data.itens.length === 0 && (
+      {data && data.items.length === 0 && (
         <Card>
           <EmptyState
-            icone={ClipboardList}
-            titulo="Nenhum pedido por aqui"
-            descricao="Quando você registrar uma entrega, ela aparece nesta lista."
-            acao={
+            icon={ClipboardList}
+            title="Nenhum pedido por aqui"
+            description="Quando você registrar uma entrega, ela aparece nesta lista."
+            action={
               <Button asChild>
-                <Link to="/entregador/novo">
+                <Link to="/deliverer/new">
                   <Plus /> Registrar pedido
                 </Link>
               </Button>
@@ -92,22 +94,22 @@ function MeusPedidos() {
         </Card>
       )}
       <ul className="flex flex-col gap-3">
-        {data?.itens.map((p) => (
+        {data?.items.map((p) => (
           <li key={p.id}>
-            <Link to="/entregador/pedidos/$id" params={{ id: p.id }}>
+            <Link to="/deliverer/orders/$id" params={{ id: p.id }}>
               <Card className="hover:bg-accent/40 flex items-center gap-3 p-4 transition-colors">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{p.cliente.nome}</p>
+                  <p className="truncate font-medium">{p.customer.name}</p>
                   <p className="text-muted-foreground mt-0.5 text-xs">
-                    {dataBR(p.dataEntrega)} · {plural(p.qtdItens, 'item', 'itens')}
+                    {dateBR(p.deliveryDate)} · {plural(p.itemCount, 'item', 'itens')}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <EntregaBadge status={p.statusEntrega} />
-                    <PagamentoBadge status={p.statusPagamento} />
+                    <DeliveryBadge status={p.deliveryStatus} />
+                    <PaymentBadge status={p.paymentStatus} />
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold tabular-nums">{brl(p.totalCentavos)}</p>
+                  <p className="font-semibold tabular-nums">{brl(p.totalCents)}</p>
                 </div>
                 <ChevronRight className="text-muted-foreground size-4" />
               </Card>

@@ -1,26 +1,26 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/page-header';
-import { useCriarUsuario } from '@/features/usuarios/queries';
-import { UsuarioForm } from '@/features/usuarios/usuario-form';
+import { useCreateUser } from '@/features/users/queries';
+import { UserForm } from '@/features/users/user-form';
 
-export const Route = createFileRoute('/admin/usuarios/novo')({ component: NovoUsuario });
+export const Route = createFileRoute('/admin/users/new')({ component: NewUser });
 
-function NovoUsuario() {
+function NewUser() {
   const navigate = useNavigate();
-  const criar = useCriarUsuario();
+  const create = useCreateUser();
   return (
     <>
-      <PageHeader titulo="Novo usuário" voltar={{ to: '/admin/usuarios', label: 'Usuários' }} />
-      <UsuarioForm
-        modo="criar"
-        pending={criar.isPending}
-        erro={criar.error?.message}
+      <PageHeader title="Novo usuário" back={{ to: '/admin/users', label: 'Usuários' }} />
+      <UserForm
+        mode="criar"
+        pending={create.isPending}
+        error={create.error?.message}
         onSubmit={(v) =>
-          criar.mutate(v, {
+          create.mutate(v, {
             onSuccess: () => {
               toast.success('Usuário criado');
-              void navigate({ to: '/admin/usuarios' });
+              void navigate({ to: '/admin/users' });
             },
           })
         }

@@ -3,28 +3,28 @@ import { useState } from 'react';
 import { Package, Pencil, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
-import { AtivoBadge } from '@/components/shared/status-badges';
+import { ActiveBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { useProdutos } from '@/features/produtos/queries';
+import { useProducts } from '@/features/products/queries';
 import { brl } from '@/lib/format';
 
-export const Route = createFileRoute('/admin/produtos/')({ component: ProdutosPage });
+export const Route = createFileRoute('/admin/products/')({ component: ProductsPage });
 
-function ProdutosPage() {
-  const [inativos, setInativos] = useState(false);
-  const { data, isPending, error } = useProdutos(inativos);
+function ProductsPage() {
+  const [inactive, setInactive] = useState(false);
+  const { data, isPending, error } = useProducts(inactive);
 
   return (
     <>
       <PageHeader
-        titulo="Produtos"
-        descricao="Catálogo e preço atual. Cada alteração de preço fica registrada no histórico."
-        acoes={
+        title="Produtos"
+        description="Catálogo e preço atual. Cada alteração de preço fica registrada no histórico."
+        actions={
           <Button asChild>
-            <Link to="/admin/produtos/novo">
+            <Link to="/admin/products/new">
               <Plus /> Novo produto
             </Link>
           </Button>
@@ -36,8 +36,8 @@ function ProdutosPage() {
             <input
               type="checkbox"
               className="accent-primary size-4"
-              checked={inativos}
-              onChange={(e) => setInativos(e.target.checked)}
+              checked={inactive}
+              onChange={(e) => setInactive(e.target.checked)}
             />
             Mostrar inativos
           </label>
@@ -50,7 +50,7 @@ function ProdutosPage() {
         )}
         {error && <p className="text-destructive p-4 text-sm">{error.message}</p>}
         {data && data.length === 0 && (
-          <EmptyState icone={Package} titulo="Nenhum produto encontrado" />
+          <EmptyState icon={Package} title="Nenhum produto encontrado" />
         )}
         {data && data.length > 0 && (
           <Table>
@@ -65,25 +65,25 @@ function ProdutosPage() {
             </Thead>
             <tbody>
               {data.map((p) => (
-                <Tr key={p.id} className={p.ativo ? undefined : 'text-muted-foreground'}>
+                <Tr key={p.id} className={p.active ? undefined : 'text-muted-foreground'}>
                   <Td>
-                    <p className="font-medium">{p.nome}</p>
-                    {p.descricao && (
+                    <p className="font-medium">{p.name}</p>
+                    {p.description && (
                       <p className="text-muted-foreground max-w-sm truncate text-xs">
-                        {p.descricao}
+                        {p.description}
                       </p>
                     )}
                   </Td>
-                  <Td className="text-muted-foreground">{p.unidade}</Td>
+                  <Td className="text-muted-foreground">{p.unit}</Td>
                   <Td className="text-right font-medium tabular-nums">
-                    {brl(p.precoAtualCentavos)}
+                    {brl(p.currentPriceCents)}
                   </Td>
                   <Td>
-                    <AtivoBadge ativo={p.ativo} />
+                    <ActiveBadge active={p.active} />
                   </Td>
                   <Td className="text-right">
                     <Button asChild variant="ghost" size="sm">
-                      <Link to="/admin/produtos/$id" params={{ id: p.id }}>
+                      <Link to="/admin/products/$id" params={{ id: p.id }}>
                         <Pencil /> Detalhes
                       </Link>
                     </Button>

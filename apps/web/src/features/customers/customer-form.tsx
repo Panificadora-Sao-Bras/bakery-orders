@@ -1,27 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { criarClienteSchema, type Cliente } from '@pedidos/shared';
+import { createCustomerSchema, type Customer } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldError, Input, Textarea } from '@/components/ui/input';
-import { formatarDocumento } from '@/lib/format';
+import { formatDocument } from '@/lib/format';
 
-// `ativo` precisa estar no schema do formulário: o Zod descarta chaves desconhecidas.
-const formSchema = criarClienteSchema.extend({ ativo: z.boolean().optional() });
+// `active` must be in the form schema: Zod drops unknown keys.
+const formSchema = createCustomerSchema.extend({ active: z.boolean().optional() });
 type FormIn = z.input<typeof formSchema>;
 type FormOut = z.output<typeof formSchema>;
 
-export function ClienteForm({
-  cliente,
+export function CustomerForm({
+  customer,
   onSubmit,
   pending,
-  erro,
+  error,
 }: {
-  cliente?: Cliente;
+  customer?: Customer;
   onSubmit: (v: FormOut) => void;
   pending: boolean;
-  erro?: string;
+  error?: string;
 }) {
   const {
     register,
@@ -30,12 +30,12 @@ export function ClienteForm({
   } = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(formSchema) as never,
     defaultValues: {
-      nome: cliente?.nome ?? '',
-      documento: cliente?.documento ? formatarDocumento(cliente.documento) : '',
-      telefone: cliente?.telefone ?? '',
-      endereco: cliente?.endereco ?? '',
-      observacoes: cliente?.observacoes ?? '',
-      ativo: cliente?.ativo ?? true,
+      name: customer?.name ?? '',
+      document: customer?.document ? formatDocument(customer.document) : '',
+      phone: customer?.phone ?? '',
+      address: customer?.address ?? '',
+      notes: customer?.notes ?? '',
+      active: customer?.active ?? true,
     },
   });
 
@@ -45,47 +45,47 @@ export function ClienteForm({
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Nome / Razão social"
-            htmlFor="nome"
-            error={errors.nome?.message}
+            htmlFor="name"
+            error={errors.name?.message}
             className="sm:col-span-2"
           >
-            <Input id="nome" {...register('nome')} />
+            <Input id="name" {...register('name')} />
           </Field>
           <Field
             label="CPF ou CNPJ"
-            htmlFor="documento"
-            error={errors.documento?.message}
+            htmlFor="document"
+            error={errors.document?.message}
             hint="Opcional"
           >
-            <Input id="documento" inputMode="numeric" {...register('documento')} />
+            <Input id="document" inputMode="numeric" {...register('document')} />
           </Field>
-          <Field label="Telefone" htmlFor="telefone" error={errors.telefone?.message}>
-            <Input id="telefone" inputMode="tel" {...register('telefone')} />
+          <Field label="Telefone" htmlFor="phone" error={errors.phone?.message}>
+            <Input id="phone" inputMode="tel" {...register('phone')} />
           </Field>
           <Field
             label="Endereço de entrega"
-            htmlFor="endereco"
-            error={errors.endereco?.message}
+            htmlFor="address"
+            error={errors.address?.message}
             className="sm:col-span-2"
           >
-            <Input id="endereco" {...register('endereco')} />
+            <Input id="address" {...register('address')} />
           </Field>
           <Field
             label="Observações"
-            htmlFor="obs"
-            error={errors.observacoes?.message}
+            htmlFor="notes"
+            error={errors.notes?.message}
             className="sm:col-span-2"
           >
-            <Textarea id="obs" {...register('observacoes')} />
+            <Textarea id="notes" {...register('notes')} />
           </Field>
-          {cliente && (
+          {customer && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <input type="checkbox" className="accent-primary size-4" {...register('ativo')} />
+              <input type="checkbox" className="accent-primary size-4" {...register('active')} />
               Cliente ativo (inativos não aparecem para novos pedidos)
             </label>
           )}
           <div className="sm:col-span-2">
-            <FieldError message={erro} />
+            <FieldError message={error} />
           </div>
           <div className="flex justify-end sm:col-span-2">
             <Button type="submit" disabled={pending}>

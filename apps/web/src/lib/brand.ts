@@ -1,5 +1,5 @@
-// Marca do sistema. Para trocar o nome, altere só aqui (e o <title> no index.html).
+// System brand. To rename the system, change it only here (and the <title> in index.html).
 export const BRAND = {
-  nome: 'Fornada',
-  descricao: 'Gestão de pedidos e entregas',
+  name: 'Fornada',
+  description: 'Gestão de pedidos e entregas',
 } as const;

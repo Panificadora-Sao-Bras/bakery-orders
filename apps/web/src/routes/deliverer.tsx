@@ -1,12 +1,12 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
-import { EntregadorShell } from '@/components/layout/entregador-shell';
-import { exigirPapel } from '@/features/auth/guards';
+import { DelivererShell } from '@/components/layout/deliverer-shell';
+import { requireRole } from '@/features/auth/guards';
 
-export const Route = createFileRoute('/entregador')({
-  beforeLoad: () => exigirPapel('ENTREGADOR'),
+export const Route = createFileRoute('/deliverer')({
+  beforeLoad: () => requireRole('DELIVERER'),
   component: () => (
-    <EntregadorShell>
+    <DelivererShell>
       <Outlet />
-    </EntregadorShell>
+    </DelivererShell>
   ),
 });

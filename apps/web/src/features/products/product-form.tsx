@@ -1,18 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { criarProdutoSchema, type Produto } from '@pedidos/shared';
+import { createProductSchema, type Product } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldError, Input, Select, Textarea } from '@/components/ui/input';
 
-// `ativo` precisa estar no schema do formulário: o Zod descarta chaves desconhecidas.
-const formSchema = criarProdutoSchema.extend({ ativo: z.boolean().optional() });
+// `active` must be in the form schema: Zod drops unknown keys.
+const formSchema = createProductSchema.extend({ active: z.boolean().optional() });
 type FormIn = z.input<typeof formSchema>;
 type FormOut = z.output<typeof formSchema>;
 
-const UNIDADES = [
+const UNITS = [
   ['UN', 'Unidade (UN)'],
   ['PCT', 'Pacote (PCT)'],
   ['DZ', 'Dúzia (DZ)'],
@@ -20,19 +20,19 @@ const UNIDADES = [
   ['CX', 'Caixa (CX)'],
 ];
 
-/** Criação e edição no mesmo formulário; na edição, mudar o preço gera histórico (feito pela página). */
-export function ProdutoForm({
-  produto,
+/** Create and edit share this form; when editing, a price change creates history (done by the page). */
+export function ProductForm({
+  product,
   onSubmit,
   pending,
-  erro,
+  error,
 }: {
-  produto?: Produto;
+  product?: Product;
   onSubmit: (v: FormOut) => void;
   pending: boolean;
-  erro?: string;
+  error?: string;
 }) {
-  const editando = !!produto;
+  const editing = !!product;
   const {
     register,
     control,
@@ -41,11 +41,11 @@ export function ProdutoForm({
   } = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(formSchema as z.ZodTypeAny) as never,
     defaultValues: {
-      nome: produto?.nome ?? '',
-      descricao: produto?.descricao ?? '',
-      unidade: produto?.unidade ?? 'UN',
-      precoCentavos: produto?.precoAtualCentavos ?? 0,
-      ativo: produto?.ativo ?? true,
+      name: product?.name ?? '',
+      description: product?.description ?? '',
+      unit: product?.unit ?? 'UN',
+      priceCents: product?.currentPriceCents ?? 0,
+      active: product?.active ?? true,
     },
   });
 
@@ -53,12 +53,12 @@ export function ProdutoForm({
     <form onSubmit={handleSubmit((v) => onSubmit(v))}>
       <Card>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nome" htmlFor="nome" error={errors.nome?.message} className="sm:col-span-2">
-            <Input id="nome" {...register('nome')} />
+          <Field label="Nome" htmlFor="name" error={errors.name?.message} className="sm:col-span-2">
+            <Input id="name" {...register('name')} />
           </Field>
-          <Field label="Unidade de venda" htmlFor="unidade" error={errors.unidade?.message}>
-            <Select id="unidade" {...register('unidade')}>
-              {UNIDADES.map(([v, l]) => (
+          <Field label="Unidade de venda" htmlFor="unit" error={errors.unit?.message}>
+            <Select id="unit" {...register('unit')}>
+              {UNITS.map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
                 </option>
@@ -66,35 +66,35 @@ export function ProdutoForm({
             </Select>
           </Field>
           <Field
-            label={editando ? 'Preço' : 'Preço inicial'}
-            htmlFor="preco"
-            error={errors.precoCentavos?.message}
-            hint={editando ? 'Mudar o preço registra uma nova linha no histórico' : undefined}
+            label={editing ? 'Preço' : 'Preço inicial'}
+            htmlFor="price"
+            error={errors.priceCents?.message}
+            hint={editing ? 'Mudar o preço registra uma nova linha no histórico' : undefined}
           >
             <Controller
               control={control}
-              name="precoCentavos"
+              name="priceCents"
               render={({ field }) => (
-                <MoneyInput id="preco" value={field.value ?? 0} onChange={field.onChange} />
+                <MoneyInput id="price" value={field.value ?? 0} onChange={field.onChange} />
               )}
             />
           </Field>
           <Field
             label="Descrição"
-            htmlFor="descricao"
-            error={errors.descricao?.message}
+            htmlFor="description"
+            error={errors.description?.message}
             className="sm:col-span-2"
           >
-            <Textarea id="descricao" {...register('descricao')} />
+            <Textarea id="description" {...register('description')} />
           </Field>
-          {editando && (
+          {editing && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <input type="checkbox" className="accent-primary size-4" {...register('ativo')} />
+              <input type="checkbox" className="accent-primary size-4" {...register('active')} />
               Produto ativo (inativos não aparecem para novos pedidos)
             </label>
           )}
           <div className="sm:col-span-2">
-            <FieldError message={erro} />
+            <FieldError message={error} />
           </div>
           <div className="flex justify-end sm:col-span-2">
             <Button type="submit" disabled={pending}>

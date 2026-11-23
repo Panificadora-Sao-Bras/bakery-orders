@@ -1,32 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AtualizarUsuarioInput, CriarUsuarioInput, Usuario } from '@pedidos/shared';
+import type { UpdateUserInput, CreateUserInput, User } from '@orders/shared';
 import { api } from '@/lib/api';
 
-const chave = ['usuarios'] as const;
+const baseKey = ['users'] as const;
 
-export const useUsuarios = (inativos: boolean) =>
+export const useUsers = (inactive: boolean) =>
   useQuery({
-    queryKey: [...chave, { inativos }],
-    queryFn: () => api<Usuario[]>(`/usuarios?inativos=${inativos}`),
+    queryKey: [...baseKey, { inactive }],
+    queryFn: () => api<User[]>(`/users?inactive=${inactive}`),
   });
 
-export const useUsuario = (id: string) =>
-  useQuery({ queryKey: [...chave, id], queryFn: () => api<Usuario>(`/usuarios/${id}`) });
+export const useUser = (id: string) =>
+  useQuery({ queryKey: [...baseKey, id], queryFn: () => api<User>(`/users/${id}`) });
 
-export function useCriarUsuario() {
+export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dados: CriarUsuarioInput) =>
-      api<Usuario>('/usuarios', { method: 'POST', body: JSON.stringify(dados) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chave }),
+    mutationFn: (input: CreateUserInput) =>
+      api<User>('/users', { method: 'POST', body: JSON.stringify(input) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }
 
-export function useAtualizarUsuario(id: string) {
+export function useUpdateUser(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dados: AtualizarUsuarioInput) =>
-      api<Usuario>(`/usuarios/${id}`, { method: 'PATCH', body: JSON.stringify(dados) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chave }),
+    mutationFn: (input: UpdateUserInput) =>
+      api<User>(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }

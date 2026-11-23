@@ -8,41 +8,41 @@ import {
 } from '@/components/ui/dialog';
 
 export function ConfirmDialog({
-  aberto,
-  onFechar,
-  titulo,
-  descricao,
-  confirmar,
-  destrutivo,
-  pendente,
-  onConfirmar,
+  open,
+  onClose,
+  title,
+  description,
+  confirmLabel,
+  destructive,
+  pending,
+  onConfirm,
 }: {
-  aberto: boolean;
-  onFechar: () => void;
-  titulo: string;
-  descricao: string;
-  confirmar: string;
-  destrutivo?: boolean;
-  pendente?: boolean;
-  onConfirmar: () => void;
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  pending?: boolean;
+  onConfirm: () => void;
 }) {
   return (
-    <Dialog open={aberto} onOpenChange={(o) => !o && onFechar()}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <div className="flex flex-col gap-1.5">
-          <DialogTitle>{titulo}</DialogTitle>
-          <DialogDescription>{descricao}</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </div>
         <div className="flex justify-end gap-2">
           <DialogClose asChild>
             <Button variant="outline">Voltar</Button>
           </DialogClose>
           <Button
-            variant={destrutivo ? 'destructive' : 'default'}
-            disabled={pendente}
-            onClick={onConfirmar}
+            variant={destructive ? 'destructive' : 'default'}
+            disabled={pending}
+            onClick={onConfirm}
           >
-            {pendente ? 'Aguarde…' : confirmar}
+            {pending ? 'Aguarde…' : confirmLabel}
           </Button>
         </div>
       </DialogContent>

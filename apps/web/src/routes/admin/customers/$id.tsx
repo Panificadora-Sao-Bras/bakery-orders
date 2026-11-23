@@ -2,34 +2,34 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ClienteForm } from '@/features/clientes/cliente-form';
-import { useAtualizarCliente, useCliente } from '@/features/clientes/queries';
+import { CustomerForm } from '@/features/customers/customer-form';
+import { useUpdateCustomer, useCustomer } from '@/features/customers/queries';
 
-export const Route = createFileRoute('/admin/clientes/$id')({ component: EditarCliente });
+export const Route = createFileRoute('/admin/customers/$id')({ component: EditCustomer });
 
-function EditarCliente() {
+function EditCustomer() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const { data, isPending, error } = useCliente(id);
-  const atualizar = useAtualizarCliente(id);
+  const { data, isPending, error } = useCustomer(id);
+  const update = useUpdateCustomer(id);
   return (
     <>
       <PageHeader
-        titulo={data?.nome ?? 'Editar cliente'}
-        voltar={{ to: '/admin/clientes', label: 'Clientes' }}
+        title={data?.name ?? 'Editar cliente'}
+        back={{ to: '/admin/customers', label: 'Clientes' }}
       />
       {isPending && <Skeleton className="h-72 max-w-2xl" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
       {data && (
-        <ClienteForm
-          cliente={data}
-          pending={atualizar.isPending}
-          erro={atualizar.error?.message}
+        <CustomerForm
+          customer={data}
+          pending={update.isPending}
+          error={update.error?.message}
           onSubmit={(v) =>
-            atualizar.mutate(v, {
+            update.mutate(v, {
               onSuccess: () => {
                 toast.success('Cliente atualizado');
-                void navigate({ to: '/admin/clientes' });
+                void navigate({ to: '/admin/customers' });
               },
             })
           }

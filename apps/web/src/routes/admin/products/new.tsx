@@ -1,26 +1,26 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/page-header';
-import { ProdutoForm } from '@/features/produtos/produto-form';
-import { useCriarProduto } from '@/features/produtos/queries';
+import { ProductForm } from '@/features/products/product-form';
+import { useCreateProduct } from '@/features/products/queries';
 
-export const Route = createFileRoute('/admin/produtos/novo')({ component: NovoProduto });
+export const Route = createFileRoute('/admin/products/new')({ component: NewProduct });
 
-function NovoProduto() {
+function NewProduct() {
   const navigate = useNavigate();
-  const criar = useCriarProduto();
+  const create = useCreateProduct();
   return (
     <>
-      <PageHeader titulo="Novo produto" voltar={{ to: '/admin/produtos', label: 'Produtos' }} />
+      <PageHeader title="Novo produto" back={{ to: '/admin/products', label: 'Produtos' }} />
       <div className="max-w-2xl">
-        <ProdutoForm
-          pending={criar.isPending}
-          erro={criar.error?.message}
-          onSubmit={({ ativo: _ativo, ...dados }) =>
-            criar.mutate(dados, {
+        <ProductForm
+          pending={create.isPending}
+          error={create.error?.message}
+          onSubmit={({ active: _active, ...input }) =>
+            create.mutate(input, {
               onSuccess: () => {
                 toast.success('Produto cadastrado');
-                void navigate({ to: '/admin/produtos' });
+                void navigate({ to: '/admin/products' });
               },
             })
           }
