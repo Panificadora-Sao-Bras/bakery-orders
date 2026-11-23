@@ -5,6 +5,10 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/env';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { ClientesModule } from './modules/clientes/clientes.module';
+import { PedidosModule } from './modules/pedidos/pedidos.module';
+import { ProdutosModule } from './modules/produtos/produtos.module';
+import { RelatoriosModule } from './modules/relatorios/relatorios.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -19,6 +23,10 @@ import { PrismaModule } from './prisma/prisma.module';
     HealthModule,
     AuthModule,
     UsuariosModule,
+    ProdutosModule,
+    ClientesModule,
+    PedidosModule,
+    RelatoriosModule,
   ],
   providers: [{ provide: APP_PIPE, useClass: ZodValidationPipe }],
 })
