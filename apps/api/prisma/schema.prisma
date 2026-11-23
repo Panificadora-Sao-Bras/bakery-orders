@@ -7,130 +7,130 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Papel {
+enum Role {
   ADMIN
-  ENTREGADOR
+  DELIVERER
 }
 
-enum StatusEntrega {
-  PENDENTE
-  ENTREGUE
-  CANCELADO
+enum DeliveryStatus {
+  PENDING
+  DELIVERED
+  CANCELED
 }
 
-enum StatusPagamento {
-  PENDENTE
-  PAGO
+enum PaymentStatus {
+  PENDING
+  PAID
 }
 
-enum FormaPagamento {
-  DINHEIRO
+enum PaymentMethod {
+  CASH
   PIX
-  CARTAO
-  A_PRAZO
+  CARD
+  ON_CREDIT
 }
 
-model Usuario {
+model User {
   id           String   @id @default(uuid()) @db.Uuid
-  nome         String
+  name         String
   login        String   @unique
-  senhaHash    String   @map("senha_hash")
-  papel        Papel    @default(ENTREGADOR)
-  ativo        Boolean  @default(true)
-  criadoEm     DateTime @default(now()) @map("criado_em")
-  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+  passwordHash String   @map("password_hash")
+  role         Role     @default(DELIVERER)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  pedidos         Pedido[]
-  alteracoesPreco ProdutoPreco[]
+  orders       Order[]
+  priceChanges ProductPrice[]
 
-  @@map("usuarios")
+  @@map("users")
 }
 
-model Cliente {
-  id           String   @id @default(uuid()) @db.Uuid
-  nome         String
-  documento    String?  @unique // CPF ou CNPJ, só dígitos
-  telefone     String?
-  endereco     String?
-  observacoes  String?
-  ativo        Boolean  @default(true)
-  criadoEm     DateTime @default(now()) @map("criado_em")
-  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+model Customer {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  document  String?  @unique // CPF or CNPJ, digits only
+  phone     String?
+  address   String?
+  notes     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  pedidos Pedido[]
+  orders Order[]
 
-  @@map("clientes")
+  @@map("customers")
 }
 
-model Produto {
-  id                 String   @id @default(uuid()) @db.Uuid
-  nome               String   @unique
-  descricao          String?
-  unidade            String   @default("UN") // UN, PCT, DZ...
-  // Cópia do preço vigente para listagens rápidas. Só é alterado junto com
-  // a criação de um novo registro em ProdutoPreco (mesma transação).
-  precoAtualCentavos Int      @map("preco_atual_centavos")
-  ativo              Boolean  @default(true)
-  criadoEm           DateTime @default(now()) @map("criado_em")
-  atualizadoEm       DateTime @updatedAt @map("atualizado_em")
+model Product {
+  id                String   @id @default(uuid()) @db.Uuid
+  name              String   @unique
+  description       String?
+  unit              String   @default("UN") // UN, PCT, DZ...
+  // Copy of the current price for fast listings. Only changed together with
+  // the creation of a new ProductPrice row (same transaction).
+  currentPriceCents Int      @map("current_price_cents")
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
 
-  precos ProdutoPreco[]
-  itens  PedidoItem[]
+  prices ProductPrice[]
+  items  OrderItem[]
 
-  @@map("produtos")
+  @@map("products")
 }
 
-// Histórico de preços: cada alteração gera uma linha nova; nunca é editado.
-model ProdutoPreco {
+// Price history: every change creates a new row; never edited.
+model ProductPrice {
   id            String   @id @default(uuid()) @db.Uuid
-  produtoId     String   @map("produto_id") @db.Uuid
-  precoCentavos Int      @map("preco_centavos")
-  vigenteDesde  DateTime @default(now()) @map("vigente_desde")
-  alteradoPorId String   @map("alterado_por_id") @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  priceCents    Int      @map("price_cents")
+  effectiveFrom DateTime @default(now()) @map("effective_from")
+  changedById   String   @map("changed_by_id") @db.Uuid
 
-  produto     Produto @relation(fields: [produtoId], references: [id])
-  alteradoPor Usuario @relation(fields: [alteradoPorId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+  changedBy User    @relation(fields: [changedById], references: [id])
 
-  @@index([produtoId, vigenteDesde])
-  @@map("produto_precos")
+  @@index([productId, effectiveFrom])
+  @@map("product_prices")
 }
 
-model Pedido {
-  // Aceita UUID vindo do cliente (útil para modo offline no futuro)
-  id              String          @id @default(uuid()) @db.Uuid
-  clienteId       String          @map("cliente_id") @db.Uuid
-  criadoPorId     String          @map("criado_por_id") @db.Uuid
-  dataEntrega     DateTime        @map("data_entrega") @db.Date
-  statusEntrega   StatusEntrega   @default(PENDENTE) @map("status_entrega")
-  statusPagamento StatusPagamento @default(PENDENTE) @map("status_pagamento")
-  formaPagamento  FormaPagamento  @map("forma_pagamento")
-  dataVencimento  DateTime?       @map("data_vencimento") @db.Date // só para A_PRAZO
-  pagoEm          DateTime?       @map("pago_em")
-  totalCentavos   Int             @map("total_centavos")
-  observacoes     String?
-  criadoEm        DateTime        @default(now()) @map("criado_em")
-  atualizadoEm    DateTime        @updatedAt @map("atualizado_em")
+model Order {
+  // Accepts a UUID coming from the client (useful for offline mode in the future)
+  id             String         @id @default(uuid()) @db.Uuid
+  customerId     String         @map("customer_id") @db.Uuid
+  createdById    String         @map("created_by_id") @db.Uuid
+  deliveryDate   DateTime       @map("delivery_date") @db.Date
+  deliveryStatus DeliveryStatus @default(PENDING) @map("delivery_status")
+  paymentStatus  PaymentStatus  @default(PENDING) @map("payment_status")
+  paymentMethod  PaymentMethod  @map("payment_method")
+  dueDate        DateTime?      @map("due_date") @db.Date // ON_CREDIT only
+  paidAt         DateTime?      @map("paid_at")
+  totalCents     Int            @map("total_cents")
+  notes          String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  cliente   Cliente      @relation(fields: [clienteId], references: [id])
-  criadoPor Usuario      @relation(fields: [criadoPorId], references: [id])
-  itens     PedidoItem[]
+  customer  Customer    @relation(fields: [customerId], references: [id])
+  createdBy User        @relation(fields: [createdById], references: [id])
+  items     OrderItem[]
 
-  @@index([clienteId, dataEntrega])
-  @@index([dataEntrega])
-  @@index([statusPagamento])
-  @@map("pedidos")
+  @@index([customerId, deliveryDate])
+  @@index([deliveryDate])
+  @@index([paymentStatus])
+  @@map("orders")
 }
 
-model PedidoItem {
-  id                    String @id @default(uuid()) @db.Uuid
-  pedidoId              String @map("pedido_id") @db.Uuid
-  produtoId             String @map("produto_id") @db.Uuid
-  quantidade            Int
-  // Preço copiado do produto no momento da venda. Nunca recalcular.
-  precoUnitarioCentavos Int    @map("preco_unitario_centavos")
+model OrderItem {
+  id             String @id @default(uuid()) @db.Uuid
+  orderId        String @map("order_id") @db.Uuid
+  productId      String @map("product_id") @db.Uuid
+  quantity       Int
+  // Price copied from the product at the time of sale. Never recalculate.
+  unitPriceCents Int    @map("unit_price_cents")
 
-  pedido  Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
-  produto Produto @relation(fields: [produtoId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
 
-  @@map("pedido_itens")
+  @@map("order_items")
 }
