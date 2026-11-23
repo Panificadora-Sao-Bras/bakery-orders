@@ -1,0 +1,71 @@
+# bakery-orders — Sistema de pedidos da distribuidora
+
+Sistema de gestão de pedidos de uma distribuidora de pães. Painel web para o
+administrador (financeiro) e PWA mobile para entregadores registrarem pedidos
+no momento da entrega.
+
+## Stack
+
+- Monorepo: pnpm workspaces + Turborepo
+- `apps/api`: NestJS + Prisma + PostgreSQL
+- `apps/web`: React + Vite + TanStack Router + TanStack Query + Shadcn UI +
+  React Hook Form + Zod + Recharts + vite-plugin-pwa
+- `packages/shared`: schemas Zod, tipos e enums compartilhados entre api e web
+- Banco: PostgreSQL 16 via `docker-compose.yml` (porta local 5433)
+
+## Estrutura
+
+```
+apps/api/src/modules/<modulo>/   controller, service, dto, <modulo>.module.ts
+apps/web/src/routes/admin/...    painel administrativo (desktop)
+apps/web/src/routes/entregador/  área do entregador (mobile-first, PWA)
+apps/web/src/features/<feature>/ componentes, hooks e queries por domínio
+packages/shared/src/schemas/     schemas Zod usados nos dois lados
+```
+
+Módulos da API: auth, usuarios, clientes, produtos, pedidos, relatorios.
+
+## Regras de domínio (não violar)
+
+- Valores monetários SEMPRE em centavos (Int). Nunca float. Formatar só na UI.
+- Preços têm histórico em `produto_precos` (só inserção, nunca update/delete).
+  Alterar preço = inserir novo registro + atualizar `produtos.preco_atual_centavos`
+  na mesma transação.
+- `pedido_itens.preco_unitario_centavos` é copiado do preço vigente na criação
+  do pedido e nunca é recalculado. O total do pedido é calculado no backend.
+- Pedido tem dois status independentes: `status_entrega` e `status_pagamento`.
+- Clientes, produtos e usuários não são excluídos: usar `ativo = false`.
+- Pagamento: à vista (DINHEIRO, PIX, CARTAO) ou A_PRAZO com `data_vencimento`.
+  Dashboard distingue faturado, recebido e a receber.
+- Papéis: ADMIN acessa tudo. ENTREGADOR só cria e lista os próprios pedidos e
+  consulta clientes/produtos ativos.
+- Datas de entrega são `date` (sem hora). Fuso: America/Maceio.
+- Modo offline do PWA está fora do escopo por enquanto.
+
+## Telas principais
+
+- Produtos: listagem dos produtos (ativos por padrão, filtro para inativos) com
+  preço atual; visível para ADMIN e ENTREGADOR. Detalhe do produto mostra o
+  histórico de preços (só ADMIN altera preço).
+- Clientes, usuários: CRUD no admin.
+- Pedidos: criação (admin e entregador), listagem com filtros, marcação de
+  entrega e pagamento.
+- Relatórios: exportação .xlsx por cliente e período; dashboard com filtro de
+  clientes e período (faturado, recebido, a receber).
+
+## Convenções
+
+- Código (variáveis, tabelas, rotas) em português, sem acentos.
+- Banco em snake_case (via `@map`), TypeScript em camelCase.
+- Validação de entrada com schemas de `packages/shared` (nestjs-zod na API).
+- Rotas protegidas com guard JWT + `@Roles()`.
+
+## Comandos
+
+```
+docker compose up -d          # sobe o Postgres
+pnpm install
+pnpm --filter api prisma migrate dev
+pnpm --filter api prisma db seed   # cria admin inicial
+pnpm dev                      # api + web via turbo
+```

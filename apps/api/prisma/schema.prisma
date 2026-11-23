@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Papel {
+  ADMIN
+  ENTREGADOR
+}
+
+enum StatusEntrega {
+  PENDENTE
+  ENTREGUE
+  CANCELADO
+}
+
+enum StatusPagamento {
+  PENDENTE
+  PAGO
+}
+
+enum FormaPagamento {
+  DINHEIRO
+  PIX
+  CARTAO
+  A_PRAZO
+}
+
+model Usuario {
+  id           String   @id @default(uuid()) @db.Uuid
+  nome         String
+  login        String   @unique
+  senhaHash    String   @map("senha_hash")
+  papel        Papel    @default(ENTREGADOR)
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  pedidos         Pedido[]
+  alteracoesPreco ProdutoPreco[]
+
+  @@map("usuarios")
+}
+
+model Cliente {
+  id           String   @id @default(uuid()) @db.Uuid
+  nome         String
+  documento    String?  @unique // CPF ou CNPJ, só dígitos
+  telefone     String?
+  endereco     String?
+  observacoes  String?
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  pedidos Pedido[]
+
+  @@map("clientes")
+}
+
+model Produto {
+  id                 String   @id @default(uuid()) @db.Uuid
+  nome               String   @unique
+  descricao          String?
+  unidade            String   @default("UN") // UN, PCT, DZ...
+  // Cópia do preço vigente para listagens rápidas. Só é alterado junto com
+  // a criação de um novo registro em ProdutoPreco (mesma transação).
+  precoAtualCentavos Int      @map("preco_atual_centavos")
+  ativo              Boolean  @default(true)
+  criadoEm           DateTime @default(now()) @map("criado_em")
+  atualizadoEm       DateTime @updatedAt @map("atualizado_em")
+
+  precos ProdutoPreco[]
+  itens  PedidoItem[]
+
+  @@map("produtos")
+}
+
+// Histórico de preços: cada alteração gera uma linha nova; nunca é editado.
+model ProdutoPreco {
+  id            String   @id @default(uuid()) @db.Uuid
+  produtoId     String   @map("produto_id") @db.Uuid
+  precoCentavos Int      @map("preco_centavos")
+  vigenteDesde  DateTime @default(now()) @map("vigente_desde")
+  alteradoPorId String   @map("alterado_por_id") @db.Uuid
+
+  produto     Produto @relation(fields: [produtoId], references: [id])
+  alteradoPor Usuario @relation(fields: [alteradoPorId], references: [id])
+
+  @@index([produtoId, vigenteDesde])
+  @@map("produto_precos")
+}
+
+model Pedido {
+  // Aceita UUID vindo do cliente (útil para modo offline no futuro)
+  id              String          @id @default(uuid()) @db.Uuid
+  clienteId       String          @map("cliente_id") @db.Uuid
+  criadoPorId     String          @map("criado_por_id") @db.Uuid
+  dataEntrega     DateTime        @map("data_entrega") @db.Date
+  statusEntrega   StatusEntrega   @default(PENDENTE) @map("status_entrega")
+  statusPagamento StatusPagamento @default(PENDENTE) @map("status_pagamento")
+  formaPagamento  FormaPagamento  @map("forma_pagamento")
+  dataVencimento  DateTime?       @map("data_vencimento") @db.Date // só para A_PRAZO
+  pagoEm          DateTime?       @map("pago_em")
+  totalCentavos   Int             @map("total_centavos")
+  observacoes     String?
+  criadoEm        DateTime        @default(now()) @map("criado_em")
+  atualizadoEm    DateTime        @updatedAt @map("atualizado_em")
+
+  cliente   Cliente      @relation(fields: [clienteId], references: [id])
+  criadoPor Usuario      @relation(fields: [criadoPorId], references: [id])
+  itens     PedidoItem[]
+
+  @@index([clienteId, dataEntrega])
+  @@index([dataEntrega])
+  @@index([statusPagamento])
+  @@map("pedidos")
+}
+
+model PedidoItem {
+  id                    String @id @default(uuid()) @db.Uuid
+  pedidoId              String @map("pedido_id") @db.Uuid
+  produtoId             String @map("produto_id") @db.Uuid
+  quantidade            Int
+  // Preço copiado do produto no momento da venda. Nunca recalcular.
+  precoUnitarioCentavos Int    @map("preco_unitario_centavos")
+
+  pedido  Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  produto Produto @relation(fields: [produtoId], references: [id])
+
+  @@map("pedido_itens")
+}
