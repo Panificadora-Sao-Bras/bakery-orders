@@ -1,4 +1,10 @@
-import type { PaymentMethod, Role, DeliveryStatus, PaymentStatus } from '@orders/shared';
+import type {
+  PaymentMethod,
+  ReceivedMethod,
+  Role,
+  DeliveryStatus,
+  PaymentStatus,
+} from '@orders/shared';
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   CASH: 'Dinheiro',
@@ -13,7 +19,14 @@ export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
 };
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   PENDING: 'Pendente',
+  PARTIAL: 'Parcial',
   PAID: 'Pago',
+};
+/** Methods accepted when receiving money (ON_CREDIT is a way of selling, not of paying). */
+export const RECEIVED_METHOD_LABEL: Record<ReceivedMethod, string> = {
+  CASH: 'Dinheiro',
+  PIX: 'Pix',
+  CARD: 'Cartão',
 };
 export const ROLE_LABEL: Record<Role, string> = {
   ADMIN: 'Administrador',

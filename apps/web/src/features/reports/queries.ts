@@ -18,17 +18,13 @@ export const useDashboard = (f: PeriodFilter) =>
     placeholderData: keepPreviousData,
   });
 
-export const useReceivables = (f: PeriodFilter, overdueOnly: boolean, enabled: boolean) =>
+/** Open balance TODAY (not period-based): only the customers filter applies. */
+export const useReceivables = (customerIds: string[], overdueOnly: boolean, enabled: boolean) =>
   useQuery({
-    queryKey: ['reports', 'receivables', f, overdueOnly],
+    queryKey: ['reports', 'receivables', customerIds, overdueOnly],
     queryFn: () =>
       api<Receivables>(
-        `/reports/receivables${qs({
-          from: f.from,
-          to: f.to,
-          customerIds: f.customerIds.join(','),
-          overdueOnly,
-        })}`,
+        `/reports/receivables${qs({ customerIds: customerIds.join(','), overdueOnly })}`,
       ),
     enabled,
   });

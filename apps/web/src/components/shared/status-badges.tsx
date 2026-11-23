@@ -9,7 +9,7 @@ export function DeliveryBadge({ status }: { status: DeliveryStatus }) {
 
 export function PaymentBadge({ status }: { status: PaymentStatus }) {
   return (
-    <Badge variant={status === 'PAID' ? 'success' : 'warning'}>
+    <Badge variant={status === 'PAID' ? 'success' : status === 'PARTIAL' ? 'info' : 'warning'}>
       {PAYMENT_STATUS_LABEL[status]}
     </Badge>
   );

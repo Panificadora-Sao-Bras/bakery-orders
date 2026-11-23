@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UpdateCustomerInput, Customer, CreateCustomerInput } from '@orders/shared';
+import type {
+  UpdateCustomerInput,
+  Customer,
+  CreateCustomerInput,
+  CustomerStatement,
+} from '@orders/shared';
 import { api, qs } from '@/lib/api';
 
 const baseKey = ['customers'] as const;
@@ -33,3 +38,11 @@ export function useUpdateCustomer(id: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: baseKey }),
   });
 }
+
+/** Open balance, open orders and latest payments of one customer. */
+export const useCustomerStatement = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: [...baseKey, id, 'statement'],
+    queryFn: () => api<CustomerStatement>(`/customers/${id}/statement`),
+    enabled,
+  });

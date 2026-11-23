@@ -1,0 +1,222 @@
+import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { Banknote, Landmark, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { EmptyState } from '@/components/shared/empty-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { OpeningBalanceDialog } from '@/features/payments/opening-balance-dialog';
+import { openOrderLabel } from '@/features/payments/order-label';
+import { PaymentDialog } from '@/features/payments/payment-dialog';
+import { useVoidPayment } from '@/features/payments/queries';
+import { brl, dateBR } from '@/lib/format';
+import { RECEIVED_METHOD_LABEL } from '@/lib/labels';
+import { cn } from '@/lib/utils';
+import { useCustomerStatement } from './queries';
+
+/** "Conta do cliente": open balance, open orders and payment history (admin). */
+export function CustomerAccount({
+  customerId,
+  customerName,
+}: {
+  customerId: string;
+  customerName: string;
+}) {
+  const { data, isPending, error } = useCustomerStatement(customerId);
+  const voidPayment = useVoidPayment();
+  const [paying, setPaying] = useState(false);
+  const [openingBalance, setOpeningBalance] = useState(false);
+  const [voidingId, setVoidingId] = useState<string | null>(null);
+
+  return (
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <CardTitle className="flex items-center gap-2">
+            <Wallet className="text-primary size-4" /> Conta do cliente
+          </CardTitle>
+          <CardDescription>Saldo em aberto, pedidos pendentes e pagamentos.</CardDescription>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => setPaying(true)}>
+            <Banknote /> Registrar pagamento
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setOpeningBalance(true)}>
+            <Landmark /> Lançar saldo anterior
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {isPending && <Skeleton className="h-40" />}
+        {error && <p className="text-destructive text-sm">{error.message}</p>}
+        {data && (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border p-3">
+                <p className="text-muted-foreground text-xs">Saldo em aberto</p>
+                <p className="mt-0.5 text-xl font-semibold tabular-nums">
+                  {brl(data.balanceCents)}
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-muted-foreground text-xs">Vencido</p>
+                <p
+                  className={cn(
+                    'mt-0.5 text-xl font-semibold tabular-nums',
+                    data.overdueCents > 0 && 'text-destructive',
+                  )}
+                >
+                  {brl(data.overdueCents)}
+                </p>
+              </div>
+            </div>
+
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">Pedidos em aberto</h3>
+              {data.openOrders.length === 0 ? (
+                <p className="text-muted-foreground text-sm">Nenhum pedido em aberto.</p>
+              ) : (
+                <div className="overflow-hidden rounded-lg border">
+                  <Table>
+                    <Thead>
+                      <tr>
+                        <Th>Pedido</Th>
+                        <Th className="text-right">Total</Th>
+                        <Th className="hidden text-right sm:table-cell">Pago</Th>
+                        <Th className="text-right">Falta</Th>
+                      </tr>
+                    </Thead>
+                    <tbody>
+                      {data.openOrders.map((o) => (
+                        <Tr key={o.id}>
+                          <Td>
+                            <Link
+                              to="/admin/orders/$id"
+                              params={{ id: o.id }}
+                              className="text-primary font-medium hover:underline"
+                            >
+                              {openOrderLabel(o)}
+                            </Link>
+                            {o.dueDate && (
+                              <Badge variant={o.overdue ? 'danger' : 'info'} className="ml-2">
+                                {o.overdue ? 'Venceu' : 'Vence'} em {dateBR(o.dueDate)}
+                              </Badge>
+                            )}
+                          </Td>
+                          <Td className="text-right tabular-nums">{brl(o.totalCents)}</Td>
+                          <Td className="text-muted-foreground hidden text-right tabular-nums sm:table-cell">
+                            {brl(o.paidCents)}
+                          </Td>
+                          <Td className="text-right font-medium tabular-nums">
+                            {brl(o.remainingCents)}
+                          </Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              )}
+            </section>
+
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">Pagamentos</h3>
+              {data.payments.length === 0 ? (
+                <EmptyState
+                  icon={Banknote}
+                  title="Nenhum pagamento registrado"
+                  description="Os pagamentos deste cliente aparecem aqui."
+                />
+              ) : (
+                <div className="overflow-hidden rounded-lg border">
+                  <Table>
+                    <Thead>
+                      <tr>
+                        <Th>Data</Th>
+                        <Th>Forma</Th>
+                        <Th className="text-right">Valor</Th>
+                        <Th className="w-24" />
+                      </tr>
+                    </Thead>
+                    <tbody>
+                      {data.payments.map((p) => (
+                        <Tr key={p.id} className={cn(p.voidedAt && 'text-muted-foreground')}>
+                          <Td>
+                            <span className="tabular-nums">{dateBR(p.paidOn)}</span>
+                            {p.notes && (
+                              <p className="text-muted-foreground max-w-48 truncate text-xs">
+                                {p.notes}
+                              </p>
+                            )}
+                          </Td>
+                          <Td>{RECEIVED_METHOD_LABEL[p.method]}</Td>
+                          <Td className="text-right tabular-nums">
+                            <span className={cn(p.voidedAt && 'line-through')}>
+                              {brl(p.amountCents)}
+                            </span>
+                          </Td>
+                          <Td className="text-right">
+                            {p.voidedAt ? (
+                              <Badge variant="neutral">Estornado</Badge>
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive"
+                                onClick={() => setVoidingId(p.id)}
+                              >
+                                Estornar
+                              </Button>
+                            )}
+                          </Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              )}
+              {voidPayment.error && (
+                <p className="text-destructive mt-2 text-sm">{voidPayment.error.message}</p>
+              )}
+            </section>
+          </>
+        )}
+      </CardContent>
+
+      <PaymentDialog
+        open={paying}
+        onClose={() => setPaying(false)}
+        customerId={customerId}
+        customerName={customerName}
+      />
+      <OpeningBalanceDialog
+        open={openingBalance}
+        onClose={() => setOpeningBalance(false)}
+        customerId={customerId}
+        customerName={customerName}
+      />
+      <ConfirmDialog
+        open={voidingId !== null}
+        onClose={() => setVoidingId(null)}
+        title="Estornar este pagamento?"
+        description="O valor volta a ficar em aberto nos pedidos que ele quitou. O pagamento continua no histórico, marcado como estornado."
+        confirmLabel="Estornar pagamento"
+        destructive
+        pending={voidPayment.isPending}
+        onConfirm={() =>
+          voidingId &&
+          voidPayment.mutate(voidingId, {
+            onSuccess: () => {
+              toast.success('Pagamento estornado');
+              setVoidingId(null);
+            },
+            onError: () => setVoidingId(null),
+          })
+        }
+      />
+    </Card>
+  );
+}

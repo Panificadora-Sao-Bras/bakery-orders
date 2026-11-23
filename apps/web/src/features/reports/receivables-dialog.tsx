@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ClipboardCopy, MessageCircle, Users } from 'lucide-react';
+import { Banknote, ChevronDown, ClipboardCopy, MessageCircle, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Receivables } from '@orders/shared';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -7,16 +7,19 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PaymentDialog } from '@/features/payments/payment-dialog';
+import { openOrderLabel } from '@/features/payments/order-label';
 import { brl, dateBR, plural } from '@/lib/format';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { debtMessage, whatsappNumber, whatsappUrl } from '@/lib/whatsapp';
-import { useReceivables, type PeriodFilter } from './queries';
+import { useReceivables } from './queries';
 
 export type ReceivablesMode = 'receivable' | 'overdue';
 
 function CustomerRow({ customer }: { customer: Receivables['customers'][number] }) {
   const [open, setOpen] = useState(false);
+  const [paying, setPaying] = useState(false);
   const number = whatsappNumber(customer.phone);
   const message = debtMessage(customer);
 
@@ -61,6 +64,9 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
           )}
         </div>
         <div className="flex items-center gap-1.5">
+          <Button size="sm" variant="outline" onClick={() => setPaying(true)}>
+            <Banknote /> Registrar pagamento
+          </Button>
           <Button
             size="sm"
             disabled={!number}
@@ -83,14 +89,25 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
         <ul className="bg-muted/40 mx-5 mb-3 divide-y rounded-lg border text-sm">
           {customer.orders.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
-              <span className="tabular-nums">{dateBR(o.deliveryDate)}</span>
-              <span className="text-muted-foreground">{PAYMENT_METHOD_LABEL[o.paymentMethod]}</span>
+              <span className="tabular-nums">
+                {o.type === 'OPENING_BALANCE' ? openOrderLabel(o) : dateBR(o.deliveryDate)}
+              </span>
+              {o.type === 'REGULAR' && (
+                <span className="text-muted-foreground">
+                  {PAYMENT_METHOD_LABEL[o.paymentMethod]}
+                </span>
+              )}
               {o.dueDate && (
                 <Badge variant={o.overdue ? 'danger' : 'info'}>
                   {o.overdue ? 'Venceu' : 'Vence'} em {dateBR(o.dueDate)}
                 </Badge>
               )}
-              <span className="ml-auto font-medium tabular-nums">{brl(o.totalCents)}</span>
+              {o.paidCents > 0 && (
+                <span className="text-muted-foreground text-xs">
+                  pago {brl(o.paidCents)} de {brl(o.totalCents)}
+                </span>
+              )}
+              <span className="ml-auto font-medium tabular-nums">{brl(o.remainingCents)}</span>
             </li>
           ))}
           <li className="px-3 py-2">
@@ -100,22 +117,31 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
           </li>
         </ul>
       )}
+      <PaymentDialog
+        open={paying}
+        onClose={() => setPaying(false)}
+        customerId={customer.customerId}
+        customerName={customer.name}
+      />
     </li>
   );
 }
 
-/** Customers with open balance for the dashboard period; lets the admin message each one on WhatsApp. */
+/**
+ * Customers with open balance TODAY (not period-based; only the customers filter applies).
+ * Lets the admin register a payment or message each customer on WhatsApp.
+ */
 export function ReceivablesDialog({
   mode,
-  filter,
+  customerIds,
   onClose,
 }: {
   mode: ReceivablesMode | null;
-  filter: PeriodFilter;
+  customerIds: string[];
   onClose: () => void;
 }) {
   const overdueOnly = mode === 'overdue';
-  const { data, isPending, error } = useReceivables(filter, overdueOnly, mode !== null);
+  const { data, isPending, error } = useReceivables(customerIds, overdueOnly, mode !== null);
 
   return (
     <Dialog open={mode !== null} onOpenChange={(o) => !o && onClose()}>
@@ -123,7 +149,7 @@ export function ReceivablesDialog({
         <div className="border-b px-5 py-4 pr-12">
           <DialogTitle>{overdueOnly ? 'Débitos vencidos' : 'Valores a receber'}</DialogTitle>
           <DialogDescription className="mt-1">
-            {dateBR(filter.from)} a {dateBR(filter.to)}
+            Saldo em aberto hoje
             {data &&
               ` · ${plural(data.totals.customerCount, 'cliente', 'clientes')} · ${brl(data.totals.receivableCents)}`}
           </DialogDescription>
@@ -140,7 +166,7 @@ export function ReceivablesDialog({
             <EmptyState
               icon={Users}
               title={overdueOnly ? 'Nenhum débito vencido' : 'Nenhum valor a receber'}
-              description="Não há pedidos em aberto neste período."
+              description="Não há saldo em aberto para os clientes selecionados."
             />
           )}
           {data && data.customers.length > 0 && (

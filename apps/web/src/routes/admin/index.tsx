@@ -57,7 +57,9 @@ function DashboardPage() {
           <Card className="xl:col-span-2">
             <CardHeader>
               <CardTitle>Faturado e recebido por dia</CardTitle>
-              <CardDescription>Pedidos cancelados ficam de fora.</CardDescription>
+              <CardDescription>
+                Faturado pelos pedidos e recebido pelos pagamentos do dia. Cancelados ficam de fora.
+              </CardDescription>
             </CardHeader>
             <CardContent className="h-72">
               <ResponsiveContainer width="100%" height="100%">
@@ -130,7 +132,7 @@ function DashboardPage() {
                   <tr>
                     <Th>Cliente</Th>
                     <Th className="text-right">Faturado</Th>
-                    <Th className="text-right">A receber</Th>
+                    <Th className="text-right">A receber hoje</Th>
                   </tr>
                 </Thead>
                 <tbody>

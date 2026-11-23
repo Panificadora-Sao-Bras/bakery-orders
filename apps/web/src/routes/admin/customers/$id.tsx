@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CustomerAccount } from '@/features/customers/customer-account';
 import { CustomerForm } from '@/features/customers/customer-form';
 import { useUpdateCustomer, useCustomer } from '@/features/customers/queries';
 
@@ -21,19 +22,22 @@ function EditCustomer() {
       {isPending && <Skeleton className="h-72 max-w-2xl" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
       {data && (
-        <CustomerForm
-          customer={data}
-          pending={update.isPending}
-          error={update.error?.message}
-          onSubmit={(v) =>
-            update.mutate(v, {
-              onSuccess: () => {
-                toast.success('Cliente atualizado');
-                void navigate({ to: '/admin/customers' });
-              },
-            })
-          }
-        />
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <CustomerForm
+            customer={data}
+            pending={update.isPending}
+            error={update.error?.message}
+            onSubmit={(v) =>
+              update.mutate(v, {
+                onSuccess: () => {
+                  toast.success('Cliente atualizado');
+                  void navigate({ to: '/admin/customers' });
+                },
+              })
+            }
+          />
+          <CustomerAccount customerId={data.id} customerName={data.name} />
+        </div>
       )}
     </>
   );

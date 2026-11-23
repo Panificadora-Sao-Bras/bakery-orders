@@ -33,12 +33,14 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
         <StatCard
           title="Recebido"
           value={brl(t.receivedCents)}
+          detail="Pagamentos recebidos no período"
           icon={CircleDollarSign}
           tone="success"
         />
         <StatCard
           title="A receber"
           value={brl(t.receivableCents)}
+          detail="Saldo em aberto hoje"
           icon={HandCoins}
           tone="warning"
           onClick={() => setMode('receivable')}
@@ -47,14 +49,18 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
         <StatCard
           title="Vencido"
           value={brl(t.overdueCents)}
-          detail="A prazo, passou do vencimento"
+          detail="Saldo em aberto hoje, já vencido"
           icon={AlertTriangle}
           tone={t.overdueCents > 0 ? 'danger' : 'info'}
           onClick={() => setMode('overdue')}
           actionHint="Ver clientes"
         />
       </div>
-      <ReceivablesDialog mode={mode} filter={filter} onClose={() => setMode(null)} />
+      <ReceivablesDialog
+        mode={mode}
+        customerIds={filter.customerIds}
+        onClose={() => setMode(null)}
+      />
     </>
   );
 }

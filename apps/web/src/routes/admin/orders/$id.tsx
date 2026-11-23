@@ -12,7 +12,11 @@ function OrderDetailsPage() {
   return (
     <>
       <PageHeader
-        title={data ? `Pedido de ${data.customer.name}` : 'Pedido'}
+        title={
+          data
+            ? `${data.type === 'OPENING_BALANCE' ? 'Saldo anterior de' : 'Pedido de'} ${data.customer.name}`
+            : 'Pedido'
+        }
         back={{ to: '/admin/orders', label: 'Pedidos' }}
       />
       <div className="max-w-4xl">

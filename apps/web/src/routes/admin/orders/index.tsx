@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
 import { Pagination } from '@/components/shared/pagination';
 import { DeliveryBadge, PaymentMethodBadge, PaymentBadge } from '@/components/shared/status-badges';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,7 +17,7 @@ import { brl, dateBR } from '@/lib/format';
 const searchSchema = z.object({
   customerId: z.string().optional(),
   deliveryStatus: z.enum(['PENDING', 'DELIVERED', 'CANCELED']).optional(),
-  paymentStatus: z.enum(['PENDING', 'PAID']).optional(),
+  paymentStatus: z.enum(['PENDING', 'PARTIAL', 'PAID']).optional(),
   paymentMethod: z.enum(['CASH', 'PIX', 'CARD', 'ON_CREDIT']).optional(),
   from: z.string().optional(),
   to: z.string().optional(),
@@ -90,15 +91,26 @@ function OrdersPage() {
                       <p className="text-muted-foreground text-xs">por {p.createdBy.name}</p>
                     </Td>
                     <Td className="hidden lg:table-cell">
-                      <PaymentMethodBadge method={p.paymentMethod} />
+                      {p.type === 'REGULAR' && <PaymentMethodBadge method={p.paymentMethod} />}
                     </Td>
                     <Td>
-                      <DeliveryBadge status={p.deliveryStatus} />
+                      {p.type === 'OPENING_BALANCE' ? (
+                        <Badge variant="info">Saldo anterior</Badge>
+                      ) : (
+                        <DeliveryBadge status={p.deliveryStatus} />
+                      )}
                     </Td>
                     <Td>
                       <PaymentBadge status={p.paymentStatus} />
                     </Td>
-                    <Td className="text-right font-medium tabular-nums">{brl(p.totalCents)}</Td>
+                    <Td className="text-right font-medium tabular-nums">
+                      {brl(p.totalCents)}
+                      {p.paidCents > 0 && p.paidCents < p.totalCents && (
+                        <span className="text-muted-foreground block text-xs font-normal">
+                          pago {brl(p.paidCents)}
+                        </span>
+                      )}
+                    </Td>
                     <Td className="text-right">
                       <Button asChild variant="ghost" size="sm">
                         <Link to="/admin/orders/$id" params={{ id: p.id }}>

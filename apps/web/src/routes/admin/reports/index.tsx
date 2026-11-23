@@ -75,7 +75,7 @@ function ReportsPage() {
                   <tr>
                     <Th>Cliente</Th>
                     <Th className="text-right">Faturado</Th>
-                    <Th className="text-right">A receber</Th>
+                    <Th className="text-right">A receber hoje</Th>
                   </tr>
                 </Thead>
                 <tbody>

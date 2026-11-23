@@ -23,8 +23,8 @@ apps/web/src/features/<feature>/ componentes, hooks e queries por domínio
 packages/shared/src/schemas/     schemas Zod usados nos dois lados (pacote `@orders/shared`)
 ```
 
-Módulos da API: auth, users, customers, products, orders, reports.
-Rotas da API: `/api/{auth,users,customers,products,orders,reports}` (ex.: `PATCH /orders/:id/delivery`).
+Módulos da API: auth, users, customers, products, orders, payments, reports.
+Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex.: `PATCH /orders/:id/delivery`).
 
 ## Regras de domínio (não violar)
 
@@ -35,10 +35,20 @@ Rotas da API: `/api/{auth,users,customers,products,orders,reports}` (ex.: `PATCH
 - `order_items.unit_price_cents` é copiado do preço vigente na criação
   do pedido e nunca é recalculado. O total do pedido é calculado no backend.
 - Pedido tem dois status independentes: `delivery_status` (PENDING, DELIVERED,
-  CANCELED) e `payment_status` (PENDING, PAID).
+  CANCELED) e `payment_status` (PENDING, PARTIAL, PAID), este derivado do que foi pago.
 - Clientes, produtos e usuários não são excluídos: usar `active = false`.
-- Pagamento: à vista (CASH, PIX, CARD) ou ON_CREDIT (a prazo) com `due_date`.
-  Dashboard distingue faturado, recebido e a receber.
+- Venda: à vista (CASH, PIX, CARD) ou ON_CREDIT (a prazo) com `due_date`.
+- Pagamentos parciais: dinheiro recebido vira um registro em `payments` (do cliente, só
+  inserção; correção = estorno com `voided_at`, nunca update/delete). O valor é distribuído
+  pelos pedidos em aberto do mais antigo ao mais novo (ou só entre `orderIds` escolhidos) em
+  `payment_allocations`. `orders.paid_cents` é cache da soma das alocações não estornadas e é
+  atualizado na MESMA transação; `payment_status` deriva dele (0 = PENDING, parcial = PARTIAL,
+  total = PAID). Pagamento maior que o saldo em aberto é bloqueado (sem crédito de cliente).
+  Pedido com pagamento não pode ser cancelado (estorne antes).
+- Saldo anterior (dívida de antes do sistema): um pedido `type = OPENING_BALANCE` por cliente,
+  sem itens, com total digitado pelo admin (única exceção à regra do total calculado no
+  backend), `delivery_date` = data de referência. Recebe pagamentos como qualquer pedido e
+  fica FORA do faturado.
 - Papéis (`Role`): ADMIN acessa tudo. DELIVERER (entregador) só cria e lista os
   próprios pedidos e consulta clientes/produtos ativos.
 - Datas de entrega são `date` (sem hora). Fuso: America/Maceio.
@@ -61,11 +71,13 @@ Rotas da API: `/api/{auth,users,customers,products,orders,reports}` (ex.: `PATCH
 ## Definições financeiras (dashboard e exportação)
 
 - Pedidos CANCELED ficam fora de todos os totais.
-- Faturado = soma dos totais com `delivery_date` no período; Recebido = parte do faturado
-  com `payment_status = PAID`; A receber = faturado - recebido; Vencido = ON_CREDIT
-  pendente com `due_date` anterior a hoje (America/Maceio).
-- Marcar entrega/pagamento é só ADMIN. Entregador registra o pedido já como entregue
-  e (à vista) pago, se for o caso.
+- Faturado = soma dos totais dos pedidos REGULAR com `delivery_date` no período (saldo anterior
+  não é venda). Recebido = pagamentos não estornados com `paid_on` no período (dinheiro que
+  entrou). A receber = saldo em aberto HOJE (total - pago, inclusive saldo anterior), sem filtro
+  de período. Vencido = parte do saldo de pedidos ON_CREDIT com `due_date` anterior a hoje
+  (America/Maceio).
+- Marcar entrega e registrar/estornar pagamentos é só ADMIN. Entregador registra o pedido já
+  como entregue e (à vista) pago, se for o caso (gera o pagamento automaticamente).
 
 ## Interface
 

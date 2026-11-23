@@ -16,13 +16,22 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 
 /** Message shown to the customer (user-facing text stays in Portuguese). */
 export function debtMessage(customer: DebtCustomer): string {
+  // Always the REMAINING amount of each order (partially paid orders show what is still missing).
   const lines = customer.orders.map((o) => {
     const due = o.dueDate
       ? o.overdue
         ? ` (venceu em ${dateBR(o.dueDate)})`
         : ` (vence em ${dateBR(o.dueDate)})`
       : ' (pagamento pendente)';
-    return `• ${dateBR(o.deliveryDate)} — ${brl(o.totalCents)}${due}`;
+    const label =
+      o.type === 'OPENING_BALANCE'
+        ? `Saldo anterior (até ${dateBR(o.deliveryDate)})`
+        : dateBR(o.deliveryDate);
+    const amount =
+      o.paidCents > 0
+        ? `faltam ${brl(o.remainingCents)} de ${brl(o.totalCents)}`
+        : brl(o.remainingCents);
+    return `• ${label} — ${amount}${due}`;
   });
   const overdue =
     customer.overdueCents > 0 ? `\nDestes, ${brl(customer.overdueCents)} já estão vencidos.` : '';
