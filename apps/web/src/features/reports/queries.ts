@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { Dashboard } from '@orders/shared';
+import type { Dashboard, Receivables } from '@orders/shared';
 import { api, qs } from '@/lib/api';
 
 export interface PeriodFilter {
@@ -16,4 +16,19 @@ export const useDashboard = (f: PeriodFilter) =>
     queryKey: ['reports', 'dashboard', f],
     queryFn: () => api<Dashboard>(`/reports/dashboard${reportParams(f)}`),
     placeholderData: keepPreviousData,
+  });
+
+export const useReceivables = (f: PeriodFilter, overdueOnly: boolean, enabled: boolean) =>
+  useQuery({
+    queryKey: ['reports', 'receivables', f, overdueOnly],
+    queryFn: () =>
+      api<Receivables>(
+        `/reports/receivables${qs({
+          from: f.from,
+          to: f.to,
+          customerIds: f.customerIds.join(','),
+          overdueOnly,
+        })}`,
+      ),
+    enabled,
   });

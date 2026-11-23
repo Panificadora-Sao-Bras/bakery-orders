@@ -16,15 +16,25 @@ export function StatCard({
   detail,
   icon: Icon,
   tone = 'primary',
+  onClick,
+  actionHint,
 }: {
   title: string;
   value: string;
   detail?: string;
   icon: LucideIcon;
   tone?: keyof typeof TONES;
+  /** Makes the whole card a button. */
+  onClick?: () => void;
+  actionHint?: string;
 }) {
-  return (
-    <Card className="flex items-start gap-4 p-5">
+  const card = (
+    <Card
+      className={cn(
+        'flex items-start gap-4 p-5',
+        onClick && 'hover:border-primary/50 transition-colors',
+      )}
+    >
       <div className={cn('grid size-11 shrink-0 place-items-center rounded-lg', TONES[tone])}>
         <Icon className="size-5" />
       </div>
@@ -34,7 +44,21 @@ export function StatCard({
           {value}
         </p>
         {detail && <p className="text-muted-foreground mt-0.5 text-xs">{detail}</p>}
+        {onClick && actionHint && (
+          <p className="text-primary mt-1 text-xs font-medium">{actionHint} →</p>
+        )}
       </div>
     </Card>
+  );
+
+  if (!onClick) return card;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="focus-visible:ring-ring/40 block w-full rounded-xl text-left outline-none focus-visible:ring-2"
+    >
+      {card}
+    </button>
   );
 }

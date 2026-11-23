@@ -51,7 +51,7 @@ function DashboardPage() {
       <div className="flex flex-col gap-6">
         <PeriodFilterBar value={filter} onChange={setFilter} />
         {isError && <p className="text-destructive text-sm">{error.message}</p>}
-        <FinancialSummary input={data} />
+        <FinancialSummary input={data} filter={filter} />
 
         <div className="grid gap-6 xl:grid-cols-3">
           <Card className="xl:col-span-2">

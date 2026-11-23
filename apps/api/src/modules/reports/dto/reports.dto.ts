@@ -1,4 +1,5 @@
 import { createZodDto } from 'nestjs-zod';
-import { reportFiltersSchema } from '@orders/shared';
+import { receivablesFiltersSchema, reportFiltersSchema } from '@orders/shared';
 
 export class ReportFiltersDto extends createZodDto(reportFiltersSchema) {}
+export class ReceivablesFiltersDto extends createZodDto(receivablesFiltersSchema) {}

@@ -53,7 +53,10 @@ Rotas da API: `/api/{auth,users,customers,products,orders,reports}` (ex.: `PATCH
 - Pedidos: criação (admin e entregador), listagem com filtros, marcação de
   entrega e pagamento.
 - Relatórios: exportação .xlsx por cliente e período; dashboard com filtro de
-  clientes e período (faturado, recebido, a receber).
+  clientes e período (faturado, recebido, a receber). Os cartões "A receber" e
+  "Vencido" abrem a lista de clientes em débito (`GET /reports/receivables`, mesmas
+  regras do dashboard) com botão de WhatsApp: link `wa.me` com a mensagem pronta
+  (`apps/web/src/lib/whatsapp.ts`); o envio é manual pelo admin, sem API do WhatsApp.
 
 ## Definições financeiras (dashboard e exportação)
 

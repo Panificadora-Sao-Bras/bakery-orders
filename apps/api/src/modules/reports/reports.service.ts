@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
-import type { Dashboard, ReportFilters } from '@orders/shared';
+import type { Dashboard, ReceivablesFilters, Receivables, ReportFilters } from '@orders/shared';
 import { daysBetween, fromDate, toDate, todayMaceio } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -34,6 +34,61 @@ export class ReportsService {
     return {
       deliveryDate: { gte: toDate(f.from), lte: toDate(f.to) },
       ...(f.customerIds.length ? { customerId: { in: f.customerIds } } : {}),
+    };
+  }
+
+  async receivables(f: ReceivablesFilters): Promise<Receivables> {
+    const orders = await this.prisma.order.findMany({
+      where: { ...this.where(f), deliveryStatus: { not: 'CANCELED' }, paymentStatus: 'PENDING' },
+      orderBy: [{ dueDate: 'asc' }, { deliveryDate: 'asc' }],
+      select: {
+        id: true,
+        deliveryDate: true,
+        dueDate: true,
+        paymentMethod: true,
+        totalCents: true,
+        customer: { select: { id: true, name: true, phone: true } },
+      },
+    });
+
+    const today = todayMaceio();
+    const byCustomer = new Map<string, Receivables['customers'][number]>();
+    for (const o of orders) {
+      const due = o.dueDate ? fromDate(o.dueDate) : null;
+      const overdue = o.paymentMethod === 'ON_CREDIT' && due !== null && due < today;
+      if (f.overdueOnly && !overdue) continue;
+
+      const entry = byCustomer.get(o.customer.id) ?? {
+        customerId: o.customer.id,
+        name: o.customer.name,
+        phone: o.customer.phone,
+        receivableCents: 0,
+        overdueCents: 0,
+        orders: [],
+      };
+      entry.receivableCents += o.totalCents;
+      if (overdue) entry.overdueCents += o.totalCents;
+      entry.orders.push({
+        id: o.id,
+        deliveryDate: fromDate(o.deliveryDate),
+        dueDate: due,
+        paymentMethod: o.paymentMethod,
+        totalCents: o.totalCents,
+        overdue,
+      });
+      byCustomer.set(o.customer.id, entry);
+    }
+
+    const customers = [...byCustomer.values()].sort(
+      (a, b) => b.overdueCents - a.overdueCents || b.receivableCents - a.receivableCents,
+    );
+    return {
+      customers,
+      totals: {
+        receivableCents: customers.reduce((s, c) => s + c.receivableCents, 0),
+        overdueCents: customers.reduce((s, c) => s + c.overdueCents, 0),
+        customerCount: customers.length,
+      },
     };
   }
 

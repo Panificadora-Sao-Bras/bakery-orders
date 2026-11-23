@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles } from '../../common/decorators';
-import { ReportFiltersDto } from './dto/reports.dto';
+import { ReceivablesFiltersDto, ReportFiltersDto } from './dto/reports.dto';
 import { ReportsService } from './reports.service';
 
 @Roles('ADMIN')
@@ -12,6 +12,11 @@ export class ReportsController {
   @Get('dashboard')
   dashboard(@Query() filters: ReportFiltersDto) {
     return this.reports.dashboard(filters);
+  }
+
+  @Get('receivables')
+  receivables(@Query() filters: ReceivablesFiltersDto) {
+    return this.reports.receivables(filters);
   }
 
   @Get('export')

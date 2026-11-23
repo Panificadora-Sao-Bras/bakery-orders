@@ -39,7 +39,7 @@ function ReportsPage() {
       />
       <div className="flex flex-col gap-6">
         <PeriodFilterBar value={filter} onChange={setFilter} />
-        <FinancialSummary input={data} />
+        <FinancialSummary input={data} filter={filter} />
 
         <Card>
           <CardHeader>
