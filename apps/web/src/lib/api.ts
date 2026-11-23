@@ -37,3 +37,32 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return corpo as T;
 }
+
+/** Baixa um arquivo autenticado (ex.: .xlsx) e dispara o download no navegador. */
+export async function baixar(path: string, nomePadrao: string) {
+  const sessao = getSessao();
+  const res = await fetch(`/api${path}`, {
+    headers: sessao ? { Authorization: `Bearer ${sessao.accessToken}` } : {},
+  });
+  if (!res.ok) {
+    const corpo = await res.json().catch(() => null);
+    throw new ApiError(res.status, mensagem(corpo, res.status));
+  }
+  const nome =
+    /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? nomePadrao;
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: nome });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export const qs = (params: Record<string, string | number | boolean | undefined | null>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') p.set(k, String(v));
+  }
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};

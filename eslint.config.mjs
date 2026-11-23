@@ -31,6 +31,17 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
-  { files: ['apps/web/src/routes/**'], rules: { 'react-refresh/only-export-components': 'off' } },
+  {
+    files: ['apps/web/src/routes/**', 'apps/web/src/components/**', 'apps/web/src/features/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { ignoreRestSiblings: true, varsIgnorePattern: '^_', argsIgnorePattern: '^_' },
+      ],
+    },
+  },
   prettier,
 );
