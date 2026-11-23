@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { PaymentMethodEnum } from '../enums';
+import { OrderTypeEnum, PaymentMethodEnum, PaymentStatusEnum } from '../enums';
+import { customerSchema } from './customers';
+import { paymentSchema } from './payments';
 import { cents, isoDate } from './common';
 
 /** Query string: customerIds is a comma-separated list (empty = all customers). */
@@ -16,10 +18,10 @@ export type ReportFilters = z.infer<typeof reportFiltersSchema>;
 
 /**
  * Definitions (CANCELED orders are excluded from everything):
- * - invoiced   = sum of order totals with deliveryDate in the period
- * - received   = part of invoiced with paymentStatus PAID
- * - receivable = invoiced - received
- * - overdue    = ON_CREDIT pending with dueDate before today (Maceio)
+ * - invoiced   = sum of REGULAR order totals with deliveryDate in the period (opening balance is NOT revenue)
+ * - received   = sum of non-voided payments with paidOn in the period (cash that came in)
+ * - receivable = open balance TODAY: sum of (total - paid) of open orders, incl. opening balances
+ * - overdue    = part of the open balance of ON_CREDIT orders with dueDate before today (Maceio)
  */
 export const dashboardSchema = z.object({
   period: z.object({ from: isoDate, to: isoDate }),
@@ -45,8 +47,9 @@ export const dashboardSchema = z.object({
 });
 export type Dashboard = z.infer<typeof dashboardSchema>;
 
-/** Same filters as the dashboard + `overdueOnly` (query string: 'true' | 'false'). */
-export const receivablesFiltersSchema = reportFiltersSchema.extend({
+/** Open balance is not period-based: only customers filter + overdueOnly ('true' | 'false'). */
+export const receivablesFiltersSchema = z.object({
+  customerIds: reportFiltersSchema.shape.customerIds,
   overdueOnly: z
     .enum(['true', 'false'])
     .optional()
@@ -54,11 +57,21 @@ export const receivablesFiltersSchema = reportFiltersSchema.extend({
 });
 export type ReceivablesFilters = z.infer<typeof receivablesFiltersSchema>;
 
-/**
- * Customers with open balance (same rules as the dashboard cards): CANCELED orders
- * are excluded; "receivable" = paymentStatus PENDING; "overdue" = ON_CREDIT pending
- * with dueDate before today (Maceio).
- */
+export const openOrderSchema = z.object({
+  id: z.string().uuid(),
+  type: OrderTypeEnum,
+  deliveryDate: isoDate, // for OPENING_BALANCE it is the "debt up to" date
+  dueDate: isoDate.nullable(),
+  paymentMethod: PaymentMethodEnum,
+  paymentStatus: PaymentStatusEnum,
+  totalCents: cents,
+  paidCents: cents,
+  remainingCents: cents,
+  overdue: z.boolean(),
+});
+export type OpenOrder = z.infer<typeof openOrderSchema>;
+
+/** Customers with open balance (same rules as the dashboard cards). */
 export const receivablesSchema = z.object({
   customers: z.array(
     z.object({
@@ -67,16 +80,7 @@ export const receivablesSchema = z.object({
       phone: z.string().nullable(),
       receivableCents: cents,
       overdueCents: cents,
-      orders: z.array(
-        z.object({
-          id: z.string().uuid(),
-          deliveryDate: isoDate,
-          dueDate: isoDate.nullable(),
-          paymentMethod: PaymentMethodEnum,
-          totalCents: cents,
-          overdue: z.boolean(),
-        }),
-      ),
+      orders: z.array(openOrderSchema),
     }),
   ),
   totals: z.object({
@@ -86,3 +90,13 @@ export const receivablesSchema = z.object({
   }),
 });
 export type Receivables = z.infer<typeof receivablesSchema>;
+
+/** Customer statement: open balance, open orders and recent payments. */
+export const customerStatementSchema = z.object({
+  customer: customerSchema,
+  balanceCents: cents,
+  overdueCents: cents,
+  openOrders: z.array(openOrderSchema),
+  payments: z.array(paymentSchema), // latest 50, voided ones included (flagged)
+});
+export type CustomerStatement = z.infer<typeof customerStatementSchema>;

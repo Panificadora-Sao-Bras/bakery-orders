@@ -5,4 +5,5 @@ export * from './schemas/users';
 export * from './schemas/products';
 export * from './schemas/customers';
 export * from './schemas/orders';
+export * from './schemas/payments';
 export * from './schemas/reports';

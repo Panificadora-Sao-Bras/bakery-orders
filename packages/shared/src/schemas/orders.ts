@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { DeliveryStatusEnum, PaymentMethodEnum, PaymentStatusEnum } from '../enums';
+import {
+  DeliveryStatusEnum,
+  OrderTypeEnum,
+  PaymentMethodEnum,
+  PaymentStatusEnum,
+  ReceivedMethodEnum,
+} from '../enums';
 import { cents, isoDate, optionalText } from './common';
 
 export const orderItemInputSchema = z.object({
@@ -56,7 +62,11 @@ export type CreateOrderForm = z.input<typeof createOrderSchema>;
 export const updateDeliverySchema = z.object({ deliveryStatus: DeliveryStatusEnum });
 export type UpdateDeliveryInput = z.infer<typeof updateDeliverySchema>;
 
-export const updatePaymentSchema = z.object({ paymentStatus: PaymentStatusEnum });
+/** PAID pays the remaining balance (optional `method`); PENDING undoes payments exclusive to this order. */
+export const updatePaymentSchema = z.object({
+  paymentStatus: z.enum(['PENDING', 'PAID']),
+  method: ReceivedMethodEnum.optional(),
+});
 export type UpdatePaymentInput = z.infer<typeof updatePaymentSchema>;
 
 export const orderFiltersSchema = z.object({
@@ -93,6 +103,8 @@ const orderBase = z.object({
   dueDate: isoDate.nullable(),
   paidAt: z.string().nullable(),
   totalCents: cents,
+  paidCents: cents, // sum of non-voided payment allocations
+  type: OrderTypeEnum,
   notes: z.string().nullable(),
   createdAt: z.string(),
 });
@@ -110,3 +122,13 @@ export const orderPageSchema = z.object({
   pageSize: z.number().int(),
 });
 export type OrderPage = z.infer<typeof orderPageSchema>;
+
+/** Debt from before the system: one entry per customer, total typed by the admin (not computed). */
+export const createOpeningBalanceSchema = z.object({
+  customerId: z.string().uuid('Selecione o cliente'),
+  amountCents: z.number().int().positive('Informe o valor da dívida'),
+  referenceDate: isoDate, // "debt up to" date; becomes the order's deliveryDate
+  dueDate: isoDate.nullish(),
+  notes: optionalText(500),
+});
+export type CreateOpeningBalanceInput = z.infer<typeof createOpeningBalanceSchema>;
