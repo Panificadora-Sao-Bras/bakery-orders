@@ -256,6 +256,7 @@ export function OrderForm({
             <Textarea
               id="notes"
               rows={2}
+              placeholder="Opcional: recado para a entrega ou para o financeiro"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />

@@ -54,7 +54,7 @@ export function ProductForm({
       <Card>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome" htmlFor="name" error={errors.name?.message} className="sm:col-span-2">
-            <Input id="name" {...register('name')} />
+            <Input id="name" placeholder="Ex.: Pão francês" {...register('name')} />
           </Field>
           <Field label="Unidade de venda" htmlFor="unit" error={errors.unit?.message}>
             <Select id="unit" {...register('unit')}>
@@ -85,7 +85,11 @@ export function ProductForm({
             error={errors.description?.message}
             className="sm:col-span-2"
           >
-            <Textarea id="description" {...register('description')} />
+            <Textarea
+              id="description"
+              placeholder="Opcional: peso, tamanho, observações…"
+              {...register('description')}
+            />
           </Field>
           {editing && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">

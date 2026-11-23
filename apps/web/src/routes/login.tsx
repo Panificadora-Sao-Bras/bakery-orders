@@ -45,7 +45,7 @@ function LoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <section className="bg-brand-red hidden flex-col justify-between p-12 text-white lg:flex">
+      <section className="bg-primary text-primary-foreground hidden flex-col justify-between p-12 lg:flex">
         <div className="flex items-center gap-2.5">
           <img src="/logo.svg" alt="" className="size-14" />
           <span className="text-[17px] font-semibold tracking-tight">{BRAND.name}</span>
@@ -82,6 +82,7 @@ function LoginPage() {
                 autoComplete="username"
                 autoCapitalize="none"
                 autoFocus
+                placeholder="Seu login"
                 {...register('login')}
               />
             </Field>
@@ -90,6 +91,7 @@ function LoginPage() {
                 id="password"
                 type="password"
                 autoComplete="current-password"
+                placeholder="Sua senha"
                 {...register('password')}
               />
             </Field>

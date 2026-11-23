@@ -72,9 +72,10 @@ Rotas da API: `/api/{auth,users,customers,products,orders,reports}` (ex.: `PATCH
 - Marca/nome do sistema em `apps/web/src/lib/brand.ts` (hoje "Panificadora São Brás"). Logo
   em SVG: `apps/web/public/logo.svg` (também é o favicon); recriação do rótulo da padaria
   (padeiro com chapéu, espigas), não um arquivo oficial: se houver o original, é só trocar.
-- Paleta (tokens em `apps/web/src/index.css`) tirada do rótulo: verde `#2e7d32` (primária),
-  dourado `#f2c233`, vermelho `#c62d1a` (`brand-red`, só no painel do login) sobre creme `#fbf8f1`.
-  Evite usar o vermelho da marca para ações: o `destructive` (#b42318) é reservado a erros/perigo.
+- Paleta (tokens em `apps/web/src/index.css`) tirada do rótulo: verde `#2e7d32` (primária,
+  inclusive no painel do login), dourado `#f2c233` (acento, usado no gráfico) sobre creme
+  `#fbf8f1`. O vermelho do rótulo só aparece dentro do logo: não use vermelho como cor de
+  marca; o `destructive` (#b42318) é reservado a erros/perigo.
 - Admin: sidebar recolhível (drawer no mobile). Entregador: mobile-first com abas embaixo.
 
 ## Convenções

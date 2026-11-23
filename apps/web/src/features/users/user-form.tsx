@@ -54,11 +54,16 @@ export function UserForm(props: UserFormProps) {
       <Card className="max-w-xl">
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome" htmlFor="name" error={errors.name?.message} className="sm:col-span-2">
-            <Input id="name" {...register('name')} />
+            <Input id="name" placeholder="Ex.: Maria da Silva" {...register('name')} />
           </Field>
           <Field label="Login" htmlFor="login" error={errors.login?.message}>
             {creating ? (
-              <Input id="login" autoCapitalize="none" {...register('login')} />
+              <Input
+                id="login"
+                autoCapitalize="none"
+                placeholder="Ex.: maria.silva"
+                {...register('login')}
+              />
             ) : (
               <Input id="login" value={props.user.login} disabled readOnly />
             )}
@@ -80,6 +85,7 @@ export function UserForm(props: UserFormProps) {
               id="password"
               type="password"
               autoComplete="new-password"
+              placeholder={creating ? 'Mínimo 6 caracteres' : 'Digite para trocar a senha'}
               {...register('password')}
             />
           </Field>

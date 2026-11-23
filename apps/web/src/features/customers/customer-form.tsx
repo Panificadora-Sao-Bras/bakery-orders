@@ -49,7 +49,7 @@ export function CustomerForm({
             error={errors.name?.message}
             className="sm:col-span-2"
           >
-            <Input id="name" {...register('name')} />
+            <Input id="name" placeholder="Ex.: Mercadinho Bom Preço" {...register('name')} />
           </Field>
           <Field
             label="CPF ou CNPJ"
@@ -57,10 +57,20 @@ export function CustomerForm({
             error={errors.document?.message}
             hint="Opcional"
           >
-            <Input id="document" inputMode="numeric" {...register('document')} />
+            <Input
+              id="document"
+              inputMode="numeric"
+              placeholder="Somente números"
+              {...register('document')}
+            />
           </Field>
           <Field label="Telefone" htmlFor="phone" error={errors.phone?.message}>
-            <Input id="phone" inputMode="tel" {...register('phone')} />
+            <Input
+              id="phone"
+              inputMode="tel"
+              placeholder="(82) 99999-9999"
+              {...register('phone')}
+            />
           </Field>
           <Field
             label="Endereço de entrega"
@@ -68,7 +78,11 @@ export function CustomerForm({
             error={errors.address?.message}
             className="sm:col-span-2"
           >
-            <Input id="address" {...register('address')} />
+            <Input
+              id="address"
+              placeholder="Rua, número, bairro, cidade"
+              {...register('address')}
+            />
           </Field>
           <Field
             label="Observações"
@@ -76,7 +90,11 @@ export function CustomerForm({
             error={errors.notes?.message}
             className="sm:col-span-2"
           >
-            <Textarea id="notes" {...register('notes')} />
+            <Textarea
+              id="notes"
+              placeholder="Ex.: receber pela porta dos fundos, horário de entrega…"
+              {...register('notes')}
+            />
           </Field>
           {customer && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">

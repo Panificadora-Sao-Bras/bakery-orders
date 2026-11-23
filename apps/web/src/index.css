@@ -30,9 +30,6 @@
   --input: #d9cfb9;
   --ring: #2e7d32;
   --radius: 0.625rem;
-  /* Brand (from the Panificadora São Brás label): red, gold and green */
-  --brand-red: #c62d1a;
-  --brand-gold: #f2c233;
 }
 
 @theme inline {
@@ -61,8 +58,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-brand-red: var(--brand-red);
-  --color-brand-gold: var(--brand-gold);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);

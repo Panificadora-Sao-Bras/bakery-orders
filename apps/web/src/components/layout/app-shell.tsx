@@ -3,6 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConditionalTooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { BrandLogo } from './brand-logo';
@@ -65,22 +66,22 @@ function NavLinks({
             </p>
           )}
           {s.items.map((i) => (
-            <Link
-              key={i.to}
-              to={i.to as never}
-              title={collapsed ? i.label : undefined}
-              onClick={onNavigate}
-              className={cn(
-                'flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                collapsed && 'justify-center px-0',
-                active(i)
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
-              )}
-            >
-              <i.icon className="size-[18px] shrink-0" />
-              {!collapsed && <span className="truncate">{i.label}</span>}
-            </Link>
+            <ConditionalTooltip key={i.to} enabled={!!collapsed} label={i.label}>
+              <Link
+                to={i.to as never}
+                onClick={onNavigate}
+                className={cn(
+                  'flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+                  collapsed && 'justify-center px-0',
+                  active(i)
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
+                )}
+              >
+                <i.icon className="size-[18px] shrink-0" />
+                {!collapsed && <span className="truncate">{i.label}</span>}
+              </Link>
+            </ConditionalTooltip>
           ))}
         </div>
       ))}
@@ -99,73 +100,88 @@ export function AppShell({
   const [drawer, setDrawer] = useState(false);
 
   return (
-    <div className="min-h-screen">
-      {/* Desktop sidebar */}
-      <aside
-        className={cn(
-          'bg-card fixed inset-y-0 left-0 z-30 hidden flex-col border-r transition-[width] duration-200 lg:flex',
-          collapsed ? 'w-[76px]' : 'w-64',
-        )}
-      >
-        <div
-          className={cn('flex h-16 items-center border-b px-4', collapsed && 'justify-center px-0')}
+    <TooltipProvider>
+      <div className="min-h-screen">
+        {/* Desktop sidebar */}
+        <aside
+          className={cn(
+            'bg-card fixed inset-y-0 left-0 z-30 hidden flex-col border-r transition-[width] duration-200 lg:flex',
+            collapsed ? 'w-[76px]' : 'w-64',
+          )}
         >
-          <BrandLogo compact={collapsed} />
-        </div>
-        <div className="flex-1 overflow-y-auto p-3">
-          <NavLinks sections={sections} collapsed={collapsed} />
-        </div>
-        <div className="border-t p-3">
-          <Button
-            variant="ghost"
-            size={collapsed ? 'icon' : 'sm'}
-            className={cn('text-muted-foreground w-full', collapsed && 'mx-auto w-9')}
-            onClick={() => setCollapsed(!collapsed)}
-            title={collapsed ? 'Expandir menu' : 'Recolher menu'}
+          <div
+            className={cn(
+              'flex h-16 items-center border-b px-4',
+              collapsed && 'justify-center px-0',
+            )}
           >
-            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-            {!collapsed && 'Recolher menu'}
-          </Button>
+            <BrandLogo compact={collapsed} />
+          </div>
+          <div className="flex-1 overflow-x-hidden overflow-y-auto p-3">
+            <NavLinks sections={sections} collapsed={collapsed} />
+          </div>
+          <div className={cn('border-t p-3', collapsed && 'flex justify-center')}>
+            <ConditionalTooltip enabled={collapsed} label="Expandir menu">
+              <Button
+                variant="ghost"
+                size={collapsed ? 'icon' : 'sm'}
+                className={cn('text-muted-foreground', !collapsed && 'w-full')}
+                onClick={() => setCollapsed(!collapsed)}
+                aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+              >
+                {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+                {!collapsed && 'Recolher menu'}
+              </Button>
+            </ConditionalTooltip>
+          </div>
+        </aside>
+
+        {/* Mobile drawer */}
+        <DialogPrimitive.Root open={drawer} onOpenChange={setDrawer}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-40 bg-[#2b2118]/40 lg:hidden" />
+            <DialogPrimitive.Content
+              aria-describedby={undefined}
+              className="bg-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-xl lg:hidden"
+            >
+              <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
+              <div className="flex h-16 items-center border-b px-4">
+                <BrandLogo />
+              </div>
+              <div className="flex-1 overflow-x-hidden overflow-y-auto p-3">
+                <NavLinks sections={sections} onNavigate={() => setDrawer(false)} />
+              </div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+
+        <div
+          className={cn(
+            'transition-[padding] duration-200',
+            collapsed ? 'lg:pl-[76px]' : 'lg:pl-64',
+          )}
+        >
+          <header className="bg-card/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-6">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setDrawer(true)}
+            >
+              <Menu />
+              <span className="sr-only">Abrir menu</span>
+            </Button>
+            <div className="lg:hidden">
+              <BrandLogo compact />
+            </div>
+            <p className="text-muted-foreground hidden text-sm lg:block">{BRAND.description}</p>
+            <div className="ml-auto">
+              <UserMenu />
+            </div>
+          </header>
+          <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">{children}</main>
         </div>
-      </aside>
-
-      {/* Mobile drawer */}
-      <DialogPrimitive.Root open={drawer} onOpenChange={setDrawer}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-40 bg-[#2b2118]/40 lg:hidden" />
-          <DialogPrimitive.Content
-            aria-describedby={undefined}
-            className="bg-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-xl lg:hidden"
-          >
-            <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
-            <div className="flex h-16 items-center border-b px-4">
-              <BrandLogo />
-            </div>
-            <div className="flex-1 overflow-y-auto p-3">
-              <NavLinks sections={sections} onNavigate={() => setDrawer(false)} />
-            </div>
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
-
-      <div
-        className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-[76px]' : 'lg:pl-64')}
-      >
-        <header className="bg-card/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-6">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setDrawer(true)}>
-            <Menu />
-            <span className="sr-only">Abrir menu</span>
-          </Button>
-          <div className="lg:hidden">
-            <BrandLogo compact />
-          </div>
-          <p className="text-muted-foreground hidden text-sm lg:block">{BRAND.description}</p>
-          <div className="ml-auto">
-            <UserMenu />
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">{children}</main>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }
