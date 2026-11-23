@@ -4,7 +4,7 @@ import { createOpeningBalanceSchema } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldError, Input, Textarea } from '@/components/ui/input';
+import { Field, FieldError, Input, Textarea, RequiredLegend } from '@/components/ui/input';
 import { todayISO } from '@/lib/format';
 import { useCreateOpeningBalance } from './queries';
 
@@ -41,7 +41,7 @@ function OpeningBalanceForm({ customerId, onClose }: { customerId: string; onClo
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Valor da dívida" htmlFor="ob-amount" className="sm:col-span-2">
+        <Field label="Valor da dívida" required htmlFor="ob-amount" className="sm:col-span-2">
           <MoneyInput
             id="ob-amount"
             value={amount}
@@ -53,6 +53,7 @@ function OpeningBalanceForm({ customerId, onClose }: { customerId: string; onClo
         </Field>
         <Field
           label="Dívida até"
+          required
           htmlFor="ob-reference"
           hint="Data a que o valor se refere (ex.: dia anterior ao início do sistema)"
         >
@@ -83,6 +84,7 @@ function OpeningBalanceForm({ customerId, onClose }: { customerId: string; onClo
         </Field>
       </div>
       <FieldError message={error ?? create.error?.message} />
+      <RequiredLegend />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           Cancelar

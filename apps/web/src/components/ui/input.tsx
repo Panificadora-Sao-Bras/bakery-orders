@@ -39,6 +39,7 @@ function Field({
   htmlFor,
   error,
   hint,
+  required,
   className,
   children,
 }: {
@@ -46,12 +47,24 @@ function Field({
   htmlFor?: string;
   error?: string;
   hint?: string;
+  /** Shows the red asterisk (and an accessible "obrigatório"). */
+  required?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
+      <Label htmlFor={htmlFor}>
+        {label}
+        {required && (
+          <>
+            <span aria-hidden className="text-destructive ml-0.5">
+              *
+            </span>
+            <span className="sr-only"> (obrigatório)</span>
+          </>
+        )}
+      </Label>
       {children}
       {hint && !error && <p className="text-muted-foreground text-xs">{hint}</p>}
       <FieldError message={error} />
@@ -59,4 +72,16 @@ function Field({
   );
 }
 
-export { Input, Textarea, Select, Label, FieldError, Field };
+/** Legend explaining the red asterisk; put it once per form. */
+function RequiredLegend({ className }: { className?: string }) {
+  return (
+    <p className={cn('text-muted-foreground text-xs', className)}>
+      <span aria-hidden className="text-destructive">
+        *
+      </span>{' '}
+      Campo obrigatório
+    </p>
+  );
+}
+
+export { Input, Textarea, Select, Label, FieldError, Field, RequiredLegend };

@@ -5,7 +5,7 @@ import { createProductSchema, type Product } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Field, FieldError, Input, Select, Textarea } from '@/components/ui/input';
+import { Field, FieldError, Input, Select, Textarea, RequiredLegend } from '@/components/ui/input';
 
 // `active` must be in the form schema: Zod drops unknown keys.
 const formSchema = createProductSchema.extend({ active: z.boolean().optional() });
@@ -53,10 +53,16 @@ export function ProductForm({
     <form onSubmit={handleSubmit((v) => onSubmit(v))}>
       <Card>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Nome" htmlFor="name" error={errors.name?.message} className="sm:col-span-2">
+          <Field
+            label="Nome"
+            required
+            htmlFor="name"
+            error={errors.name?.message}
+            className="sm:col-span-2"
+          >
             <Input id="name" placeholder="Ex.: Pão francês" {...register('name')} />
           </Field>
-          <Field label="Unidade de venda" htmlFor="unit" error={errors.unit?.message}>
+          <Field label="Unidade de venda" required htmlFor="unit" error={errors.unit?.message}>
             <Select id="unit" {...register('unit')}>
               {UNITS.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -67,6 +73,7 @@ export function ProductForm({
           </Field>
           <Field
             label={editing ? 'Preço' : 'Preço inicial'}
+            required
             htmlFor="price"
             error={errors.priceCents?.message}
             hint={editing ? 'Mudar o preço registra uma nova linha no histórico' : undefined}
@@ -100,7 +107,8 @@ export function ProductForm({
           <div className="sm:col-span-2">
             <FieldError message={error} />
           </div>
-          <div className="flex justify-end sm:col-span-2">
+          <div className="flex items-center justify-between sm:col-span-2">
+            <RequiredLegend />
             <Button type="submit" disabled={pending}>
               {pending ? 'Salvando…' : 'Salvar'}
             </Button>

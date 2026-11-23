@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { RoleEnum, createUserSchema, type User } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Field, FieldError, Input, Select } from '@/components/ui/input';
+import { Field, FieldError, Input, Select, RequiredLegend } from '@/components/ui/input';
 
 // When editing, the login does not change and the password is optional (empty = keep).
 const editFormSchema = z.object({
@@ -53,10 +53,16 @@ export function UserForm(props: UserFormProps) {
     <form onSubmit={handleSubmit((v) => (props.onSubmit as (v: unknown) => void)(v))}>
       <Card className="max-w-xl">
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Nome" htmlFor="name" error={errors.name?.message} className="sm:col-span-2">
+          <Field
+            label="Nome"
+            required
+            htmlFor="name"
+            error={errors.name?.message}
+            className="sm:col-span-2"
+          >
             <Input id="name" placeholder="Ex.: Maria da Silva" {...register('name')} />
           </Field>
-          <Field label="Login" htmlFor="login" error={errors.login?.message}>
+          <Field label="Login" required={creating} htmlFor="login" error={errors.login?.message}>
             {creating ? (
               <Input
                 id="login"
@@ -76,6 +82,7 @@ export function UserForm(props: UserFormProps) {
           </Field>
           <Field
             label={creating ? 'Senha' : 'Nova senha'}
+            required={creating}
             htmlFor="password"
             error={errors.password?.message}
             hint={creating ? undefined : 'Deixe em branco para manter a atual'}
@@ -98,7 +105,8 @@ export function UserForm(props: UserFormProps) {
           <div className="sm:col-span-2">
             <FieldError message={props.error} />
           </div>
-          <div className="flex justify-end sm:col-span-2">
+          <div className="flex items-center justify-between sm:col-span-2">
+            <RequiredLegend />
             <Button type="submit" disabled={props.pending}>
               {props.pending ? 'Salvando…' : 'Salvar'}
             </Button>

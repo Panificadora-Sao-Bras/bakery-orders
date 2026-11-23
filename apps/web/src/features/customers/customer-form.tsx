@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createCustomerSchema, type Customer } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Field, FieldError, Input, Textarea } from '@/components/ui/input';
+import { Field, FieldError, Input, Textarea, RequiredLegend } from '@/components/ui/input';
 import { formatDocument } from '@/lib/format';
 
 // `active` must be in the form schema: Zod drops unknown keys.
@@ -45,6 +45,7 @@ export function CustomerForm({
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Nome / Razão social"
+            required
             htmlFor="name"
             error={errors.name?.message}
             className="sm:col-span-2"
@@ -105,7 +106,8 @@ export function CustomerForm({
           <div className="sm:col-span-2">
             <FieldError message={error} />
           </div>
-          <div className="flex justify-end sm:col-span-2">
+          <div className="flex items-center justify-between sm:col-span-2">
+            <RequiredLegend />
             <Button type="submit" disabled={pending}>
               {pending ? 'Salvando…' : 'Salvar'}
             </Button>

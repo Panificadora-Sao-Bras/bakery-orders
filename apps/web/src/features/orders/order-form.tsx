@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { createOrderSchema, type Customer, type PaymentMethod, type Order } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldError, Input, Textarea } from '@/components/ui/input';
+import { Field, FieldError, Input, Textarea, RequiredLegend } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CustomerSelect } from '@/features/customers/customer-select';
 import { useProducts } from '@/features/products/queries';
@@ -89,10 +89,12 @@ export function OrderForm({
 
   return (
     <form onSubmit={submit} className={cn('flex flex-col gap-4', !inField && 'max-w-3xl')}>
+      <RequiredLegend />
       <Card>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Cliente"
+            required
             htmlFor="customer"
             error={errors.customerId}
             className="sm:col-span-2"
@@ -104,7 +106,12 @@ export function OrderForm({
               invalid={!!errors.customerId}
             />
           </Field>
-          <Field label="Data da entrega" htmlFor="delivery-date" error={errors.deliveryDate}>
+          <Field
+            label="Data da entrega"
+            required
+            htmlFor="delivery-date"
+            error={errors.deliveryDate}
+          >
             <Input
               id="delivery-date"
               type="date"
@@ -120,7 +127,13 @@ export function OrderForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Produtos</CardTitle>
+          <CardTitle>
+            Produtos
+            <span aria-hidden className="text-destructive ml-0.5">
+              *
+            </span>
+            <span className="sr-only"> (obrigatório: ao menos um item)</span>
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-1 pt-3">
           {products.isPending && <Skeleton className="h-32" />}
@@ -216,7 +229,7 @@ export function OrderForm({
           </div>
 
           {onCredit && (
-            <Field label="Vencimento" htmlFor="due-date" error={errors.dueDate}>
+            <Field label="Vencimento" required htmlFor="due-date" error={errors.dueDate}>
               <Input
                 id="due-date"
                 type="date"

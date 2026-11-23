@@ -4,7 +4,7 @@ import { createPaymentSchema, type OpenOrder, type ReceivedMethod } from '@order
 import { MoneyInput } from '@/components/shared/money-input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldError, Input, Select, Textarea } from '@/components/ui/input';
+import { Field, FieldError, Input, Select, Textarea, RequiredLegend } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCustomerStatement } from '@/features/customers/queries';
 import { brl, dateBR, todayISO } from '@/lib/format';
@@ -99,7 +99,7 @@ function PaymentForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Valor pago" htmlFor="pay-amount" className="sm:col-span-2">
+        <Field label="Valor pago" required htmlFor="pay-amount" className="sm:col-span-2">
           <div className="flex gap-2">
             <MoneyInput
               id="pay-amount"
@@ -123,7 +123,7 @@ function PaymentForm({
             <span className="font-medium tabular-nums">{brl(max)}</span>
           </p>
         </Field>
-        <Field label="Data do pagamento" htmlFor="pay-date">
+        <Field label="Data do pagamento" required htmlFor="pay-date">
           <Input
             id="pay-date"
             type="date"
@@ -132,7 +132,7 @@ function PaymentForm({
             onChange={(e) => setPaidOn(e.target.value)}
           />
         </Field>
-        <Field label="Forma de pagamento" htmlFor="pay-method">
+        <Field label="Forma de pagamento" required htmlFor="pay-method">
           <Select
             id="pay-method"
             value={method}
@@ -223,6 +223,7 @@ function PaymentForm({
       )}
 
       <FieldError message={error ?? create.error?.message} />
+      <RequiredLegend />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           Cancelar
