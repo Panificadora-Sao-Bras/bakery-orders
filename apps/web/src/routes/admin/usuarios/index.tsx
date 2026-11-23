@@ -1,8 +1,16 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
+import { Pencil, Plus, UserCog } from 'lucide-react';
+import { EmptyState } from '@/components/shared/empty-state';
+import { PageHeader } from '@/components/shared/page-header';
+import { AtivoBadge } from '@/components/shared/status-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useUsuarios } from '@/features/usuarios/queries';
+import { PAPEL_LABEL } from '@/lib/labels';
 
 export const Route = createFileRoute('/admin/usuarios/')({ component: UsuariosPage });
 
@@ -11,53 +19,77 @@ function UsuariosPage() {
   const { data, isPending, error } = useUsuarios(inativos);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Usuários</h1>
-        <Button asChild>
-          <Link to="/admin/usuarios/novo">Novo usuário</Link>
-        </Button>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
-        Mostrar inativos
-      </label>
-      {isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
-      {error && <p className="text-destructive text-sm">{error.message}</p>}
-      {data && (
-        <div className="overflow-hidden rounded-lg border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted text-left">
+    <>
+      <PageHeader
+        titulo="Usuários"
+        descricao="Administradores e entregadores com acesso ao sistema."
+        acoes={
+          <Button asChild>
+            <Link to="/admin/usuarios/novo">
+              <Plus /> Novo usuário
+            </Link>
+          </Button>
+        }
+      />
+      <Card>
+        <div className="flex items-center justify-end border-b px-4 py-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="accent-primary size-4"
+              checked={inativos}
+              onChange={(e) => setInativos(e.target.checked)}
+            />
+            Mostrar inativos
+          </label>
+        </div>
+        {isPending && (
+          <div className="flex flex-col gap-2 p-4">
+            <Skeleton className="h-10" />
+            <Skeleton className="h-10" />
+          </div>
+        )}
+        {error && <p className="text-destructive p-4 text-sm">{error.message}</p>}
+        {data && data.length === 0 && (
+          <EmptyState icone={UserCog} titulo="Nenhum usuário encontrado" />
+        )}
+        {data && data.length > 0 && (
+          <Table>
+            <Thead>
               <tr>
-                <th className="p-3">Nome</th>
-                <th className="p-3">Login</th>
-                <th className="p-3">Papel</th>
-                <th className="p-3">Situação</th>
-                <th className="p-3" />
+                <Th>Nome</Th>
+                <Th>Login</Th>
+                <Th>Papel</Th>
+                <Th>Situação</Th>
+                <Th className="w-24" />
               </tr>
-            </thead>
+            </Thead>
             <tbody>
               {data.map((u) => (
-                <tr key={u.id} className="border-t">
-                  <td className="p-3">{u.nome}</td>
-                  <td className="p-3">{u.login}</td>
-                  <td className="p-3">{u.papel === 'ADMIN' ? 'Administrador' : 'Entregador'}</td>
-                  <td className="p-3">
-                    <Badge variant={u.ativo ? 'default' : 'secondary'}>
-                      {u.ativo ? 'Ativo' : 'Inativo'}
+                <Tr key={u.id}>
+                  <Td className="font-medium">{u.nome}</Td>
+                  <Td className="text-muted-foreground">@{u.login}</Td>
+                  <Td>
+                    <Badge variant={u.papel === 'ADMIN' ? 'info' : 'neutral'}>
+                      {PAPEL_LABEL[u.papel]}
                     </Badge>
-                  </td>
-                  <td className="p-3 text-right">
-                    <Link to="/admin/usuarios/$id" params={{ id: u.id }} className="underline">
-                      Editar
-                    </Link>
-                  </td>
-                </tr>
+                  </Td>
+                  <Td>
+                    <AtivoBadge ativo={u.ativo} />
+                  </Td>
+                  <Td className="text-right">
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to="/admin/usuarios/$id" params={{ id: u.id }}>
+                        <Pencil /> Editar
+                      </Link>
+                    </Button>
+                  </Td>
+                </Tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+          </Table>
+        )}
+      </Card>
+    </>
   );
 }

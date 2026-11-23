@@ -1,4 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/shared/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAtualizarUsuario, useUsuario } from '@/features/usuarios/queries';
 import { UsuarioForm } from '@/features/usuarios/usuario-form';
 
@@ -11,9 +14,12 @@ function EditarUsuario() {
   const atualizar = useAtualizarUsuario(id);
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Editar usuário</h1>
-      {isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+    <>
+      <PageHeader
+        titulo={data?.nome ?? 'Editar usuário'}
+        voltar={{ to: '/admin/usuarios', label: 'Usuários' }}
+      />
+      {isPending && <Skeleton className="h-64 max-w-xl" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
       {data && (
         <UsuarioForm
@@ -24,11 +30,16 @@ function EditarUsuario() {
           onSubmit={({ senha, ...resto }) =>
             atualizar.mutate(
               { ...resto, ...(senha ? { senha } : {}) },
-              { onSuccess: () => void navigate({ to: '/admin/usuarios' }) },
+              {
+                onSuccess: () => {
+                  toast.success('Usuário atualizado');
+                  void navigate({ to: '/admin/usuarios' });
+                },
+              },
             )
           }
         />
       )}
-    </div>
+    </>
   );
 }

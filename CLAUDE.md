@@ -53,6 +53,21 @@ Módulos da API: auth, usuarios, clientes, produtos, pedidos, relatorios.
 - Relatórios: exportação .xlsx por cliente e período; dashboard com filtro de
   clientes e período (faturado, recebido, a receber).
 
+## Definições financeiras (dashboard e exportação)
+
+- Pedidos CANCELADOS ficam fora de todos os totais.
+- Faturado = soma dos totais com `data_entrega` no período; Recebido = parte do faturado
+  com `status_pagamento = PAGO`; A receber = faturado - recebido; Vencido = A_PRAZO
+  pendente com `data_vencimento` anterior a hoje (America/Maceio).
+- Marcar entrega/pagamento é só ADMIN. Entregador registra o pedido já como entregue
+  e (à vista) pago, se for o caso.
+
+## Interface
+
+- Marca/nome do sistema em `apps/web/src/lib/brand.ts` (hoje "Fornada"); paleta verde
+  (#177354) em `apps/web/src/index.css`, inspirada no Avaliação Docente.
+- Admin: sidebar recolhível (drawer no mobile). Entregador: mobile-first com abas embaixo.
+
 ## Convenções
 
 - Código (variáveis, tabelas, rotas) em português, sem acentos.

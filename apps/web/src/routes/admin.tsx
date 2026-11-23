@@ -1,51 +1,41 @@
-import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
+import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { BarChart3, ClipboardList, LayoutDashboard, Package, UserCog, Users } from 'lucide-react';
+import { AppShell, type NavSection } from '@/components/layout/app-shell';
 import { exigirPapel } from '@/features/auth/guards';
-import { setSessao, useSessao } from '@/features/auth/session';
 
 export const Route = createFileRoute('/admin')({
   beforeLoad: () => exigirPapel('ADMIN'),
   component: AdminLayout,
 });
 
+const SECOES: NavSection[] = [
+  {
+    titulo: 'Operação',
+    itens: [
+      { to: '/admin', label: 'Painel', icone: LayoutDashboard, exato: true },
+      { to: '/admin/pedidos', label: 'Pedidos', icone: ClipboardList },
+    ],
+  },
+  {
+    titulo: 'Cadastros',
+    itens: [
+      { to: '/admin/clientes', label: 'Clientes', icone: Users },
+      { to: '/admin/produtos', label: 'Produtos', icone: Package },
+    ],
+  },
+  {
+    titulo: 'Gestão',
+    itens: [
+      { to: '/admin/relatorios', label: 'Relatórios', icone: BarChart3 },
+      { to: '/admin/usuarios', label: 'Usuários', icone: UserCog },
+    ],
+  },
+];
+
 function AdminLayout() {
-  const sessao = useSessao();
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-
-  const sair = () => {
-    setSessao(null);
-    qc.clear();
-    void navigate({ to: '/login' });
-  };
-
   return (
-    <div className="min-h-screen">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-5xl items-center gap-6 px-6 py-3">
-          <span className="font-semibold">Pedidos Pão</span>
-          <nav className="flex flex-1 gap-4 text-sm">
-            <Link
-              to="/admin"
-              activeOptions={{ exact: true }}
-              activeProps={{ className: 'font-semibold' }}
-            >
-              Início
-            </Link>
-            <Link to="/admin/usuarios" activeProps={{ className: 'font-semibold' }}>
-              Usuários
-            </Link>
-          </nav>
-          <span className="text-muted-foreground text-sm">{sessao?.usuario.nome}</span>
-          <Button variant="outline" size="sm" onClick={sair}>
-            Sair
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl p-6">
-        <Outlet />
-      </main>
-    </div>
+    <AppShell secoes={SECOES}>
+      <Outlet />
+    </AppShell>
   );
 }

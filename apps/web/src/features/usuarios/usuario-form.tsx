@@ -3,7 +3,8 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { PapelEnum, criarUsuarioSchema, type Usuario } from '@pedidos/shared';
 import { Button } from '@/components/ui/button';
-import { FieldError, Input, Label, Select } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { Field, FieldError, Input, Select } from '@/components/ui/input';
 
 // Na edição o login não muda e a senha é opcional (vazia = não alterar).
 const editarFormSchema = z.object({
@@ -51,46 +52,50 @@ export function UsuarioForm(props: UsuarioFormProps) {
   });
 
   return (
-    <form
-      onSubmit={handleSubmit((v) => (props.onSubmit as (v: unknown) => void)(v))}
-      className="flex max-w-md flex-col gap-4"
-    >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="nome">Nome</Label>
-        <Input id="nome" {...register('nome')} />
-        <FieldError message={errors.nome?.message} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="login">Login</Label>
-        {criando ? (
-          <Input id="login" autoCapitalize="none" {...register('login')} />
-        ) : (
-          <Input id="login" value={props.usuario.login} disabled readOnly />
-        )}
-        <FieldError message={errors.login?.message} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="papel">Papel</Label>
-        <Select id="papel" {...register('papel')}>
-          <option value="ENTREGADOR">Entregador</option>
-          <option value="ADMIN">Administrador</option>
-        </Select>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="senha">{criando ? 'Senha' : 'Nova senha (opcional)'}</Label>
-        <Input id="senha" type="password" autoComplete="new-password" {...register('senha')} />
-        <FieldError message={errors.senha?.message} />
-      </div>
-      {!criando && (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register('ativo')} />
-          Ativo
-        </label>
-      )}
-      <FieldError message={props.erro} />
-      <Button type="submit" disabled={props.pending}>
-        {props.pending ? 'Salvando…' : 'Salvar'}
-      </Button>
+    <form onSubmit={handleSubmit((v) => (props.onSubmit as (v: unknown) => void)(v))}>
+      <Card className="max-w-xl">
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nome" htmlFor="nome" error={errors.nome?.message} className="sm:col-span-2">
+            <Input id="nome" {...register('nome')} />
+          </Field>
+          <Field label="Login" htmlFor="login" error={errors.login?.message}>
+            {criando ? (
+              <Input id="login" autoCapitalize="none" {...register('login')} />
+            ) : (
+              <Input id="login" value={props.usuario.login} disabled readOnly />
+            )}
+          </Field>
+          <Field label="Papel" htmlFor="papel">
+            <Select id="papel" {...register('papel')}>
+              <option value="ENTREGADOR">Entregador</option>
+              <option value="ADMIN">Administrador</option>
+            </Select>
+          </Field>
+          <Field
+            label={criando ? 'Senha' : 'Nova senha'}
+            htmlFor="senha"
+            error={errors.senha?.message}
+            hint={criando ? undefined : 'Deixe em branco para manter a atual'}
+            className="sm:col-span-2"
+          >
+            <Input id="senha" type="password" autoComplete="new-password" {...register('senha')} />
+          </Field>
+          {!criando && (
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" className="accent-primary size-4" {...register('ativo')} />
+              Usuário ativo
+            </label>
+          )}
+          <div className="sm:col-span-2">
+            <FieldError message={props.erro} />
+          </div>
+          <div className="flex justify-end sm:col-span-2">
+            <Button type="submit" disabled={props.pending}>
+              {props.pending ? 'Salvando…' : 'Salvar'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </form>
   );
 }

@@ -15,9 +15,23 @@ import { Route as EntregadorRouteImport } from './routes/entregador'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as EntregadorIndexRouteImport } from './routes/entregador/index'
+import { Route as EntregadorClientesRouteImport } from './routes/entregador/clientes'
+import { Route as EntregadorNovoRouteImport } from './routes/entregador/novo'
+import { Route as EntregadorProdutosRouteImport } from './routes/entregador/produtos'
+import { Route as AdminClientesIndexRouteImport } from './routes/admin/clientes/index'
+import { Route as AdminClientesIdRouteImport } from './routes/admin/clientes/$id'
+import { Route as AdminClientesNovoRouteImport } from './routes/admin/clientes/novo'
+import { Route as AdminPedidosIndexRouteImport } from './routes/admin/pedidos/index'
+import { Route as AdminPedidosIdRouteImport } from './routes/admin/pedidos/$id'
+import { Route as AdminPedidosNovoRouteImport } from './routes/admin/pedidos/novo'
+import { Route as AdminProdutosIndexRouteImport } from './routes/admin/produtos/index'
+import { Route as AdminProdutosIdRouteImport } from './routes/admin/produtos/$id'
+import { Route as AdminProdutosNovoRouteImport } from './routes/admin/produtos/novo'
+import { Route as AdminRelatoriosIndexRouteImport } from './routes/admin/relatorios/index'
 import { Route as AdminUsuariosIndexRouteImport } from './routes/admin/usuarios/index'
 import { Route as AdminUsuariosIdRouteImport } from './routes/admin/usuarios/$id'
 import { Route as AdminUsuariosNovoRouteImport } from './routes/admin/usuarios/novo'
+import { Route as EntregadorPedidosIdRouteImport } from './routes/entregador/pedidos/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -49,6 +63,71 @@ const EntregadorIndexRoute = EntregadorIndexRouteImport.update({
   path: '/',
   getParentRoute: () => EntregadorRoute,
 } as any)
+const EntregadorClientesRoute = EntregadorClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => EntregadorRoute,
+} as any)
+const EntregadorNovoRoute = EntregadorNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => EntregadorRoute,
+} as any)
+const EntregadorProdutosRoute = EntregadorProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
+  getParentRoute: () => EntregadorRoute,
+} as any)
+const AdminClientesIndexRoute = AdminClientesIndexRouteImport.update({
+  id: '/clientes/',
+  path: '/clientes/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminClientesIdRoute = AdminClientesIdRouteImport.update({
+  id: '/clientes/$id',
+  path: '/clientes/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminClientesNovoRoute = AdminClientesNovoRouteImport.update({
+  id: '/clientes/novo',
+  path: '/clientes/novo',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPedidosIndexRoute = AdminPedidosIndexRouteImport.update({
+  id: '/pedidos/',
+  path: '/pedidos/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPedidosIdRoute = AdminPedidosIdRouteImport.update({
+  id: '/pedidos/$id',
+  path: '/pedidos/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPedidosNovoRoute = AdminPedidosNovoRouteImport.update({
+  id: '/pedidos/novo',
+  path: '/pedidos/novo',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProdutosIndexRoute = AdminProdutosIndexRouteImport.update({
+  id: '/produtos/',
+  path: '/produtos/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProdutosIdRoute = AdminProdutosIdRouteImport.update({
+  id: '/produtos/$id',
+  path: '/produtos/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProdutosNovoRoute = AdminProdutosNovoRouteImport.update({
+  id: '/produtos/novo',
+  path: '/produtos/novo',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRelatoriosIndexRoute = AdminRelatoriosIndexRouteImport.update({
+  id: '/relatorios/',
+  path: '/relatorios/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsuariosIndexRoute = AdminUsuariosIndexRouteImport.update({
   id: '/usuarios/',
   path: '/usuarios/',
@@ -64,25 +143,58 @@ const AdminUsuariosNovoRoute = AdminUsuariosNovoRouteImport.update({
   path: '/usuarios/novo',
   getParentRoute: () => AdminRoute,
 } as any)
+const EntregadorPedidosIdRoute = EntregadorPedidosIdRouteImport.update({
+  id: '/pedidos/$id',
+  path: '/pedidos/$id',
+  getParentRoute: () => EntregadorRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/entregador': typeof EntregadorRouteWithChildren
   '/login': typeof LoginRoute
+  '/entregador/clientes': typeof EntregadorClientesRoute
+  '/entregador/novo': typeof EntregadorNovoRoute
+  '/entregador/produtos': typeof EntregadorProdutosRoute
   '/admin/': typeof AdminIndexRoute
   '/entregador/': typeof EntregadorIndexRoute
+  '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/clientes/novo': typeof AdminClientesNovoRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
+  '/admin/produtos/$id': typeof AdminProdutosIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/admin/usuarios/$id': typeof AdminUsuariosIdRoute
   '/admin/usuarios/novo': typeof AdminUsuariosNovoRoute
+  '/entregador/pedidos/$id': typeof EntregadorPedidosIdRoute
+  '/admin/clientes/': typeof AdminClientesIndexRoute
+  '/admin/pedidos/': typeof AdminPedidosIndexRoute
+  '/admin/produtos/': typeof AdminProdutosIndexRoute
+  '/admin/relatorios/': typeof AdminRelatoriosIndexRoute
   '/admin/usuarios/': typeof AdminUsuariosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/entregador/clientes': typeof EntregadorClientesRoute
+  '/entregador/novo': typeof EntregadorNovoRoute
+  '/entregador/produtos': typeof EntregadorProdutosRoute
   '/admin': typeof AdminIndexRoute
   '/entregador': typeof EntregadorIndexRoute
+  '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/clientes/novo': typeof AdminClientesNovoRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
+  '/admin/produtos/$id': typeof AdminProdutosIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/admin/usuarios/$id': typeof AdminUsuariosIdRoute
   '/admin/usuarios/novo': typeof AdminUsuariosNovoRoute
+  '/entregador/pedidos/$id': typeof EntregadorPedidosIdRoute
+  '/admin/clientes': typeof AdminClientesIndexRoute
+  '/admin/pedidos': typeof AdminPedidosIndexRoute
+  '/admin/produtos': typeof AdminProdutosIndexRoute
+  '/admin/relatorios': typeof AdminRelatoriosIndexRoute
   '/admin/usuarios': typeof AdminUsuariosIndexRoute
 }
 export interface FileRoutesById {
@@ -91,10 +203,24 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/entregador': typeof EntregadorRouteWithChildren
   '/login': typeof LoginRoute
+  '/entregador/clientes': typeof EntregadorClientesRoute
+  '/entregador/novo': typeof EntregadorNovoRoute
+  '/entregador/produtos': typeof EntregadorProdutosRoute
   '/admin/': typeof AdminIndexRoute
   '/entregador/': typeof EntregadorIndexRoute
+  '/admin/clientes/$id': typeof AdminClientesIdRoute
+  '/admin/clientes/novo': typeof AdminClientesNovoRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
+  '/admin/produtos/$id': typeof AdminProdutosIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/admin/usuarios/$id': typeof AdminUsuariosIdRoute
   '/admin/usuarios/novo': typeof AdminUsuariosNovoRoute
+  '/entregador/pedidos/$id': typeof EntregadorPedidosIdRoute
+  '/admin/clientes/': typeof AdminClientesIndexRoute
+  '/admin/pedidos/': typeof AdminPedidosIndexRoute
+  '/admin/produtos/': typeof AdminProdutosIndexRoute
+  '/admin/relatorios/': typeof AdminRelatoriosIndexRoute
   '/admin/usuarios/': typeof AdminUsuariosIndexRoute
 }
 export interface FileRouteTypes {
@@ -104,19 +230,47 @@ export interface FileRouteTypes {
     | '/admin'
     | '/entregador'
     | '/login'
+    | '/entregador/clientes'
+    | '/entregador/novo'
+    | '/entregador/produtos'
     | '/admin/'
     | '/entregador/'
+    | '/admin/clientes/$id'
+    | '/admin/clientes/novo'
+    | '/admin/pedidos/$id'
+    | '/admin/pedidos/novo'
+    | '/admin/produtos/$id'
+    | '/admin/produtos/novo'
     | '/admin/usuarios/$id'
     | '/admin/usuarios/novo'
+    | '/entregador/pedidos/$id'
+    | '/admin/clientes/'
+    | '/admin/pedidos/'
+    | '/admin/produtos/'
+    | '/admin/relatorios/'
     | '/admin/usuarios/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
+    | '/entregador/clientes'
+    | '/entregador/novo'
+    | '/entregador/produtos'
     | '/admin'
     | '/entregador'
+    | '/admin/clientes/$id'
+    | '/admin/clientes/novo'
+    | '/admin/pedidos/$id'
+    | '/admin/pedidos/novo'
+    | '/admin/produtos/$id'
+    | '/admin/produtos/novo'
     | '/admin/usuarios/$id'
     | '/admin/usuarios/novo'
+    | '/entregador/pedidos/$id'
+    | '/admin/clientes'
+    | '/admin/pedidos'
+    | '/admin/produtos'
+    | '/admin/relatorios'
     | '/admin/usuarios'
   id:
     | '__root__'
@@ -124,10 +278,24 @@ export interface FileRouteTypes {
     | '/admin'
     | '/entregador'
     | '/login'
+    | '/entregador/clientes'
+    | '/entregador/novo'
+    | '/entregador/produtos'
     | '/admin/'
     | '/entregador/'
+    | '/admin/clientes/$id'
+    | '/admin/clientes/novo'
+    | '/admin/pedidos/$id'
+    | '/admin/pedidos/novo'
+    | '/admin/produtos/$id'
+    | '/admin/produtos/novo'
     | '/admin/usuarios/$id'
     | '/admin/usuarios/novo'
+    | '/entregador/pedidos/$id'
+    | '/admin/clientes/'
+    | '/admin/pedidos/'
+    | '/admin/produtos/'
+    | '/admin/relatorios/'
     | '/admin/usuarios/'
   fileRoutesById: FileRoutesById
 }
@@ -182,6 +350,97 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntregadorIndexRouteImport
       parentRoute: typeof EntregadorRoute
     }
+    '/entregador/clientes': {
+      id: '/entregador/clientes'
+      path: '/clientes'
+      fullPath: '/entregador/clientes'
+      preLoaderRoute: typeof EntregadorClientesRouteImport
+      parentRoute: typeof EntregadorRoute
+    }
+    '/entregador/novo': {
+      id: '/entregador/novo'
+      path: '/novo'
+      fullPath: '/entregador/novo'
+      preLoaderRoute: typeof EntregadorNovoRouteImport
+      parentRoute: typeof EntregadorRoute
+    }
+    '/entregador/produtos': {
+      id: '/entregador/produtos'
+      path: '/produtos'
+      fullPath: '/entregador/produtos'
+      preLoaderRoute: typeof EntregadorProdutosRouteImport
+      parentRoute: typeof EntregadorRoute
+    }
+    '/admin/clientes/': {
+      id: '/admin/clientes/'
+      path: '/clientes'
+      fullPath: '/admin/clientes/'
+      preLoaderRoute: typeof AdminClientesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/clientes/$id': {
+      id: '/admin/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/admin/clientes/$id'
+      preLoaderRoute: typeof AdminClientesIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/clientes/novo': {
+      id: '/admin/clientes/novo'
+      path: '/clientes/novo'
+      fullPath: '/admin/clientes/novo'
+      preLoaderRoute: typeof AdminClientesNovoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pedidos/': {
+      id: '/admin/pedidos/'
+      path: '/pedidos'
+      fullPath: '/admin/pedidos/'
+      preLoaderRoute: typeof AdminPedidosIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pedidos/$id': {
+      id: '/admin/pedidos/$id'
+      path: '/pedidos/$id'
+      fullPath: '/admin/pedidos/$id'
+      preLoaderRoute: typeof AdminPedidosIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pedidos/novo': {
+      id: '/admin/pedidos/novo'
+      path: '/pedidos/novo'
+      fullPath: '/admin/pedidos/novo'
+      preLoaderRoute: typeof AdminPedidosNovoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/produtos/': {
+      id: '/admin/produtos/'
+      path: '/produtos'
+      fullPath: '/admin/produtos/'
+      preLoaderRoute: typeof AdminProdutosIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/produtos/$id': {
+      id: '/admin/produtos/$id'
+      path: '/produtos/$id'
+      fullPath: '/admin/produtos/$id'
+      preLoaderRoute: typeof AdminProdutosIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/produtos/novo': {
+      id: '/admin/produtos/novo'
+      path: '/produtos/novo'
+      fullPath: '/admin/produtos/novo'
+      preLoaderRoute: typeof AdminProdutosNovoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/relatorios/': {
+      id: '/admin/relatorios/'
+      path: '/relatorios'
+      fullPath: '/admin/relatorios/'
+      preLoaderRoute: typeof AdminRelatoriosIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/usuarios/': {
       id: '/admin/usuarios/'
       path: '/usuarios'
@@ -203,31 +462,66 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsuariosNovoRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/entregador/pedidos/$id': {
+      id: '/entregador/pedidos/$id'
+      path: '/pedidos/$id'
+      fullPath: '/entregador/pedidos/$id'
+      preLoaderRoute: typeof EntregadorPedidosIdRouteImport
+      parentRoute: typeof EntregadorRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminClientesIdRoute: typeof AdminClientesIdRoute
+  AdminClientesNovoRoute: typeof AdminClientesNovoRoute
+  AdminPedidosIdRoute: typeof AdminPedidosIdRoute
+  AdminPedidosNovoRoute: typeof AdminPedidosNovoRoute
+  AdminProdutosIdRoute: typeof AdminProdutosIdRoute
+  AdminProdutosNovoRoute: typeof AdminProdutosNovoRoute
   AdminUsuariosIdRoute: typeof AdminUsuariosIdRoute
   AdminUsuariosNovoRoute: typeof AdminUsuariosNovoRoute
+  AdminClientesIndexRoute: typeof AdminClientesIndexRoute
+  AdminPedidosIndexRoute: typeof AdminPedidosIndexRoute
+  AdminProdutosIndexRoute: typeof AdminProdutosIndexRoute
+  AdminRelatoriosIndexRoute: typeof AdminRelatoriosIndexRoute
   AdminUsuariosIndexRoute: typeof AdminUsuariosIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
+  AdminClientesIdRoute: AdminClientesIdRoute,
+  AdminClientesNovoRoute: AdminClientesNovoRoute,
+  AdminPedidosIdRoute: AdminPedidosIdRoute,
+  AdminPedidosNovoRoute: AdminPedidosNovoRoute,
+  AdminProdutosIdRoute: AdminProdutosIdRoute,
+  AdminProdutosNovoRoute: AdminProdutosNovoRoute,
   AdminUsuariosIdRoute: AdminUsuariosIdRoute,
   AdminUsuariosNovoRoute: AdminUsuariosNovoRoute,
+  AdminClientesIndexRoute: AdminClientesIndexRoute,
+  AdminPedidosIndexRoute: AdminPedidosIndexRoute,
+  AdminProdutosIndexRoute: AdminProdutosIndexRoute,
+  AdminRelatoriosIndexRoute: AdminRelatoriosIndexRoute,
   AdminUsuariosIndexRoute: AdminUsuariosIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface EntregadorRouteChildren {
+  EntregadorClientesRoute: typeof EntregadorClientesRoute
+  EntregadorNovoRoute: typeof EntregadorNovoRoute
+  EntregadorProdutosRoute: typeof EntregadorProdutosRoute
   EntregadorIndexRoute: typeof EntregadorIndexRoute
+  EntregadorPedidosIdRoute: typeof EntregadorPedidosIdRoute
 }
 
 const EntregadorRouteChildren: EntregadorRouteChildren = {
+  EntregadorClientesRoute: EntregadorClientesRoute,
+  EntregadorNovoRoute: EntregadorNovoRoute,
+  EntregadorProdutosRoute: EntregadorProdutosRoute,
   EntregadorIndexRoute: EntregadorIndexRoute,
+  EntregadorPedidosIdRoute: EntregadorPedidosIdRoute,
 }
 
 const EntregadorRouteWithChildren = EntregadorRoute._addFileChildren(
