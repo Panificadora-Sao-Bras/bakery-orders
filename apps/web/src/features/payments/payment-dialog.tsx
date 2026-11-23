@@ -101,24 +101,14 @@ function PaymentForm({
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Valor pago" required htmlFor="pay-amount" className="sm:col-span-2">
-          <div className="flex gap-2">
-            <MoneyInput
-              id="pay-amount"
-              value={shown}
-              onChange={(v) => {
-                setAmount(v);
-                setError(undefined);
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="shrink-0"
-              onClick={() => setAmount(max)}
-            >
-              Quitar tudo
-            </Button>
-          </div>
+          <MoneyInput
+            id="pay-amount"
+            value={shown}
+            onChange={(v) => {
+              setAmount(v);
+              setError(undefined);
+            }}
+          />
           <p className="text-muted-foreground text-xs">
             Em aberto{choosing && selected.length > 0 ? ' nos pedidos escolhidos' : ''}:{' '}
             <span className="font-medium tabular-nums">{brl(max)}</span>
