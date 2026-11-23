@@ -12,7 +12,7 @@ function NewProduct() {
   return (
     <>
       <PageHeader title="Novo produto" back={{ to: '/admin/products', label: 'Produtos' }} />
-      <div className="max-w-2xl">
+      <div>
         <ProductForm
           pending={create.isPending}
           error={create.error?.message}

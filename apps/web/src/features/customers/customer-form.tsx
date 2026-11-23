@@ -41,7 +41,7 @@ export function CustomerForm({
 
   return (
     <form onSubmit={handleSubmit((v) => onSubmit(v))}>
-      <Card className="max-w-2xl">
+      <Card>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Nome / Razão social"

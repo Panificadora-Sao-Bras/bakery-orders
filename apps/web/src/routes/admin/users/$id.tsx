@@ -19,7 +19,7 @@ function EditUser() {
         title={data?.name ?? 'Editar usuário'}
         back={{ to: '/admin/users', label: 'Usuários' }}
       />
-      {isPending && <Skeleton className="h-64 max-w-xl" />}
+      {isPending && <Skeleton className="h-64" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
       {data && (
         <UserForm

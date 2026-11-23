@@ -19,7 +19,7 @@ function EditCustomer() {
         title={data?.name ?? 'Editar cliente'}
         back={{ to: '/admin/customers', label: 'Clientes' }}
       />
-      {isPending && <Skeleton className="h-72 max-w-2xl" />}
+      {isPending && <Skeleton className="h-72" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
       {data && (
         <div className="grid items-start gap-6 xl:grid-cols-2">

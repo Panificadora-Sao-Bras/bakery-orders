@@ -51,7 +51,7 @@ export function UserForm(props: UserFormProps) {
 
   return (
     <form onSubmit={handleSubmit((v) => (props.onSubmit as (v: unknown) => void)(v))}>
-      <Card className="max-w-xl">
+      <Card>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Nome"

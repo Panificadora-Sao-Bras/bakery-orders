@@ -19,7 +19,7 @@ function OrderDetailsPage() {
         }
         back={{ to: '/admin/orders', label: 'Pedidos' }}
       />
-      <div className="max-w-4xl">
+      <div>
         {isPending && <Skeleton className="h-64" />}
         {error && <p className="text-destructive text-sm">{error.message}</p>}
         {data && <OrderDetails order={data} admin />}

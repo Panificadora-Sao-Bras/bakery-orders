@@ -88,7 +88,7 @@ export function OrderForm({
   }
 
   return (
-    <form onSubmit={submit} className={cn('flex flex-col gap-4', !inField && 'max-w-3xl')}>
+    <form onSubmit={submit} className={'flex flex-col gap-4'}>
       <RequiredLegend />
       <Card>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">

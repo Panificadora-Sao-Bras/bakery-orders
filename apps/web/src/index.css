@@ -69,6 +69,7 @@
   }
   html {
     font-family: var(--font-sans);
+    scrollbar-gutter: stable; /* a barra de rolagem não desloca nem estreita o conteúdo */
   }
   body {
     @apply bg-background text-foreground antialiased;
