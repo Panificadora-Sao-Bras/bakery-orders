@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import type { UsuarioAutenticado } from '@pedidos/shared';
-import { Public, UsuarioAtual } from '../../common/decorators';
+import type { AuthenticatedUser } from '@orders/shared';
+import { CurrentUser, Public } from '../../common/decorators';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/auth.dto';
 
@@ -16,7 +16,7 @@ export class AuthController {
   }
 
   @Get('me')
-  me(@UsuarioAtual() usuario: UsuarioAutenticado) {
-    return usuario;
+  me(@CurrentUser() user: AuthenticatedUser) {
+    return user;
   }
 }

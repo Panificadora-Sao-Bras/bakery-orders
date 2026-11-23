@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
-import type { UsuarioAutenticado } from '@pedidos/shared';
+import type { AuthenticatedUser } from '@orders/shared';
 import { IS_PUBLIC_KEY } from '../../common/decorators';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -15,15 +15,15 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const publica = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (publica) return true;
+    if (isPublic) return true;
 
-    const req = context.switchToHttp().getRequest<Request & { usuario?: UsuarioAutenticado }>();
-    const [tipo, token] = req.headers.authorization?.split(' ') ?? [];
-    if (tipo !== 'Bearer' || !token) throw new UnauthorizedException('Token ausente');
+    const req = context.switchToHttp().getRequest<Request & { user?: AuthenticatedUser }>();
+    const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
+    if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Token ausente');
 
     let sub: string;
     try {
@@ -32,16 +32,16 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token inválido ou expirado');
     }
 
-    // Consulta o banco a cada requisição: usuário desativado perde acesso na hora
-    // e mudanças de papel valem imediatamente.
-    const usuario = await this.prisma.usuario.findUnique({ where: { id: sub } });
-    if (!usuario || !usuario.ativo) throw new UnauthorizedException('Usuário inativo');
+    // Queries the database on every request: a deactivated user loses access
+    // immediately and role changes take effect right away.
+    const user = await this.prisma.user.findUnique({ where: { id: sub } });
+    if (!user || !user.active) throw new UnauthorizedException('Usuário inativo');
 
-    req.usuario = {
-      id: usuario.id,
-      nome: usuario.nome,
-      login: usuario.login,
-      papel: usuario.papel,
+    req.user = {
+      id: user.id,
+      name: user.name,
+      login: user.login,
+      role: user.role,
     };
     return true;
   }
