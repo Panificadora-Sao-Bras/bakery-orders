@@ -52,7 +52,7 @@ export function UserForm(props: UserFormProps) {
   return (
     <form onSubmit={handleSubmit((v) => (props.onSubmit as (v: unknown) => void)(v))}>
       <Card className="max-w-xl">
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Nome" htmlFor="name" error={errors.name?.message} className="sm:col-span-2">
             <Input id="name" placeholder="Ex.: Maria da Silva" {...register('name')} />
           </Field>

@@ -90,7 +90,7 @@ export function OrderForm({
   return (
     <form onSubmit={submit} className={cn('flex flex-col gap-4', !inField && 'max-w-3xl')}>
       <Card>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Cliente"
             htmlFor="customer"
@@ -269,7 +269,7 @@ export function OrderForm({
 
       <div
         className={cn(
-          'bg-card flex items-center justify-between gap-4 rounded-xl border p-4 shadow-sm',
+          'bg-card border-primary flex items-center justify-between gap-4 rounded-xl border p-4 shadow-sm',
           inField && 'sticky bottom-24 z-10',
         )}
       >
