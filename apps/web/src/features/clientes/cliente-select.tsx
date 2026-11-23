@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronsUpDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import type { Cliente } from '@pedidos/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,7 +50,7 @@ export function ClienteSelect({
             <span className={cn('truncate', !value && 'text-muted-foreground/70')}>
               {value?.nome ?? placeholder}
             </span>
-            <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" />
+            <ChevronDown className="text-muted-foreground size-4 shrink-0" />
           </button>
         </DropdownMenuTrigger>
         {limpavel && value && (

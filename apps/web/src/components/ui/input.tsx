@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const campo =
@@ -12,8 +13,16 @@ function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
   return <textarea className={cn(campo, 'min-h-20 py-2', className)} {...props} />;
 }
 
-function Select({ className, ...props }: React.ComponentProps<'select'>) {
-  return <select className={cn(campo, 'h-9 pr-8', className)} {...props} />;
+/** Select nativo com a seta trocada pelo mesmo ícone dos demais campos (ChevronDown 16px). */
+function Select({ className, children, ...props }: React.ComponentProps<'select'>) {
+  return (
+    <div className="relative w-full">
+      <select className={cn(campo, 'h-9 appearance-none pr-9', className)} {...props}>
+        {children}
+      </select>
+      <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+    </div>
+  );
 }
 
 function Label({ className, ...props }: React.ComponentProps<'label'>) {
