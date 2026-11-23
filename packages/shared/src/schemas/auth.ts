@@ -1,22 +1,22 @@
 import { z } from 'zod';
-import { PapelEnum } from '../enums';
+import { RoleEnum } from '../enums';
 
 export const loginSchema = z.object({
   login: z.string().trim().min(1, 'Informe o login'),
-  senha: z.string().min(1, 'Informe a senha'),
+  password: z.string().min(1, 'Informe a senha'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const usuarioAutenticadoSchema = z.object({
+export const authenticatedUserSchema = z.object({
   id: z.string().uuid(),
-  nome: z.string(),
+  name: z.string(),
   login: z.string(),
-  papel: PapelEnum,
+  role: RoleEnum,
 });
-export type UsuarioAutenticado = z.infer<typeof usuarioAutenticadoSchema>;
+export type AuthenticatedUser = z.infer<typeof authenticatedUserSchema>;
 
-export const loginRespostaSchema = z.object({
+export const loginResponseSchema = z.object({
   accessToken: z.string(),
-  usuario: usuarioAutenticadoSchema,
+  user: authenticatedUserSchema,
 });
-export type LoginResposta = z.infer<typeof loginRespostaSchema>;
+export type LoginResponse = z.infer<typeof loginResponseSchema>;
