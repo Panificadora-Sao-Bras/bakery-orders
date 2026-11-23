@@ -100,3 +100,20 @@ export const customerStatementSchema = z.object({
   payments: z.array(paymentSchema), // latest 50, voided ones included (flagged)
 });
 export type CustomerStatement = z.infer<typeof customerStatementSchema>;
+
+/**
+ * Individual customer report (spreadsheet + message). Definitions, CANCELED excluded:
+ * - ordersCents   = sum of order totals with deliveryDate in the period
+ * - previousCents = balance owed before the period: orders before `from` minus payments before `from`
+ * - paidCents     = non-voided payments with paidOn in the period
+ * - totalCents    = previousCents + ordersCents - paidCents (what is still owed)
+ */
+export const customerReportFiltersSchema = z.object({
+  customerId: z.string().uuid(),
+  from: isoDate,
+  to: isoDate,
+});
+export type CustomerReportFilters = z.infer<typeof customerReportFiltersSchema>;
+
+export const customerReportTextSchema = z.object({ text: z.string() });
+export type CustomerReportText = z.infer<typeof customerReportTextSchema>;

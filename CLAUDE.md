@@ -62,13 +62,17 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Clientes, usuários: CRUD no admin.
 - Pedidos: criação (admin e entregador), listagem com filtros, marcação de
   entrega e pagamento.
-- Relatórios: exportação .xlsx por cliente e período; dashboard com filtro de
+- Relatórios: relatório individual por cliente e período (`GET /reports/export`, .xlsx no layout da planilha manual do admin: fonte Comfortaa 10, datas `21/abr./26`, colunas de quantidade por produto, pagamentos e Balanço; `GET /reports/customer-text` gera o texto "Você, no período de X até Y, comprou ..."); dashboard com filtro de
   clientes e período (faturado, recebido, a receber). Os cartões "A receber" e
   "Vencido" abrem a lista de clientes em débito (`GET /reports/receivables`, mesmas
   regras do dashboard) com botão de WhatsApp: link `wa.me` com a mensagem pronta
   (`apps/web/src/lib/whatsapp.ts`); o envio é manual pelo admin, sem API do WhatsApp.
 
 ## Definições financeiras (dashboard e exportação)
+
+- Balanço do relatório do cliente (planilha): Total Pedidos = pedidos não cancelados do período (por `delivery_date`);
+  Total Anterior = pedidos antes do período − pagamentos antes do período; Total Pago = pagamentos não
+  estornados do período (`paid_on`); Total = Anterior + Pedidos − Pago (o que falta receber).
 
 - Pedidos CANCELED ficam fora de todos os totais.
 - Faturado = soma dos totais dos pedidos REGULAR com `delivery_date` no período (saldo anterior
