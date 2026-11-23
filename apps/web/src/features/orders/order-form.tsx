@@ -11,6 +11,7 @@ import { useProducts } from '@/features/products/queries';
 import { addDays, brl, todayISO } from '@/lib/format';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
+import { uuid } from '@/lib/uuid';
 import { useCreateOrder } from './queries';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['CASH', 'PIX', 'CARD', 'ON_CREDIT'];
@@ -37,7 +38,7 @@ export function OrderForm({
   const [notes, setNotes] = useState('');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const orderIdRef = useRef(crypto.randomUUID()); // evita duplicar em duplo clique/reenvio
+  const orderIdRef = useRef(uuid()); // evita duplicar em duplo clique/reenvio
 
   const products = useProducts();
   const create = useCreateOrder();

@@ -11,6 +11,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Listen on the network so a phone can open the dev server (LAN IP or tunnel).
+    host: true,
+    // Vite blocks unknown Host headers; allow ngrok tunnels.
+    allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.dev', '.ngrok.io'],
     proxy: {
       '/api': { target: 'http://localhost:3000', changeOrigin: true },
     },
