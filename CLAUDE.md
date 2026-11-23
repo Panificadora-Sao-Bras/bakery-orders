@@ -69,7 +69,7 @@ Rotas da API: `/api/{auth,users,customers,products,orders,reports}` (ex.: `PATCH
 
 ## Interface
 
-- Marca/nome do sistema em `apps/web/src/lib/brand.ts` (hoje "Fornada"); paleta verde
+- Marca/nome do sistema em `apps/web/src/lib/brand.ts` (hoje "Panificadora São Brás"); paleta verde
   (#177354) em `apps/web/src/index.css`, inspirada no Avaliação Docente.
 - Admin: sidebar recolhível (drawer no mobile). Entregador: mobile-first com abas embaixo.
 

@@ -9,8 +9,8 @@ export function BrandLogo({ compact, className }: { compact?: boolean; className
         <Wheat className="size-5" />
       </div>
       {!compact && (
-        <div className="leading-tight">
-          <p className="text-[17px] font-semibold tracking-tight">{BRAND.name}</p>
+        <div className="min-w-0 leading-tight">
+          <p className="text-[15px] font-semibold tracking-tight text-balance">{BRAND.name}</p>
         </div>
       )}
     </div>
