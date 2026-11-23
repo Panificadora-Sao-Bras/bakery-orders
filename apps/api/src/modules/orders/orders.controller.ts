@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from 
 import type { AuthenticatedUser } from '@orders/shared';
 import { CurrentUser, Roles } from '../../common/decorators';
 import {
+  CreateOpeningBalanceDto,
   CreateOrderDto,
   OrderFiltersDto,
   UpdateDeliveryDto,
@@ -16,6 +17,12 @@ export class OrdersController {
   @Post()
   create(@Body() dto: CreateOrderDto, @CurrentUser() u: AuthenticatedUser) {
     return this.orders.create(dto, u);
+  }
+
+  @Roles('ADMIN')
+  @Post('opening-balance')
+  createOpeningBalance(@Body() dto: CreateOpeningBalanceDto, @CurrentUser() u: AuthenticatedUser) {
+    return this.orders.createOpeningBalance(dto, u);
   }
 
   @Get()
@@ -36,7 +43,11 @@ export class OrdersController {
 
   @Roles('ADMIN')
   @Patch(':id/payment')
-  updatePayment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePaymentDto) {
-    return this.orders.updatePayment(id, dto);
+  updatePayment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePaymentDto,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    return this.orders.updatePayment(id, dto, u);
   }
 }

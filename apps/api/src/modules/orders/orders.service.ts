@@ -7,13 +7,16 @@ import {
 import { Prisma } from '@prisma/client';
 import type {
   AuthenticatedUser,
+  CreateOpeningBalanceInput,
   CreateOrderInput,
   OrderFilters,
+  ReceivedMethod,
   UpdateDeliveryInput,
   UpdatePaymentInput,
 } from '@orders/shared';
-import { fromDate, toDate } from '../../common/dates';
+import { fromDate, toDate, todayMaceio } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
+import { registerPayment, voidPayment } from '../payments/ledger';
 
 const summaryInclude = {
   customer: { select: { id: true, name: true } },
@@ -39,6 +42,8 @@ const base = (o: OrderSummaryDb) => ({
   dueDate: o.dueDate ? fromDate(o.dueDate) : null,
   paidAt: o.paidAt ? o.paidAt.toISOString() : null,
   totalCents: o.totalCents,
+  paidCents: o.paidCents,
+  type: o.type,
   notes: o.notes,
   createdAt: o.createdAt.toISOString(),
 });
@@ -87,8 +92,8 @@ export class OrdersService {
     const totalCents = items.reduce((s, i) => s + i.quantity * i.unitPriceCents, 0);
 
     try {
-      const order = await this.prisma.$transaction((tx) =>
-        tx.order.create({
+      const order = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.order.create({
           data: {
             ...(dto.id ? { id: dto.id } : {}),
             customerId: dto.customerId,
@@ -97,15 +102,24 @@ export class OrdersService {
             paymentMethod: dto.paymentMethod,
             dueDate: dto.dueDate ? toDate(dto.dueDate) : null,
             deliveryStatus: dto.delivered ? 'DELIVERED' : 'PENDING',
-            paymentStatus: dto.paid ? 'PAID' : 'PENDING',
-            paidAt: dto.paid ? new Date() : null,
             totalCents,
             notes: dto.notes ?? null,
             items: { create: items },
           },
-          include: fullInclude,
-        }),
-      );
+        });
+        // Paid on the spot (cash/pix/card): an automatic payment of the full total settles it.
+        if (dto.paid) {
+          await registerPayment(tx, {
+            customerId: dto.customerId,
+            amountCents: totalCents,
+            paidOn: todayMaceio(),
+            method: dto.paymentMethod as ReceivedMethod,
+            orderIds: [created.id],
+            createdById: user.id,
+          });
+        }
+        return tx.order.findUniqueOrThrow({ where: { id: created.id }, include: fullInclude });
+      });
       return full(order);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
@@ -167,9 +181,9 @@ export class OrdersService {
     if (o.deliveryStatus === 'CANCELED') {
       throw new BadRequestException('Pedido cancelado não pode ser alterado');
     }
-    if (dto.deliveryStatus === 'CANCELED' && o.paymentStatus === 'PAID') {
+    if (dto.deliveryStatus === 'CANCELED' && o.paidCents > 0) {
       throw new BadRequestException(
-        'Pedido já pago: desfaça o pagamento (estorno manual) antes de cancelar',
+        'Este pedido já recebeu pagamento: estorne os pagamentos (extrato do cliente) antes de cancelar',
       );
     }
     const updated = await this.prisma.order.update({
@@ -180,21 +194,70 @@ export class OrdersService {
     return full(updated);
   }
 
-  async updatePayment(id: string, dto: UpdatePaymentInput) {
+  /**
+   * PAID: pays the remaining balance with a new payment. PENDING: only undoes payments that
+   * belong exclusively to this order; shared payments must be voided from the customer statement.
+   */
+  async updatePayment(id: string, dto: UpdatePaymentInput, user: AuthenticatedUser) {
     const o = await this.load(id);
     if (o.deliveryStatus === 'CANCELED') {
       throw new BadRequestException('Pedido cancelado não pode mudar o pagamento');
     }
-    const paid = dto.paymentStatus === 'PAID';
-    const updated = await this.prisma.order.update({
-      where: { id },
+
+    await this.prisma.$transaction(async (tx) => {
+      if (dto.paymentStatus === 'PAID') {
+        const remaining = o.totalCents - o.paidCents;
+        if (remaining <= 0) return; // already paid: idempotent
+        const fallback: ReceivedMethod = o.paymentMethod === 'ON_CREDIT' ? 'CASH' : o.paymentMethod;
+        await registerPayment(tx, {
+          customerId: o.customerId,
+          amountCents: remaining,
+          paidOn: todayMaceio(),
+          method: dto.method ?? fallback,
+          orderIds: [id],
+          createdById: user.id,
+        });
+        return;
+      }
+
+      // PENDING: undo payments exclusive to this order
+      const allocations = await tx.paymentAllocation.findMany({
+        where: { orderId: id, payment: { voidedAt: null } },
+        include: { payment: { include: { allocations: true } } },
+      });
+      const shared = allocations.some((al) => al.payment.allocations.some((x) => x.orderId !== id));
+      if (shared) {
+        throw new BadRequestException(
+          'Este pedido recebeu parte de um pagamento que também quita outros pedidos. Estorne o pagamento pelo extrato do cliente.',
+        );
+      }
+      for (const al of allocations) await voidPayment(tx, al.paymentId, user.id);
+    });
+
+    return full(await this.load(id));
+  }
+
+  /** Debt from before the system: total typed by the admin, no items, outside "invoiced". */
+  async createOpeningBalance(dto: CreateOpeningBalanceInput, user: AuthenticatedUser) {
+    const customer = await this.prisma.customer.findUnique({ where: { id: dto.customerId } });
+    if (!customer) throw new BadRequestException('Cliente não encontrado');
+    if (dto.dueDate && dto.dueDate < dto.referenceDate) {
+      throw new BadRequestException('Vencimento não pode ser antes da data da dívida');
+    }
+    const order = await this.prisma.order.create({
       data: {
-        paymentStatus: dto.paymentStatus,
-        // Keeps the original paidAt if it was already paid.
-        paidAt: paid ? (o.paidAt ?? new Date()) : null,
+        type: 'OPENING_BALANCE',
+        customerId: dto.customerId,
+        createdById: user.id,
+        deliveryDate: toDate(dto.referenceDate),
+        deliveryStatus: 'DELIVERED',
+        paymentMethod: 'ON_CREDIT',
+        dueDate: dto.dueDate ? toDate(dto.dueDate) : null,
+        totalCents: dto.amountCents,
+        notes: dto.notes ?? null,
       },
       include: fullInclude,
     });
-    return full(updated);
+    return full(order);
   }
 }

@@ -24,6 +24,12 @@ export class CustomersController {
   }
 
   @Roles('ADMIN')
+  @Get(':id/statement')
+  statement(@Param('id', ParseUUIDPipe) id: string) {
+    return this.customers.statement(id);
+  }
+
+  @Roles('ADMIN')
   @Post()
   create(@Body() dto: CreateCustomerDto) {
     return this.customers.create(dto);

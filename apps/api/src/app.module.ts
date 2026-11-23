@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { UsersModule } from './modules/users/users.module';
@@ -26,6 +27,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ProductsModule,
     CustomersModule,
     OrdersModule,
+    PaymentsModule,
     ReportsModule,
   ],
   providers: [{ provide: APP_PIPE, useClass: ZodValidationPipe }],
