@@ -31,7 +31,7 @@ export function StatCard({
   const card = (
     <Card
       className={cn(
-        'flex items-start gap-4 p-5',
+        'flex h-full items-start gap-4 p-5',
         onClick && 'hover:border-primary/50 transition-colors',
       )}
     >
@@ -56,7 +56,7 @@ export function StatCard({
     <button
       type="button"
       onClick={onClick}
-      className="focus-visible:ring-ring/40 block w-full rounded-xl text-left outline-none focus-visible:ring-2"
+      className="focus-visible:ring-ring/40 block h-full w-full rounded-xl text-left align-top outline-none focus-visible:ring-2"
     >
       {card}
     </button>

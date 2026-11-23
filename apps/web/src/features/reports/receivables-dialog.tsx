@@ -47,8 +47,8 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
           <span className="min-w-0">
             <span className="block truncate font-medium">{customer.name}</span>
             <span className="text-muted-foreground block text-xs">
-              {plural(customer.orders.length, 'pedido', 'pedidos')} ·{' '}
-              {customer.phone ?? 'sem telefone'}
+              {customer.phone ?? 'sem telefone'} ·{' '}
+              {plural(customer.orders.length, 'pedido', 'pedidos')}
             </span>
           </span>
         </button>
@@ -77,10 +77,6 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
           >
             <MessageCircle /> WhatsApp
           </Button>
-          <Button size="icon" variant="outline" onClick={copy} title="Copiar mensagem">
-            <ClipboardCopy />
-            <span className="sr-only">Copiar mensagem</span>
-          </Button>
         </div>
       </div>
       {open && (
@@ -97,6 +93,11 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
               <span className="ml-auto font-medium tabular-nums">{brl(o.totalCents)}</span>
             </li>
           ))}
+          <li className="px-3 py-2">
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={copy}>
+              <ClipboardCopy /> Copiar mensagem
+            </Button>
+          </li>
         </ul>
       )}
     </li>
@@ -120,14 +121,11 @@ export function ReceivablesDialog({
     <Dialog open={mode !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 p-0">
         <div className="border-b px-5 py-4 pr-12">
-          <DialogTitle>
-            {overdueOnly ? 'Clientes com débitos vencidos' : 'Clientes com valores a receber'}
-          </DialogTitle>
+          <DialogTitle>{overdueOnly ? 'Débitos vencidos' : 'Valores a receber'}</DialogTitle>
           <DialogDescription className="mt-1">
-            Pedidos de {dateBR(filter.from)} a {dateBR(filter.to)}
+            {dateBR(filter.from)} a {dateBR(filter.to)}
             {data &&
-              ` · ${brl(data.totals.receivableCents)} em ${plural(data.totals.customerCount, 'cliente', 'clientes')}`}
-            . O WhatsApp abre com a mensagem pronta; você só confere e envia.
+              ` · ${plural(data.totals.customerCount, 'cliente', 'clientes')} · ${brl(data.totals.receivableCents)}`}
           </DialogDescription>
         </div>
         <div className="overflow-y-auto">
