@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { createPaymentSchema, type OpenOrder, type ReceivedMethod } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldError, Input, Select, Textarea, RequiredLegend } from '@/components/ui/input';
+import { Field, FieldError, Select, Textarea, RequiredLegend } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCustomerStatement } from '@/features/customers/queries';
 import { brl, dateBR, todayISO } from '@/lib/format';
@@ -124,13 +125,7 @@ function PaymentForm({
           </p>
         </Field>
         <Field label="Data do pagamento" required htmlFor="pay-date">
-          <Input
-            id="pay-date"
-            type="date"
-            max={todayISO()}
-            value={paidOn}
-            onChange={(e) => setPaidOn(e.target.value)}
-          />
+          <DatePicker id="pay-date" max={todayISO()} value={paidOn} onChange={setPaidOn} />
         </Field>
         <Field label="Forma de pagamento" required htmlFor="pay-method">
           <Select

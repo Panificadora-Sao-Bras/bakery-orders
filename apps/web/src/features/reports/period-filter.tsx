@@ -1,5 +1,5 @@
+import { DatePicker } from '@/components/ui/date-picker';
 import { useState } from 'react';
-import { Input } from '@/components/ui/input';
 import { CustomersMultiSelect } from '@/features/customers/customers-multi-select';
 import { addDays, todayISO, startOfMonth } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -61,29 +61,27 @@ export function PeriodFilterBar({
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <Input
+        <DatePicker
           aria-label="De"
-          type="date"
-          className="w-[9.5rem]"
+          className="w-[10.5rem]"
           value={value.from}
           max={value.to}
-          onChange={(e) => {
-            if (!e.target.value) return;
+          onChange={(v) => {
+            if (!v) return;
             setPreset('custom');
-            onChange({ ...value, from: e.target.value });
+            onChange({ ...value, from: v });
           }}
         />
         <span className="text-muted-foreground text-sm">até</span>
-        <Input
+        <DatePicker
           aria-label="Até"
-          type="date"
-          className="w-[9.5rem]"
+          className="w-[10.5rem]"
           value={value.to}
           min={value.from}
-          onChange={(e) => {
-            if (!e.target.value) return;
+          onChange={(v) => {
+            if (!v) return;
             setPreset('custom');
-            onChange({ ...value, to: e.target.value });
+            onChange({ ...value, to: v });
           }}
         />
       </div>

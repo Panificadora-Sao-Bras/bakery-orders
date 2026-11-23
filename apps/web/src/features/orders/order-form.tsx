@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Minus, Plus, ShoppingBasket } from 'lucide-react';
 import { toast } from 'sonner';
 import { createOrderSchema, type Customer, type PaymentMethod, type Order } from '@orders/shared';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, Input, Textarea, RequiredLegend } from '@/components/ui/input';
@@ -112,12 +113,11 @@ export function OrderForm({
             htmlFor="delivery-date"
             error={errors.deliveryDate}
           >
-            <Input
+            <DatePicker
               id="delivery-date"
-              type="date"
               value={deliveryDate}
-              onChange={(e) => {
-                setDeliveryDate(e.target.value);
+              onChange={(v) => {
+                setDeliveryDate(v);
                 setErrors({});
               }}
             />
@@ -230,13 +230,12 @@ export function OrderForm({
 
           {onCredit && (
             <Field label="Vencimento" required htmlFor="due-date" error={errors.dueDate}>
-              <Input
+              <DatePicker
                 id="due-date"
-                type="date"
                 min={deliveryDate}
                 value={dueDate}
-                onChange={(e) => {
-                  setDueDate(e.target.value);
+                onChange={(v) => {
+                  setDueDate(v);
                   setErrors({});
                 }}
               />

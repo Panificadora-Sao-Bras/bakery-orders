@@ -1,7 +1,8 @@
 import { X } from 'lucide-react';
 import type { PaymentMethod, DeliveryStatus, PaymentStatus } from '@orders/shared';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/input';
+import { Select } from '@/components/ui/input';
 import { CustomerSelect } from '@/features/customers/customer-select';
 import { useCustomer } from '@/features/customers/queries';
 import { DELIVERY_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/labels';
@@ -76,18 +77,16 @@ export function OrderFiltersBar({
         ))}
       </Select>
       <div className="flex items-center gap-2 sm:col-span-2">
-        <Input
+        <DatePicker
           aria-label="Entrega de"
-          type="date"
           value={filters.from ?? ''}
-          onChange={(e) => set({ from: e.target.value || undefined })}
+          onChange={(v) => set({ from: v || undefined })}
         />
         <span className="text-muted-foreground text-sm">até</span>
-        <Input
+        <DatePicker
           aria-label="Entrega até"
-          type="date"
           value={filters.to ?? ''}
-          onChange={(e) => set({ to: e.target.value || undefined })}
+          onChange={(v) => set({ to: v || undefined })}
         />
       </div>
       {active && (

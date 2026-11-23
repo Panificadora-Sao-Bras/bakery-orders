@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { createOpeningBalanceSchema } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldError, Input, Textarea, RequiredLegend } from '@/components/ui/input';
+import { Field, FieldError, Textarea, RequiredLegend } from '@/components/ui/input';
 import { todayISO } from '@/lib/format';
 import { useCreateOpeningBalance } from './queries';
 
@@ -57,21 +58,10 @@ function OpeningBalanceForm({ customerId, onClose }: { customerId: string; onClo
           htmlFor="ob-reference"
           hint="Data a que o valor se refere (ex.: dia anterior ao início do sistema)"
         >
-          <Input
-            id="ob-reference"
-            type="date"
-            value={referenceDate}
-            onChange={(e) => setReferenceDate(e.target.value)}
-          />
+          <DatePicker id="ob-reference" value={referenceDate} onChange={setReferenceDate} />
         </Field>
         <Field label="Vencimento" htmlFor="ob-due" hint="Opcional">
-          <Input
-            id="ob-due"
-            type="date"
-            value={dueDate}
-            min={referenceDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
+          <DatePicker id="ob-due" value={dueDate} min={referenceDate} onChange={setDueDate} />
         </Field>
         <Field label="Observação" htmlFor="ob-notes" className="sm:col-span-2">
           <Textarea
