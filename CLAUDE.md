@@ -49,6 +49,8 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
   sem itens, com total digitado pelo admin (única exceção à regra do total calculado no
   backend), `delivery_date` = data de referência. Recebe pagamentos como qualquer pedido e
   fica FORA do faturado.
+- Administrador principal (login do seed, `SEED_ADMIN_LOGIN`, padrão `admin`): nunca pode ter o papel
+  alterado nem ser desativado (API bloqueia; UI mostra o papel travado). Garante que sempre haja um admin.
 - Papéis (`Role`): ADMIN acessa tudo. DELIVERER (entregador) só cria e lista os
   próprios pedidos e consulta clientes/produtos ativos.
 - Datas de entrega são `date` (sem hora). Fuso: America/Maceio.

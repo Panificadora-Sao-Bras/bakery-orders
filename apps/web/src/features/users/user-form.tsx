@@ -33,6 +33,7 @@ export type UserFormProps =
 
 export function UserForm(props: UserFormProps) {
   const creating = props.mode === 'criar';
+  const locked = !creating && props.user.protected;
   const {
     register,
     handleSubmit,
@@ -74,11 +75,19 @@ export function UserForm(props: UserFormProps) {
               <Input id="login" value={props.user.login} disabled readOnly />
             )}
           </Field>
-          <Field label="Papel" htmlFor="role">
-            <Select id="role" {...register('role')}>
-              <option value="DELIVERER">Entregador</option>
-              <option value="ADMIN">Administrador</option>
-            </Select>
+          <Field
+            label="Papel"
+            htmlFor="role"
+            hint={locked ? 'O administrador principal não pode mudar de papel' : undefined}
+          >
+            {locked ? (
+              <Input id="role" value="Administrador" disabled readOnly />
+            ) : (
+              <Select id="role" {...register('role')}>
+                <option value="DELIVERER">Entregador</option>
+                <option value="ADMIN">Administrador</option>
+              </Select>
+            )}
           </Field>
           <Field
             label={creating ? 'Senha' : 'Nova senha'}
@@ -96,7 +105,7 @@ export function UserForm(props: UserFormProps) {
               {...register('password')}
             />
           </Field>
-          {!creating && (
+          {!creating && !locked && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input type="checkbox" className="accent-primary size-4" {...register('active')} />
               Usuário ativo

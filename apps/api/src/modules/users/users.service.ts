@@ -9,6 +9,9 @@ import * as argon2 from 'argon2';
 import type { CreateUserInput, UpdateUserInput } from '@orders/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
+// The seed admin is the system's guaranteed administrator: never demoted or deactivated.
+const isProtected = (login: string) => login === (process.env.SEED_ADMIN_LOGIN ?? 'admin');
+
 // Never exposes passwordHash.
 const toPublic = (u: User) => ({
   id: u.id,
@@ -16,6 +19,7 @@ const toPublic = (u: User) => ({
   login: u.login,
   role: u.role,
   active: u.active,
+  protected: isProtected(u.login),
   createdAt: u.createdAt.toISOString(),
   updatedAt: u.updatedAt.toISOString(),
 });
@@ -63,6 +67,15 @@ export class UsersService {
 
     if (id === requesterId && (dto.active === false || (dto.role && dto.role !== 'ADMIN'))) {
       throw new BadRequestException('Você não pode desativar nem rebaixar a si mesmo');
+    }
+
+    if (
+      isProtected(current.login) &&
+      (dto.active === false || (dto.role && dto.role !== 'ADMIN'))
+    ) {
+      throw new BadRequestException(
+        'O administrador principal não pode ser rebaixado nem desativado',
+      );
     }
 
     const { password, ...rest } = dto;

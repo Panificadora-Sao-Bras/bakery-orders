@@ -36,6 +36,8 @@ export const userSchema = z.object({
   login: z.string(),
   role: RoleEnum,
   active: z.boolean(),
+  /** Main admin (seed): role and active status can never be changed. */
+  protected: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
