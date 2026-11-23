@@ -7,8 +7,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldError, Input, Textarea } from '@/components/ui/input';
 import { formatarDocumento } from '@/lib/format';
 
-type FormIn = z.input<typeof criarClienteSchema> & { ativo?: boolean };
-type FormOut = z.output<typeof criarClienteSchema> & { ativo?: boolean };
+// `ativo` precisa estar no schema do formulário: o Zod descarta chaves desconhecidas.
+const formSchema = criarClienteSchema.extend({ ativo: z.boolean().optional() });
+type FormIn = z.input<typeof formSchema>;
+type FormOut = z.output<typeof formSchema>;
 
 export function ClienteForm({
   cliente,
@@ -26,7 +28,7 @@ export function ClienteForm({
     handleSubmit,
     formState: { errors },
   } = useForm<FormIn, unknown, FormOut>({
-    resolver: zodResolver(criarClienteSchema) as never,
+    resolver: zodResolver(formSchema) as never,
     defaultValues: {
       nome: cliente?.nome ?? '',
       documento: cliente?.documento ? formatarDocumento(cliente.documento) : '',
@@ -38,7 +40,7 @@ export function ClienteForm({
   });
 
   return (
-    <form onSubmit={handleSubmit((v) => onSubmit({ ...v, ativo: (v as FormOut).ativo }))}>
+    <form onSubmit={handleSubmit((v) => onSubmit(v))}>
       <Card className="max-w-2xl">
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field

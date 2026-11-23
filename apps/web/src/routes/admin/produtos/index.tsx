@@ -65,7 +65,7 @@ function ProdutosPage() {
             </Thead>
             <tbody>
               {data.map((p) => (
-                <Tr key={p.id}>
+                <Tr key={p.id} className={p.ativo ? undefined : 'text-muted-foreground'}>
                   <Td>
                     <p className="font-medium">{p.nome}</p>
                     {p.descricao && (

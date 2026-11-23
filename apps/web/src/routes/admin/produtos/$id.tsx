@@ -1,12 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
-import { History, Tag } from 'lucide-react';
+import { History } from 'lucide-react';
 import { toast } from 'sonner';
-import { MoneyInput } from '@/components/shared/money-input';
 import { PageHeader } from '@/components/shared/page-header';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldError } from '@/components/ui/input';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { ProdutoForm } from '@/features/produtos/produto-form';
@@ -26,9 +22,6 @@ function ProdutoDetalhe() {
   const atualizar = useAtualizarProduto(id);
   const alterarPreco = useAlterarPreco(id);
   const historico = useHistoricoPrecos(id, true);
-  const [novoPreco, setNovoPreco] = useState(0);
-
-  const semMudanca = data ? novoPreco === data.precoAtualCentavos : true;
 
   return (
     <>
@@ -46,52 +39,26 @@ function ProdutoDetalhe() {
           <div className="flex flex-col gap-6">
             <ProdutoForm
               produto={data}
-              pending={atualizar.isPending}
-              erro={atualizar.error?.message}
-              onSubmit={({ ativo, nome, descricao, unidade }) =>
-                atualizar.mutate(
-                  { ativo, nome, descricao, unidade },
-                  { onSuccess: () => toast.success('Produto atualizado') },
-                )
-              }
+              pending={atualizar.isPending || alterarPreco.isPending}
+              erro={atualizar.error?.message ?? alterarPreco.error?.message}
+              onSubmit={async ({ ativo, nome, descricao, unidade, precoCentavos }) => {
+                try {
+                  await atualizar.mutateAsync({ ativo, nome, descricao, unidade });
+                  if (precoCentavos !== data.precoAtualCentavos) {
+                    await alterarPreco.mutateAsync({ precoCentavos });
+                  }
+                  toast.success(
+                    ativo === false
+                      ? 'Produto salvo e inativado. Marque "Mostrar inativos" na lista para vê-lo.'
+                      : 'Produto atualizado',
+                  );
+                } catch {
+                  /* a mensagem de erro aparece no formulário */
+                }
+              }}
             />
           </div>
           <div className="flex flex-col gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Tag className="text-primary size-4" /> Alterar preço
-                </CardTitle>
-                <CardDescription>
-                  Pedidos já feitos mantêm o preço da época; a mudança vale só para os próximos.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <Field label="Novo preço" htmlFor="novo-preco">
-                  <MoneyInput id="novo-preco" value={novoPreco} onChange={setNovoPreco} />
-                </Field>
-                <FieldError message={alterarPreco.error?.message} />
-                <div className="flex justify-end">
-                  <Button
-                    disabled={alterarPreco.isPending || semMudanca || novoPreco <= 0}
-                    onClick={() =>
-                      alterarPreco.mutate(
-                        { precoCentavos: novoPreco },
-                        {
-                          onSuccess: () => {
-                            toast.success('Preço atualizado');
-                            setNovoPreco(0);
-                          },
-                        },
-                      )
-                    }
-                  >
-                    {alterarPreco.isPending ? 'Salvando…' : 'Registrar novo preço'}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">

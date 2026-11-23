@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldError, Input, Select, Textarea } from '@/components/ui/input';
 
-type FormIn = z.input<typeof criarProdutoSchema> & { ativo?: boolean };
-type FormOut = z.output<typeof criarProdutoSchema> & { ativo?: boolean };
+// `ativo` precisa estar no schema do formulário: o Zod descarta chaves desconhecidas.
+const formSchema = criarProdutoSchema.extend({ ativo: z.boolean().optional() });
+type FormIn = z.input<typeof formSchema>;
+type FormOut = z.output<typeof formSchema>;
 
 const UNIDADES = [
   ['UN', 'Unidade (UN)'],
@@ -18,7 +20,7 @@ const UNIDADES = [
   ['CX', 'Caixa (CX)'],
 ];
 
-/** Na criação informa o preço inicial; na edição o preço é alterado em outro bloco (gera histórico). */
+/** Criação e edição no mesmo formulário; na edição, mudar o preço gera histórico (feito pela página). */
 export function ProdutoForm({
   produto,
   onSubmit,
@@ -31,14 +33,13 @@ export function ProdutoForm({
   erro?: string;
 }) {
   const editando = !!produto;
-  const schema = editando ? criarProdutoSchema.omit({ precoCentavos: true }) : criarProdutoSchema;
   const {
     register,
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<FormIn, unknown, FormOut>({
-    resolver: zodResolver(schema as z.ZodTypeAny) as never,
+    resolver: zodResolver(formSchema as z.ZodTypeAny) as never,
     defaultValues: {
       nome: produto?.nome ?? '',
       descricao: produto?.descricao ?? '',
@@ -64,17 +65,20 @@ export function ProdutoForm({
               ))}
             </Select>
           </Field>
-          {!editando && (
-            <Field label="Preço inicial" htmlFor="preco" error={errors.precoCentavos?.message}>
-              <Controller
-                control={control}
-                name="precoCentavos"
-                render={({ field }) => (
-                  <MoneyInput id="preco" value={field.value ?? 0} onChange={field.onChange} />
-                )}
-              />
-            </Field>
-          )}
+          <Field
+            label={editando ? 'Preço' : 'Preço inicial'}
+            htmlFor="preco"
+            error={errors.precoCentavos?.message}
+            hint={editando ? 'Mudar o preço registra uma nova linha no histórico' : undefined}
+          >
+            <Controller
+              control={control}
+              name="precoCentavos"
+              render={({ field }) => (
+                <MoneyInput id="preco" value={field.value ?? 0} onChange={field.onChange} />
+              )}
+            />
+          </Field>
           <Field
             label="Descrição"
             htmlFor="descricao"
