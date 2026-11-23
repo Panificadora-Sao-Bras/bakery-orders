@@ -122,7 +122,7 @@ cp .env.example .env               # primeira vez (API e Prisma leem o .env da r
 docker compose up -d               # sobe o Postgres
 pnpm install
 pnpm --filter api prisma migrate dev
-pnpm --filter api prisma db seed   # cria admin inicial (SEED_ADMIN_*) e 5 produtos de exemplo
+pnpm --filter api prisma db seed   # cria admin inicial (SEED_ADMIN_*) e os 4 produtos com preços reais
 pnpm dev                           # shared (watch) + api (:3000) + web (:5173) via turbo
 pnpm build                         # build de tudo (shared antes dos apps)
 pnpm lint                          # eslint em todos os pacotes

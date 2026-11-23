@@ -3,13 +3,12 @@ import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
-// Prices in cents (Int). Sample values; names are data (kept in Portuguese).
+// Real prices in cents (Int). Names are data (kept in Portuguese).
 const PRODUCTS = [
-  { name: 'Pão de hambúrguer', unit: 'PCT', priceCents: 600 },
-  { name: 'Pão de cachorro-quente', unit: 'PCT', priceCents: 550 },
-  { name: 'Pão brioche', unit: 'PCT', priceCents: 900 },
-  { name: 'Pão gourmet', unit: 'PCT', priceCents: 1200 },
-  { name: 'Pão francês', unit: 'UN', priceCents: 80 },
+  { name: 'Pão de hambúrguer', unit: 'PCT', priceCents: 3000 },
+  { name: 'Pão de cachorro-quente', unit: 'PCT', priceCents: 2700 },
+  { name: 'Pão brioche', unit: 'PCT', priceCents: 1600 },
+  { name: 'Pão gourmet', unit: 'PCT', priceCents: 1600 },
 ];
 
 async function main() {
