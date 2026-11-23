@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { ClipboardCheck, CreditCard, Truck, Wheat } from 'lucide-react';
+import { ClipboardCheck, CreditCard, Truck } from 'lucide-react';
 import { loginSchema, type LoginInput } from '@orders/shared';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { Button } from '@/components/ui/button';
@@ -45,11 +45,9 @@ function LoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <section className="bg-primary text-primary-foreground hidden flex-col justify-between p-12 lg:flex">
+      <section className="bg-brand-red hidden flex-col justify-between p-12 text-white lg:flex">
         <div className="flex items-center gap-2.5">
-          <div className="grid size-9 place-items-center rounded-lg bg-white/15">
-            <Wheat className="size-5" />
-          </div>
+          <img src="/logo.svg" alt="" className="size-14" />
           <span className="text-[17px] font-semibold tracking-tight">{BRAND.name}</span>
         </div>
         <div className="max-w-md">

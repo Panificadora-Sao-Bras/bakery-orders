@@ -3,33 +3,36 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Paleta inspirada no Avaliação Docente: verde #177354 sobre superfície clara. */
+/* Palette taken from the Panificadora São Brás label: green, gold and red on warm cream. */
 :root {
-  --background: #f5f9f6;
-  --foreground: #102a1f;
+  --background: #fbf8f1;
+  --foreground: #2b2118;
   --card: #ffffff;
-  --card-foreground: #102a1f;
-  --primary: #177354;
+  --card-foreground: #2b2118;
+  --primary: #2e7d32;
   --primary-foreground: #ffffff;
-  --primary-soft: #e3f1ea;
-  --secondary: #eef4f0;
-  --secondary-foreground: #102a1f;
-  --muted: #eef4f0;
-  --muted-foreground: #587064;
-  --accent: #e3f1ea;
-  --accent-foreground: #0f5a41;
+  --primary-soft: #e6f2e4;
+  --secondary: #f3eee3;
+  --secondary-foreground: #2b2118;
+  --muted: #f3eee3;
+  --muted-foreground: #766857;
+  --accent: #e6f2e4;
+  --accent-foreground: #1f5e23;
   --destructive: #b42318;
   --destructive-soft: #fdecea;
-  --warning: #b45309;
-  --warning-soft: #fef3e2;
-  --success: #177354;
-  --success-soft: #e3f1ea;
+  --warning: #a8530a;
+  --warning-soft: #fdf0d5;
+  --success: #2e7d32;
+  --success-soft: #e6f2e4;
   --info: #1d5fa8;
   --info-soft: #e6f0fb;
-  --border: #dde8e1;
-  --input: #cfdcd4;
-  --ring: #177354;
+  --border: #e7dfce;
+  --input: #d9cfb9;
+  --ring: #2e7d32;
   --radius: 0.625rem;
+  /* Brand (from the Panificadora São Brás label): red, gold and green */
+  --brand-red: #c62d1a;
+  --brand-gold: #f2c233;
 }
 
 @theme inline {
@@ -58,6 +61,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brand-red: var(--brand-red);
+  --color-brand-gold: var(--brand-gold);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);

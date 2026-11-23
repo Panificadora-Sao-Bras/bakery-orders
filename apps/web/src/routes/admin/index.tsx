@@ -62,7 +62,7 @@ function DashboardPage() {
             <CardContent className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={series} margin={{ left: -8, right: 4, top: 8 }} barGap={2}>
-                  <CartesianGrid vertical={false} stroke="#dde8e1" />
+                  <CartesianGrid vertical={false} stroke="#e7dfce" />
                   <XAxis
                     dataKey="label"
                     tickLine={false}
@@ -78,13 +78,13 @@ function DashboardPage() {
                     tickFormatter={(v: number) => `R$ ${v}`}
                   />
                   <Tooltip
-                    cursor={{ fill: '#eef4f0' }}
+                    cursor={{ fill: '#f3eee3' }}
                     formatter={(v) => brl(Math.round(Number(v) * 100))}
                     labelFormatter={(_, p) => dateBR(p?.[0]?.payload?.iso)}
                   />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="invoiced" name="Faturado" fill="#9fcdb8" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="received" name="Recebido" fill="#177354" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="invoiced" name="Faturado" fill="#f2c233" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="received" name="Recebido" fill="#2e7d32" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Panificadora São Brás">
+  <defs>
+    <clipPath id="inner"><circle cx="64" cy="64" r="53"/></clipPath>
+    <g id="ear">
+<path d="M0 0V-40" stroke="#B8860B" stroke-width="1.6" fill="none"/>
+<ellipse cx="-3.3" cy="-13.0" rx="2.2" ry="4.2" transform="rotate(-32 -3.3 -13.0)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="3.3" cy="-13.0" rx="2.2" ry="4.2" transform="rotate(32 3.3 -13.0)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="-3.3" cy="-18.2" rx="2.2" ry="4.2" transform="rotate(-32 -3.3 -18.2)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="3.3" cy="-18.2" rx="2.2" ry="4.2" transform="rotate(32 3.3 -18.2)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="-3.3" cy="-23.4" rx="2.2" ry="4.2" transform="rotate(-32 -3.3 -23.4)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="3.3" cy="-23.4" rx="2.2" ry="4.2" transform="rotate(32 3.3 -23.4)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="-3.3" cy="-28.6" rx="2.2" ry="4.2" transform="rotate(-32 -3.3 -28.6)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="3.3" cy="-28.6" rx="2.2" ry="4.2" transform="rotate(32 3.3 -28.6)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="-3.3" cy="-33.8" rx="2.2" ry="4.2" transform="rotate(-32 -3.3 -33.8)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="3.3" cy="-33.8" rx="2.2" ry="4.2" transform="rotate(32 3.3 -33.8)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="-3.3" cy="-39.0" rx="2.2" ry="4.2" transform="rotate(-32 -3.3 -39.0)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="3.3" cy="-39.0" rx="2.2" ry="4.2" transform="rotate(32 3.3 -39.0)" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+<ellipse cx="0" cy="-41" rx="2" ry="4.6" fill="#F2C233" stroke="#B8860B" stroke-width=".5"/>
+</g>
+  </defs>
+  <circle cx="64" cy="64" r="63" fill="#2E7D32"/>
+  <circle cx="64" cy="64" r="58" fill="#E8B923"/>
+  <circle cx="64" cy="64" r="54" fill="#D2331E"/>
+  <g clip-path="url(#inner)">
+    <use href="#ear" transform="translate(64 126) rotate(-50) scale(1.5)"/>
+    <use href="#ear" transform="translate(64 126) rotate(50) scale(1.5)"/>
+    <use href="#ear" transform="translate(64 126) rotate(-30) scale(1.5)"/>
+    <use href="#ear" transform="translate(64 126) rotate(30) scale(1.5)"/>
+    <!-- baton with wheat head -->
+    <path d="M91 72 L97 41" stroke="#9A6A2E" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="98" cy="36" rx="5" ry="8" transform="rotate(10 98 36)" fill="#F2C233" stroke="#B8860B" stroke-width=".8"/>
+    <path d="M96 31 L100 41 M99 29 L102 38" stroke="#B8860B" stroke-width=".6"/>
+    <!-- coat -->
+    <path d="M34 130 C34 100 47 88 64 88 C81 88 94 100 94 130 Z" fill="#F7F1E3" stroke="#D8CBB0" stroke-width="1"/>
+    <circle cx="64" cy="103" r="1.6" fill="#C9BBA0"/><circle cx="64" cy="111" r="1.6" fill="#C9BBA0"/>
+    <!-- arm -->
+    <path d="M83 101 C92 95 94 85 91 75" stroke="#F7F1E3" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+    <path d="M83 101 C92 95 94 85 91 75" stroke="#D8CBB0" stroke-width=".8" stroke-linecap="round" fill="none" transform="translate(3.6 0)"/>
+    <circle cx="91" cy="72" r="4.2" fill="#F4D2A8" stroke="#C99A6B" stroke-width=".8"/>
+    <!-- neckerchief -->
+    <path d="M53 87 L75 87 L64 100 Z" fill="#D2331E" stroke="#8E1F12" stroke-width=".8" stroke-linejoin="round"/>
+    <!-- head -->
+    <circle cx="46.5" cy="68" r="3.6" fill="#F4D2A8" stroke="#C99A6B" stroke-width=".8"/>
+    <circle cx="81.5" cy="68" r="3.6" fill="#F4D2A8" stroke="#C99A6B" stroke-width=".8"/>
+    <ellipse cx="64" cy="68" rx="17.5" ry="18.5" fill="#F4D2A8" stroke="#C99A6B" stroke-width="1"/>
+    <circle cx="54.5" cy="74" r="3.2" fill="#F2A28C" opacity=".65"/>
+    <circle cx="73.5" cy="74" r="3.2" fill="#F2A28C" opacity=".65"/>
+    <ellipse cx="57.5" cy="66" rx="2.2" ry="3" fill="#3B3B5C"/>
+    <ellipse cx="70.5" cy="66" rx="2.2" ry="3" fill="#3B3B5C"/>
+    <circle cx="58.2" cy="64.8" r=".9" fill="#fff"/><circle cx="71.2" cy="64.8" r=".9" fill="#fff"/>
+    <path d="M54 60.5 Q57.5 58.5 61 60" stroke="#8A5A2B" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M67 60 Q70.5 58.5 74 60.5" stroke="#8A5A2B" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M63 69 Q64.5 72 66 71" stroke="#C99A6B" stroke-width="1" fill="none" stroke-linecap="round"/>
+    <path d="M57 76 Q64 85 71 76 Z" fill="#8E2B20"/>
+    <path d="M60.5 80 Q64 78.2 67.5 80 Q64 82.6 60.5 80Z" fill="#E86F6A"/>
+    <!-- chef hat -->
+    <circle cx="52" cy="44" r="7.5" fill="#fff" stroke="#D8CBB0" stroke-width="1"/>
+    <circle cx="64" cy="39.5" r="9.5" fill="#fff" stroke="#D8CBB0" stroke-width="1"/>
+    <circle cx="76" cy="44" r="7.5" fill="#fff" stroke="#D8CBB0" stroke-width="1"/>
+    <rect x="47.5" y="46" width="33" height="8" fill="#fff"/>
+    <rect x="47.5" y="50" width="33" height="9" rx="3" fill="#fff" stroke="#D8CBB0" stroke-width="1"/>
+  </g>
+</svg>
