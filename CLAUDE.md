@@ -63,9 +63,17 @@ Módulos da API: auth, usuarios, clientes, produtos, pedidos, relatorios.
 ## Comandos
 
 ```
-docker compose up -d          # sobe o Postgres
+cp .env.example .env               # primeira vez (API e Prisma leem o .env da raiz)
+docker compose up -d               # sobe o Postgres
 pnpm install
 pnpm --filter api prisma migrate dev
-pnpm --filter api prisma db seed   # cria admin inicial
-pnpm dev                      # api + web via turbo
+pnpm --filter api prisma db seed   # cria admin inicial (SEED_ADMIN_*) e 5 produtos de exemplo
+pnpm dev                           # shared (watch) + api (:3000) + web (:5173) via turbo
+pnpm build                         # build de tudo (shared antes dos apps)
+pnpm lint                          # eslint em todos os pacotes
+pnpm format                        # prettier
 ```
+
+- API sob prefixo `/api` (ex.: `GET /api/health`); a web faz proxy de `/api` para `:3000`.
+- `packages/shared` é compilado com tsup; `pnpm dev` já o mantém em watch.
+- Prisma fixado na 6.x (o schema usa `url = env(...)` no datasource).

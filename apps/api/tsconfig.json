@@ -8,7 +8,6 @@
     "rootDir": "./src",
     "declaration": false,
     "sourceMap": true,
-    "incremental": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "isolatedModules": false,
