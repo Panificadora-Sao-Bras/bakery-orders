@@ -1,6 +1,13 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Customer, Prisma } from '@prisma/client';
-import type { CreateCustomerInput, CustomerStatement, UpdateCustomerInput } from '@orders/shared';
+import type {
+  CreateCustomerInput,
+  CustomerInsights,
+  CustomerStatement,
+  UpdateCustomerInput,
+} from '@orders/shared';
+import { lineCents } from '@orders/shared';
+import { fromDate, toDate, todayMaceio } from '../../common/dates';
 import { loadOpenOrders, toOpenOrder } from '../payments/open-orders';
 import { paymentInclude, toPayment } from '../payments/payments.mapper';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -80,22 +87,142 @@ export class CustomersService {
     }
   }
 
-  /** Open balance, open orders (oldest first) and the latest 50 payments of a customer. */
+  /** Open balance, open orders (oldest first) and the payment history (latest 1000) of a customer. */
   async statement(id: string): Promise<CustomerStatement> {
     const customer = await this.find(id, false);
     const open = await loadOpenOrders(this.prisma, [id]);
     const payments = await this.prisma.payment.findMany({
       where: { customerId: id },
       orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }],
-      take: 50,
+      take: 1000,
       include: paymentInclude,
     });
     return {
       customer,
       balanceCents: open.reduce((s, o) => s + o.remainingCents, 0),
-      overdueCents: open.filter((o) => o.overdue).reduce((s, o) => s + o.remainingCents, 0),
       openOrders: open.map(toOpenOrder),
       payments: payments.map(toPayment),
+    };
+  }
+
+  async insights(id: string): Promise<CustomerInsights> {
+    await this.find(id, false);
+    const [orders, payments, items, open] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { customerId: id, deliveryStatus: { not: 'CANCELED' } },
+        select: { deliveryDate: true, totalCents: true, type: true },
+      }),
+      this.prisma.payment.findMany({
+        where: { customerId: id, voidedAt: null },
+        select: { paidOn: true, amountCents: true },
+        orderBy: { paidOn: 'asc' },
+      }),
+      this.prisma.orderItem.findMany({
+        where: { order: { customerId: id, type: 'REGULAR', deliveryStatus: { not: 'CANCELED' } } },
+        select: {
+          orderId: true,
+          productId: true,
+          quantity: true,
+          unitPriceCents: true,
+          product: { select: { name: true } },
+        },
+      }),
+      loadOpenOrders(this.prisma, [id]),
+    ]);
+
+    const today = todayMaceio();
+    const dayDiff = (a: string, b: string) =>
+      Math.round((toDate(a).getTime() - toDate(b).getTime()) / 86_400_000);
+    const plusDays = (iso: string, n: number) =>
+      fromDate(new Date(toDate(iso).getTime() + n * 86_400_000));
+
+    const regular = orders
+      .filter((o) => o.type === 'REGULAR')
+      .map((o) => ({ date: fromDate(o.deliveryDate), cents: o.totalCents }));
+    const opening = orders
+      .filter((o) => o.type === 'OPENING_BALANCE')
+      .map((o) => ({ date: fromDate(o.deliveryDate), cents: o.totalCents }));
+    const pays = payments.map((p) => ({ date: fromDate(p.paidOn), cents: p.amountCents }));
+
+    const sum = (rows: { cents: number }[]) => rows.reduce((s, r) => s + r.cents, 0);
+    const purchasedCents = sum(regular);
+    const dates = [...new Set(regular.map((o) => o.date))].sort();
+    const gaps = dates.slice(1).map((d, i) => dayDiff(d, dates[i]));
+    const recentGaps = gaps.slice(-10);
+    const lastOrderDate = dates.at(-1) ?? null;
+    const lastPay = pays.at(-1) ?? null;
+
+    const within = (from: string, to: string) =>
+      sum(regular.filter((o) => o.date >= from && o.date <= to));
+
+    // Month by month, with the open balance at the end of each month.
+    const allDates = [...regular, ...opening, ...pays].map((r) => r.date).sort();
+    const monthly: CustomerInsights['monthly'] = [];
+    if (allDates.length > 0) {
+      let [y, m] = allDates[0].slice(0, 7).split('-').map(Number);
+      const [cy, cm] = today.slice(0, 7).split('-').map(Number);
+      while (y < cy || (y === cy && m <= cm)) {
+        const month = `${y}-${String(m).padStart(2, '0')}`;
+        const inMonth = (r: { date: string }) => r.date.startsWith(month);
+        const upTo = (r: { date: string }) => r.date.slice(0, 7) <= month;
+        monthly.push({
+          month,
+          purchasedCents: sum(regular.filter(inMonth)),
+          paidCents: sum(pays.filter(inMonth)),
+          balanceCents:
+            sum(regular.filter(upTo)) + sum(opening.filter(upTo)) - sum(pays.filter(upTo)),
+        });
+        m++;
+        if (m > 12) {
+          m = 1;
+          y++;
+        }
+      }
+    }
+
+    const byProduct = new Map<
+      string,
+      { name: string; quantity: number; totalCents: number; orders: Set<string> }
+    >();
+    for (const it of items) {
+      const p = byProduct.get(it.productId) ?? {
+        name: it.product.name,
+        quantity: 0,
+        totalCents: 0,
+        orders: new Set<string>(),
+      };
+      p.quantity += it.quantity;
+      p.totalCents += lineCents(it.quantity, it.unitPriceCents);
+      p.orders.add(it.orderId);
+      byProduct.set(it.productId, p);
+    }
+
+    return {
+      purchasedCents,
+      orderCount: regular.length,
+      avgTicketCents: regular.length ? Math.round(purchasedCents / regular.length) : 0,
+      paidCents: sum(pays),
+      balanceCents: open.reduce((s, o) => s + o.remainingCents, 0),
+      openingBalanceCents: sum(opening),
+      firstOrderDate: dates[0] ?? null,
+      lastOrderDate,
+      daysSinceLastOrder: lastOrderDate ? dayDiff(today, lastOrderDate) : null,
+      avgDaysBetweenOrders: recentGaps.length
+        ? Math.round((recentGaps.reduce((a, b) => a + b, 0) / recentGaps.length) * 10) / 10
+        : null,
+      lastPayment: lastPay ? { date: lastPay.date, amountCents: lastPay.cents } : null,
+      last30Cents: within(plusDays(today, -29), today),
+      previous30Cents: within(plusDays(today, -59), plusDays(today, -30)),
+      monthly: monthly.slice(-24),
+      products: [...byProduct.entries()]
+        .map(([productId, p]) => ({
+          productId,
+          name: p.name,
+          quantity: p.quantity,
+          totalCents: p.totalCents,
+          orderCount: p.orders.size,
+        }))
+        .sort((a, b) => b.totalCents - a.totalCents),
     };
   }
 }

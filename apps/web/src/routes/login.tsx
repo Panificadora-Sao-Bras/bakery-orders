@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { ClipboardCheck, CreditCard, Truck } from 'lucide-react';
-import { loginSchema, type LoginInput } from '@orders/shared';
+import { Eye, EyeOff, FileSpreadsheet, Truck, Wallet } from 'lucide-react';
+import { LIMITS, loginSchema, type LoginInput } from '@orders/shared';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
@@ -22,13 +23,14 @@ export const Route = createFileRoute('/login')({
 });
 
 const HIGHLIGHTS = [
-  { icon: Truck, formatted: 'Pedidos registrados na hora da entrega, direto do celular' },
-  { icon: ClipboardCheck, formatted: 'Entrega e pagamento acompanhados separadamente' },
-  { icon: CreditCard, formatted: 'Faturado, recebido e a receber sempre à vista' },
+  { icon: Truck, formatted: 'Entregadores registram os pedidos pelo celular' },
+  { icon: Wallet, formatted: 'Pagamentos parciais e a prazo, com saldo por cliente' },
+  { icon: FileSpreadsheet, formatted: 'Relatório por cliente em planilha e painel financeiro' },
 ];
 
 function LoginPage() {
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
   const {
     register,
     handleSubmit,
@@ -52,7 +54,7 @@ function LoginPage() {
         </div>
         <div className="max-w-md">
           <h1 className="text-4xl leading-tight font-semibold tracking-tight">
-            Do forno à porta do cliente, tudo no mesmo lugar.
+            Pedidos, entregas e pagamentos
           </h1>
           <ul className="mt-8 flex flex-col gap-4">
             {HIGHLIGHTS.map((d) => (
@@ -79,6 +81,7 @@ function LoginPage() {
             <Field label="Login" htmlFor="login" error={errors.login?.message}>
               <Input
                 id="login"
+                maxLength={LIMITS.login}
                 autoComplete="username"
                 autoCapitalize="none"
                 autoFocus
@@ -87,13 +90,25 @@ function LoginPage() {
               />
             </Field>
             <Field label="Senha" htmlFor="password" error={errors.password?.message}>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Sua senha"
-                {...register('password')}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  maxLength={LIMITS.passwordLogin}
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Sua senha"
+                  className="pr-10"
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-10 place-items-center"
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
             </Field>
             <FieldError message={signIn.error?.message} />
             <Button type="submit" size="lg" disabled={signIn.isPending}>

@@ -5,11 +5,14 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useProducts } from '@/features/products/queries';
 import { brl } from '@/lib/format';
+import { usePaged } from '@/lib/use-paged';
+import { Pagination } from '@/components/shared/pagination';
 
 export const Route = createFileRoute('/deliverer/products')({ component: ProductsLookup });
 
 function ProductsLookup() {
   const { data, isPending } = useProducts();
+  const { items, pagination } = usePaged(data, 10);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -23,7 +26,7 @@ function ProductsLookup() {
         </Card>
       )}
       <Card className="divide-y">
-        {data?.map((p) => (
+        {items.map((p) => (
           <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
               <p className="truncate font-medium">{p.name}</p>
@@ -37,6 +40,7 @@ function ProductsLookup() {
             </p>
           </div>
         ))}
+        {data && data.length > pagination.pageSize && <Pagination {...pagination} />}
       </Card>
     </div>
   );

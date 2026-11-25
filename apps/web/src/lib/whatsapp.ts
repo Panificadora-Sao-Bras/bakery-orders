@@ -18,11 +18,6 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 export function debtMessage(customer: DebtCustomer): string {
   // Always the REMAINING amount of each order (partially paid orders show what is still missing).
   const lines = customer.orders.map((o) => {
-    const due = o.dueDate
-      ? o.overdue
-        ? ` (venceu em ${dateBR(o.dueDate)})`
-        : ` (vence em ${dateBR(o.dueDate)})`
-      : ' (pagamento pendente)';
     const label =
       o.type === 'OPENING_BALANCE'
         ? `Saldo anterior (até ${dateBR(o.deliveryDate)})`
@@ -31,10 +26,8 @@ export function debtMessage(customer: DebtCustomer): string {
       o.paidCents > 0
         ? `faltam ${brl(o.remainingCents)} de ${brl(o.totalCents)}`
         : brl(o.remainingCents);
-    return `• ${label} — ${amount}${due}`;
+    return `• ${label} — ${amount}`;
   });
-  const overdue =
-    customer.overdueCents > 0 ? `\nDestes, ${brl(customer.overdueCents)} já estão vencidos.` : '';
   return [
     `Olá, ${customer.name}! Tudo bem?`,
     '',
@@ -42,7 +35,7 @@ export function debtMessage(customer: DebtCustomer): string {
     '',
     ...lines,
     '',
-    `Total em aberto: ${brl(customer.receivableCents)}.${overdue}`,
+    `Total em aberto: ${brl(customer.receivableCents)}.`,
     '',
     'Qualquer dúvida, é só nos chamar. Obrigado!',
   ].join('\n');

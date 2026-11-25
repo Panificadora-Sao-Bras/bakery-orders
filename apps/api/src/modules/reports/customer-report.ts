@@ -1,6 +1,8 @@
 import ExcelJS from 'exceljs';
-import type { CustomerReportFilters } from '@orders/shared';
+import type { ClientStatement, CustomerReportFilters } from '@orders/shared';
+import { lineCents } from '@orders/shared';
 import { fromDate, toDate } from '../../common/dates';
+import { brl as brlFmt } from '../../common/format';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 const MONTHS = [
@@ -29,6 +31,10 @@ const UNIT_LABEL: Record<string, [string, string]> = {
   DZ: ['dúzia', 'dúzias'],
 };
 
+/** Notes shown in the exported sheet: hides the internal marker left by the spreadsheet import. */
+const cleanNote = (n: string | null | undefined) =>
+  (n ?? '').replace(/^Importado da planilha\.?\s*/i, '').trim();
+
 /** '2026-04-21' -> '21/abr./26' (spreadsheet standard). */
 export const sheetDate = (iso: string) =>
   `${iso.slice(8, 10)}/${MONTHS[Number(iso.slice(5, 7)) - 1]}/${iso.slice(2, 4)}`;
@@ -49,13 +55,17 @@ export interface CustomerReport {
     totalCents: number;
     quantities: Map<string, number>;
     note: string;
+    /** Debt from before the system: no items, its total is not a sale of products. */
+    isOpeningBalance: boolean;
   }[];
-  payments: { date: string; amountCents: number; note: string }[];
+  payments: { date: string; amountCents: number; note: string; method: string }[];
   ordersCents: number;
   previousCents: number;
   paidCents: number;
   totalCents: number;
   quantityByProduct: Map<string, number>;
+  /** Money per product at the prices of each order (items only). */
+  valueByProduct: Map<string, number>;
 }
 
 export async function loadCustomerReport(
@@ -92,20 +102,26 @@ export async function loadCustomerReport(
 
   const productMap = new Map<string, ReportProduct>();
   const quantityByProduct = new Map<string, number>();
+  const valueByProduct = new Map<string, number>();
   const rows = orders.map((o) => {
     const quantities = new Map<string, number>();
     for (const i of o.items) {
       productMap.set(i.product.id, i.product);
       quantities.set(i.product.id, (quantities.get(i.product.id) ?? 0) + i.quantity);
       quantityByProduct.set(i.product.id, (quantityByProduct.get(i.product.id) ?? 0) + i.quantity);
+      valueByProduct.set(
+        i.product.id,
+        (valueByProduct.get(i.product.id) ?? 0) + lineCents(i.quantity, i.unitPriceCents),
+      );
     }
     return {
       date: fromDate(o.deliveryDate),
       totalCents: o.totalCents,
       quantities,
-      note: [o.type === 'OPENING_BALANCE' ? 'Saldo anterior' : '', o.notes ?? '']
+      note: [o.type === 'OPENING_BALANCE' ? 'Saldo anterior' : '', cleanNote(o.notes)]
         .filter(Boolean)
         .join(' · '),
+      isOpeningBalance: o.type === 'OPENING_BALANCE',
     };
   });
 
@@ -123,27 +139,140 @@ export async function loadCustomerReport(
     payments: payments.map((p) => ({
       date: fromDate(p.paidOn),
       amountCents: p.amountCents,
-      note: [METHOD_LABEL[p.method], p.notes ?? ''].filter(Boolean).join(' · '),
+      note: [METHOD_LABEL[p.method], cleanNote(p.notes)].filter(Boolean).join(' · '),
+      method: METHOD_LABEL[p.method] ?? '',
     })),
     ordersCents,
     previousCents,
     paidCents,
     totalCents: previousCents + ordersCents - paidCents,
     quantityByProduct,
+    valueByProduct,
   };
 }
 
-/** "Você, no período de X até Y, comprou 20 bolsas de pão hambúrguer, ..." */
-export function customerReportText(r: CustomerReport): string {
-  const period = `no período de ${dateBR(r.from)} até ${dateBR(r.to)}`;
-  const parts = r.products.map((p) => {
+/** 49.5 -> "49,5", 20 -> "20" (pt-BR, halves). */
+export const qtyBR = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** "R$ 1.336,00" with a normal space (the locale puts a no-break space, awkward when pasted). */
+const money = (cents: number) => brlFmt(cents).replace(/\u00a0/g, ' ');
+
+/** Product lines of the period (what was bought, by product) + opening balance dated inside it. */
+function purchaseTerms(r: CustomerReport) {
+  const terms = r.products.map((p) => {
     const qty = r.quantityByProduct.get(p.id) ?? 0;
     const [one, many] = UNIT_LABEL[p.unit] ?? [p.unit.toLowerCase(), p.unit.toLowerCase()];
-    return `${qty} ${qty === 1 ? one : many} de ${p.name.toLowerCase()}`;
+    return {
+      name: p.name,
+      unit: p.unit,
+      quantity: qty,
+      totalCents: r.valueByProduct.get(p.id) ?? 0,
+      label: `${qtyBR(qty)} ${qty <= 1 ? one : many} de ${p.name.toLowerCase()}`,
+    };
   });
-  if (parts.length === 0) return `Você, ${period}, não fez nenhuma compra.`;
-  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`;
-  return `Você, ${period}, comprou ${list}.`;
+  const openingCents = r.orders
+    .filter((o) => o.isOpeningBalance)
+    .reduce((s, o) => s + o.totalCents, 0);
+  return { terms, openingCents };
+}
+
+/**
+ * The message the admin sends to the customer (WhatsApp):
+ *
+ *   49,5 - Pão de hambúrguer - R$ 1.336,50
+ *   4 - Pão de cachorro-quente - R$ 100,00
+ *   Total de compras: R$ 1.756,50
+ *
+ *   Pagamentos: R$ 1.650,00 - R$ 603,00 (restante) = R$ 1.047,00
+ *   R$ 1.756,50 - R$ 1.047,00 = Total R$ 709,50
+ *
+ * "restante" is what the customer still owed from before the period; payments are first
+ * applied to it, and what is left abates the period. Same math as the sheet's Balanço:
+ * total = previous + orders - paid.
+ */
+export function customerReportText(r: CustomerReport): string {
+  const head = `${r.customerName}, resumo do período de ${dateBR(r.from)} até ${dateBR(r.to)}:`;
+  const { terms, openingCents } = purchaseTerms(r);
+  const lines: string[] = [head, ''];
+  if (terms.length === 0 && openingCents === 0) {
+    lines.push('Nenhuma compra no período.');
+  } else {
+    // Like the paper pad ("talão"): quantity - product - price, one line each.
+    for (const t of terms) lines.push(`${qtyBR(t.quantity)} - ${t.name} - ${money(t.totalCents)}`);
+    if (openingCents > 0) lines.push(`Saldo anterior - ${money(openingCents)}`);
+    lines.push(`Total de compras: ${money(r.ordersCents)}`);
+  }
+  lines.push('');
+
+  const credit = r.paidCents - r.previousCents; // payments left after settling what was owed before
+  if (r.paidCents === 0) {
+    lines.push('Pagamentos: nenhum no período.', '');
+    lines.push(
+      r.previousCents > 0
+        ? `${money(r.previousCents)} (restante) + ${money(r.ordersCents)} = Total ${money(r.totalCents)}`
+        : `Total ${money(r.totalCents)}`,
+    );
+  } else if (r.previousCents <= 0) {
+    lines.push(`Pagamentos: ${money(r.paidCents)}`, '');
+    lines.push(`${money(r.ordersCents)} - ${money(r.paidCents)} = Total ${money(r.totalCents)}`);
+  } else if (credit >= 0) {
+    lines.push(
+      `Pagamentos: ${money(r.paidCents)} - ${money(r.previousCents)} (restante) = ${money(credit)}`,
+      '',
+    );
+    lines.push(`${money(r.ordersCents)} - ${money(credit)} = Total ${money(r.totalCents)}`);
+  } else {
+    // Payments did not even cover the old balance.
+    lines.push(
+      `Pagamentos: ${money(r.paidCents)} (abatidos do restante de ${money(r.previousCents)})`,
+      '',
+    );
+    lines.push(
+      `${money(-credit)} (restante) + ${money(r.ordersCents)} = Total ${money(r.totalCents)}`,
+    );
+  }
+  return lines.join('\n');
+}
+
+/** What the customer sees (screen and PNG). Nothing internal: no notes, no company figures. */
+export function clientStatement(r: CustomerReport): ClientStatement {
+  const { terms, openingCents } = purchaseTerms(r);
+  const nameOf = new Map(r.products.map((p) => [p.id, p.name]));
+  return {
+    customerName: r.customerName,
+    from: r.from,
+    to: r.to,
+    products: terms.map((t, i) => ({
+      productId: r.products[i].id,
+      name: t.name,
+      unit: t.unit,
+      unitLabel: (UNIT_LABEL[t.unit] ?? [t.unit.toLowerCase(), t.unit.toLowerCase()])[
+        t.quantity <= 1 ? 0 : 1
+      ],
+      quantity: t.quantity,
+      totalCents: t.totalCents,
+    })),
+    openingInPeriodCents: openingCents,
+    orders: r.orders.map((o) => ({
+      date: o.date,
+      totalCents: o.totalCents,
+      isOpeningBalance: o.isOpeningBalance,
+      items: [...o.quantities.entries()].map(([id, quantity]) => ({
+        name: nameOf.get(id) ?? 'Produto',
+        quantity,
+      })),
+    })),
+    payments: r.payments.map((p) => ({
+      date: p.date,
+      amountCents: p.amountCents,
+      method: p.method,
+    })),
+    ordersCents: r.ordersCents,
+    previousCents: r.previousCents,
+    paidCents: r.paidCents,
+    totalCents: r.totalCents,
+    text: customerReportText(r),
+  };
 }
 
 const FONT = 'Comfortaa';

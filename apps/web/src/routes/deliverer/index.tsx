@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ChevronRight, ClipboardList, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Pagination } from '@/components/shared/pagination';
 import { DeliveryBadge, PaymentBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -20,15 +21,14 @@ const PERIODS = [
 
 function MyOrders() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('hoje');
+  const [page, setPage] = useState(1);
   const today = todayISO();
   const { data, isPending, error } = useOrders({
     from: period === 'hoje' ? today : period === '7d' ? addDays(today, -6) : undefined,
     to: period === 'todos' ? undefined : today,
-    pageSize: 50,
+    page,
+    pageSize: 15,
   });
-
-  const activeOrders = data?.items.filter((p) => p.deliveryStatus !== 'CANCELED') ?? [];
-  const total = activeOrders.reduce((s, p) => s + p.totalCents, 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -43,7 +43,10 @@ function MyOrders() {
             key={p.id}
             role="tab"
             aria-selected={period === p.id}
-            onClick={() => setPeriod(p.id)}
+            onClick={() => {
+              setPeriod(p.id);
+              setPage(1);
+            }}
             className={cn(
               'h-8 flex-1 rounded-md text-sm font-medium transition-colors',
               period === p.id ? 'bg-card shadow-sm' : 'text-muted-foreground',
@@ -57,10 +60,8 @@ function MyOrders() {
       {data && data.items.length > 0 && (
         <Card className="bg-primary text-primary-foreground flex items-center justify-between border-0 p-4">
           <div>
-            <p className="text-xs text-white/70">
-              {plural(activeOrders.length, 'pedido', 'pedidos')}
-            </p>
-            <p className="text-2xl font-semibold tabular-nums">{brl(total)}</p>
+            <p className="text-xs text-white/70">{plural(data.activeCount, 'pedido', 'pedidos')}</p>
+            <p className="text-2xl font-semibold tabular-nums">{brl(data.sumCents)}</p>
           </div>
           <Button asChild variant="secondary" size="sm">
             <Link to="/deliverer/new">
@@ -117,6 +118,16 @@ function MyOrders() {
           </li>
         ))}
       </ul>
+      {data && data.total > data.pageSize && (
+        <Card>
+          <Pagination
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            onPage={setPage}
+          />
+        </Card>
+      )}
     </div>
   );
 }

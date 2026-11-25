@@ -1,7 +1,8 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Pencil, Plus, Search, Users } from 'lucide-react';
+import { Eye, Plus, Search, Users } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Pagination } from '@/components/shared/pagination';
 import { PageHeader } from '@/components/shared/page-header';
 import { ActiveBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
@@ -10,8 +11,10 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useCustomers } from '@/features/customers/queries';
+import { LIMITS } from '@orders/shared';
 import { useDebounced } from '@/lib/use-debounced';
 import { formatDocument } from '@/lib/format';
+import { usePaged } from '@/lib/use-paged';
 
 export const Route = createFileRoute('/admin/customers/')({ component: CustomersPage });
 
@@ -20,12 +23,13 @@ function CustomersPage() {
   const [inactive, setInactive] = useState(false);
   const term = useDebounced(search);
   const { data, isPending, error } = useCustomers(term, inactive);
+  const { items, pagination } = usePaged(data, 15, `${term}|${inactive}`);
 
   return (
     <>
       <PageHeader
         title="Clientes"
-        description="Quem recebe as entregas da distribuidora."
+        description="Quem recebe as entregas da empresa."
         actions={
           <Button asChild>
             <Link to="/admin/customers/new">
@@ -40,6 +44,7 @@ function CustomersPage() {
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
               className="pl-9"
+              maxLength={LIMITS.search}
               placeholder="Buscar por nome, documento ou telefone"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -84,43 +89,48 @@ function CustomersPage() {
           />
         )}
         {data && data.length > 0 && (
-          <Table>
-            <Thead>
-              <tr>
-                <Th>Cliente</Th>
-                <Th className="hidden md:table-cell">Documento</Th>
-                <Th className="hidden sm:table-cell">Telefone</Th>
-                <Th>Situação</Th>
-                <Th className="w-24" />
-              </tr>
-            </Thead>
-            <tbody>
-              {data.map((c) => (
-                <Tr key={c.id}>
-                  <Td>
-                    <p className="font-medium">{c.name}</p>
-                    {c.address && (
-                      <p className="text-muted-foreground max-w-xs truncate text-xs">{c.address}</p>
-                    )}
-                  </Td>
-                  <Td className="text-muted-foreground hidden md:table-cell">
-                    {formatDocument(c.document)}
-                  </Td>
-                  <Td className="text-muted-foreground hidden sm:table-cell">{c.phone ?? '—'}</Td>
-                  <Td>
-                    <ActiveBadge active={c.active} />
-                  </Td>
-                  <Td className="text-right">
-                    <Button asChild variant="ghost" size="sm">
-                      <Link to="/admin/customers/$id" params={{ id: c.id }}>
-                        <Pencil /> Editar
-                      </Link>
-                    </Button>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
+          <>
+            <Table>
+              <Thead>
+                <tr>
+                  <Th>Cliente</Th>
+                  <Th className="hidden md:table-cell">Documento</Th>
+                  <Th className="hidden sm:table-cell">Telefone</Th>
+                  <Th>Situação</Th>
+                  <Th className="w-24" />
+                </tr>
+              </Thead>
+              <tbody>
+                {items.map((c) => (
+                  <Tr key={c.id}>
+                    <Td>
+                      <p className="font-medium">{c.name}</p>
+                      {c.address && (
+                        <p className="text-muted-foreground max-w-xs truncate text-xs">
+                          {c.address}
+                        </p>
+                      )}
+                    </Td>
+                    <Td className="text-muted-foreground hidden md:table-cell">
+                      {formatDocument(c.document)}
+                    </Td>
+                    <Td className="text-muted-foreground hidden sm:table-cell">{c.phone ?? '—'}</Td>
+                    <Td>
+                      <ActiveBadge active={c.active} />
+                    </Td>
+                    <Td className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link to="/admin/customers/$id" params={{ id: c.id }}>
+                          <Eye /> Detalhes
+                        </Link>
+                      </Button>
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+            <Pagination {...pagination} />
+          </>
         )}
       </Card>
     </>

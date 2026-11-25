@@ -7,14 +7,14 @@ import type { PeriodFilter } from './queries';
 
 type Preset = 'mes' | '7d' | '30d' | 'mes-anterior' | 'custom';
 
-const PRESETS: { id: Exclude<Preset, 'custom'>; label: string }[] = [
+export const PRESETS: { id: Exclude<Preset, 'custom'>; label: string }[] = [
   { id: 'mes', label: 'Este mês' },
   { id: '7d', label: '7 dias' },
   { id: '30d', label: '30 dias' },
   { id: 'mes-anterior', label: 'Mês anterior' },
 ];
 
-function range(p: Exclude<Preset, 'custom'>) {
+export function range(p: Exclude<Preset, 'custom'>) {
   const today = todayISO();
   switch (p) {
     case 'mes':

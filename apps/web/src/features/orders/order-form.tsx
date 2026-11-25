@@ -1,15 +1,29 @@
 import { useMemo, useRef, useState } from 'react';
 import { Minus, Plus, ShoppingBasket } from 'lucide-react';
 import { toast } from 'sonner';
-import { createOrderSchema, type Customer, type PaymentMethod, type Order } from '@orders/shared';
+import {
+  LIMITS,
+  createOrderSchema,
+  lineCents,
+  type Customer,
+  type PaymentMethod,
+  type Order,
+} from '@orders/shared';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldError, Input, Textarea, RequiredLegend } from '@/components/ui/input';
+import {
+  Field,
+  FieldError,
+  Input,
+  Textarea,
+  RequiredLegend,
+  CharCount,
+} from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CustomerSelect } from '@/features/customers/customer-select';
 import { useProducts } from '@/features/products/queries';
-import { addDays, brl, todayISO } from '@/lib/format';
+import { brl, qty, todayISO } from '@/lib/format';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { uuid } from '@/lib/uuid';
@@ -33,7 +47,6 @@ export function OrderForm({
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [deliveryDate, setDeliveryDate] = useState(todayISO);
   const [method, setMethod] = useState<PaymentMethod>('CASH');
-  const [dueDate, setDueDate] = useState(() => addDays(todayISO(), 15));
   const [delivered, setDelivered] = useState(inField);
   const [paid, setPaid] = useState(inField);
   const [notes, setNotes] = useState('');
@@ -50,12 +63,19 @@ export function OrderForm({
     [products.data, quantities],
   );
   // Display only: the official total is computed on the server.
-  const total = lines.reduce((s, p) => s + p.currentPriceCents * (quantities[p.id] ?? 0), 0);
+  const total = lines.reduce(
+    (s, p) => s + lineCents(quantities[p.id] ?? 0, p.currentPriceCents),
+    0,
+  );
   const unitCount = lines.reduce((s, p) => s + (quantities[p.id] ?? 0), 0);
 
+  // What the user is typing ("1," is not a number yet); cleared when the field loses focus.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  // Half bags exist: quantities move in steps of 0.5.
   const setQuantity = (id: string, q: number) => {
     setErrors({});
-    setQuantities((s) => ({ ...s, [id]: Math.max(0, Math.min(99999, q)) }));
+    setQuantities((s) => ({ ...s, [id]: Math.max(0, Math.min(99999, Math.round(q * 2) / 2)) }));
   };
 
   function submit(e: React.FormEvent) {
@@ -65,7 +85,6 @@ export function OrderForm({
       customerId: customer?.id ?? '',
       deliveryDate,
       paymentMethod: method,
-      dueDate: onCredit ? dueDate : null,
       notes,
       delivered,
       paid: !onCredit && paid,
@@ -166,12 +185,16 @@ export function OrderForm({
                   </Button>
                   <Input
                     aria-label={`Quantidade de ${p.name}`}
-                    inputMode="numeric"
-                    className="h-9 w-14 px-1 text-center tabular-nums"
-                    value={q}
-                    onChange={(e) =>
-                      setQuantity(p.id, Number(e.target.value.replace(/\D/g, '')) || 0)
-                    }
+                    inputMode="decimal"
+                    maxLength={7}
+                    className="h-9 w-16 px-1 text-center tabular-nums"
+                    value={drafts[p.id] ?? qty(q)}
+                    onChange={(e) => {
+                      const text = e.target.value.replace(/[^\d,.]/g, '');
+                      setDrafts((d) => ({ ...d, [p.id]: text }));
+                      setQuantity(p.id, Number(text.replace(',', '.')) || 0);
+                    }}
+                    onBlur={() => setDrafts(({ [p.id]: _drop, ...rest }) => rest)}
                     onFocus={(e) => e.target.select()}
                   />
                   <Button
@@ -183,9 +206,19 @@ export function OrderForm({
                     <Plus />
                     <span className="sr-only">Aumentar {p.name}</span>
                   </Button>
+                  <Button
+                    type="button"
+                    variant={q % 1 === 0.5 ? 'default' : 'outline'}
+                    size="icon"
+                    aria-pressed={q % 1 === 0.5}
+                    onClick={() => setQuantity(p.id, q % 1 === 0.5 ? q - 0.5 : q + 0.5)}
+                  >
+                    <span aria-hidden>½</span>
+                    <span className="sr-only">Meia bolsa de {p.name}</span>
+                  </Button>
                 </div>
                 <p className="w-20 text-right text-sm font-medium tabular-nums">
-                  {q > 0 ? brl(q * p.currentPriceCents) : ''}
+                  {q > 0 ? brl(lineCents(q, p.currentPriceCents)) : ''}
                 </p>
               </div>
             );
@@ -228,20 +261,6 @@ export function OrderForm({
             ))}
           </div>
 
-          {onCredit && (
-            <Field label="Vencimento" required htmlFor="due-date" error={errors.dueDate}>
-              <DatePicker
-                id="due-date"
-                min={deliveryDate}
-                value={dueDate}
-                onChange={(v) => {
-                  setDueDate(v);
-                  setErrors({});
-                }}
-              />
-            </Field>
-          )}
-
           <div className="flex flex-col gap-2.5 text-sm">
             <label className="flex items-center gap-2.5">
               <input
@@ -269,10 +288,12 @@ export function OrderForm({
             <Textarea
               id="notes"
               rows={2}
+              maxLength={LIMITS.orderNotes}
               placeholder="Opcional: recado para a entrega ou para o financeiro"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
+            <CharCount value={notes} max={LIMITS.orderNotes} />
           </Field>
         </CardContent>
       </Card>
@@ -287,7 +308,8 @@ export function OrderForm({
       >
         <div>
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <ShoppingBasket className="size-3.5" /> {unitCount} {unitCount === 1 ? 'item' : 'itens'}
+            <ShoppingBasket className="size-3.5" /> {qty(unitCount)}{' '}
+            {unitCount <= 1 ? 'item' : 'itens'}
           </p>
           <p className="text-xl font-semibold tabular-nums">{brl(total)}</p>
         </div>

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Banknote, Landmark, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { Pagination } from '@/components/shared/pagination';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,8 @@ import { RECEIVED_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { useCustomerStatement } from './queries';
 
+const PAGE_SIZE = 8;
+
 /** "Conta do cliente": open balance, open orders and payment history (admin). */
 export function CustomerAccount({
   customerId,
@@ -31,15 +34,25 @@ export function CustomerAccount({
   const [paying, setPaying] = useState(false);
   const [openingBalance, setOpeningBalance] = useState(false);
   const [voidingId, setVoidingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1); // payments
+  const [ordersPage, setOrdersPage] = useState(1); // open orders
+
+  const paymentCount = data?.payments.length ?? 0;
+  // Voiding or refetching can shrink the list: never sit on a page that no longer exists.
+  const openCount = data?.openOrders.length ?? 0;
+  const safeOrdersPage = Math.min(ordersPage, Math.max(1, Math.ceil(openCount / PAGE_SIZE)));
+  const safePage = Math.min(page, Math.max(1, Math.ceil(paymentCount / PAGE_SIZE)));
 
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <CardTitle className="flex items-center gap-2">
-            <Wallet className="text-primary size-4" /> Conta do cliente
+            <Wallet className="text-primary size-4" /> Pagamentos e saldo
           </CardTitle>
-          <CardDescription>Saldo em aberto, pedidos pendentes e pagamentos.</CardDescription>
+          <CardDescription>
+            Pedidos em aberto, histórico de pagamentos e lançamentos.
+          </CardDescription>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setPaying(true)}>
@@ -55,28 +68,15 @@ export function CustomerAccount({
         {error && <p className="text-destructive text-sm">{error.message}</p>}
         {data && (
           <>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border p-3">
-                <p className="text-muted-foreground text-xs">Saldo em aberto</p>
-                <p className="mt-0.5 text-xl font-semibold tabular-nums">
-                  {brl(data.balanceCents)}
-                </p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-muted-foreground text-xs">Vencido</p>
-                <p
-                  className={cn(
-                    'mt-0.5 text-xl font-semibold tabular-nums',
-                    data.overdueCents > 0 && 'text-destructive',
-                  )}
-                >
-                  {brl(data.overdueCents)}
-                </p>
-              </div>
-            </div>
-
             <section>
-              <h3 className="mb-2 text-sm font-semibold">Pedidos em aberto</h3>
+              <h3 className="mb-2 text-sm font-semibold">
+                Pedidos em aberto
+                {data.openOrders.length > 0 && (
+                  <span className="text-muted-foreground ml-2 font-normal">
+                    falta {brl(data.balanceCents)}
+                  </span>
+                )}
+              </h3>
               {data.openOrders.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Nenhum pedido em aberto.</p>
               ) : (
@@ -91,33 +91,36 @@ export function CustomerAccount({
                       </tr>
                     </Thead>
                     <tbody>
-                      {data.openOrders.map((o) => (
-                        <Tr key={o.id}>
-                          <Td>
-                            <Link
-                              to="/admin/orders/$id"
-                              params={{ id: o.id }}
-                              className="text-primary font-medium hover:underline"
-                            >
-                              {openOrderLabel(o)}
-                            </Link>
-                            {o.dueDate && (
-                              <Badge variant={o.overdue ? 'danger' : 'info'} className="ml-2">
-                                {o.overdue ? 'Venceu' : 'Vence'} em {dateBR(o.dueDate)}
-                              </Badge>
-                            )}
-                          </Td>
-                          <Td className="text-right tabular-nums">{brl(o.totalCents)}</Td>
-                          <Td className="text-muted-foreground hidden text-right tabular-nums sm:table-cell">
-                            {brl(o.paidCents)}
-                          </Td>
-                          <Td className="text-right font-medium tabular-nums">
-                            {brl(o.remainingCents)}
-                          </Td>
-                        </Tr>
-                      ))}
+                      {data.openOrders
+                        .slice((safeOrdersPage - 1) * PAGE_SIZE, safeOrdersPage * PAGE_SIZE)
+                        .map((o) => (
+                          <Tr key={o.id}>
+                            <Td>
+                              <Link
+                                to="/admin/orders/$id"
+                                params={{ id: o.id }}
+                                className="text-primary font-medium hover:underline"
+                              >
+                                {openOrderLabel(o)}
+                              </Link>
+                            </Td>
+                            <Td className="text-right tabular-nums">{brl(o.totalCents)}</Td>
+                            <Td className="text-muted-foreground hidden text-right tabular-nums sm:table-cell">
+                              {brl(o.paidCents)}
+                            </Td>
+                            <Td className="text-right font-medium tabular-nums">
+                              {brl(o.remainingCents)}
+                            </Td>
+                          </Tr>
+                        ))}
                     </tbody>
                   </Table>
+                  <Pagination
+                    page={safeOrdersPage}
+                    pageSize={PAGE_SIZE}
+                    total={openCount}
+                    onPage={setOrdersPage}
+                  />
                 </div>
               )}
             </section>
@@ -142,40 +145,48 @@ export function CustomerAccount({
                       </tr>
                     </Thead>
                     <tbody>
-                      {data.payments.map((p) => (
-                        <Tr key={p.id} className={cn(p.voidedAt && 'text-muted-foreground')}>
-                          <Td>
-                            <span className="tabular-nums">{dateBR(p.paidOn)}</span>
-                            {p.notes && (
-                              <p className="text-muted-foreground max-w-48 truncate text-xs">
-                                {p.notes}
-                              </p>
-                            )}
-                          </Td>
-                          <Td>{RECEIVED_METHOD_LABEL[p.method]}</Td>
-                          <Td className="text-right tabular-nums">
-                            <span className={cn(p.voidedAt && 'line-through')}>
-                              {brl(p.amountCents)}
-                            </span>
-                          </Td>
-                          <Td className="text-right">
-                            {p.voidedAt ? (
-                              <Badge variant="neutral">Estornado</Badge>
-                            ) : (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive"
-                                onClick={() => setVoidingId(p.id)}
-                              >
-                                Estornar
-                              </Button>
-                            )}
-                          </Td>
-                        </Tr>
-                      ))}
+                      {data.payments
+                        .slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+                        .map((p) => (
+                          <Tr key={p.id} className={cn(p.voidedAt && 'text-muted-foreground')}>
+                            <Td>
+                              <span className="tabular-nums">{dateBR(p.paidOn)}</span>
+                              {p.notes && (
+                                <p className="text-muted-foreground max-w-48 truncate text-xs">
+                                  {p.notes}
+                                </p>
+                              )}
+                            </Td>
+                            <Td>{RECEIVED_METHOD_LABEL[p.method]}</Td>
+                            <Td className="text-right tabular-nums">
+                              <span className={cn(p.voidedAt && 'line-through')}>
+                                {brl(p.amountCents)}
+                              </span>
+                            </Td>
+                            <Td className="text-right">
+                              {p.voidedAt ? (
+                                <Badge variant="neutral">Estornado</Badge>
+                              ) : (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-destructive"
+                                  onClick={() => setVoidingId(p.id)}
+                                >
+                                  Estornar
+                                </Button>
+                              )}
+                            </Td>
+                          </Tr>
+                        ))}
                     </tbody>
                   </Table>
+                  <Pagination
+                    page={safePage}
+                    pageSize={PAGE_SIZE}
+                    total={paymentCount}
+                    onPage={setPage}
+                  />
                 </div>
               )}
               {voidPayment.error && (

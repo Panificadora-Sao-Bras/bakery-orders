@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
-import type { Customer } from '@orders/shared';
+import { LIMITS, type Customer } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -75,6 +75,7 @@ export function CustomerSelect({
           <Input
             autoFocus
             className="pl-8"
+            maxLength={LIMITS.search}
             placeholder="Buscar cliente…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

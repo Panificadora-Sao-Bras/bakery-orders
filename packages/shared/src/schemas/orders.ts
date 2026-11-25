@@ -6,11 +6,16 @@ import {
   PaymentStatusEnum,
   ReceivedMethodEnum,
 } from '../enums';
-import { cents, isoDate, optionalText } from './common';
+import { cents, isHalfStep, isoDate, optionalText } from './common';
+import { LIMITS } from './limits';
 
 export const orderItemInputSchema = z.object({
   productId: z.string().uuid(),
-  quantity: z.number().int('Quantidade inteira').positive('Mínimo 1').max(100000),
+  quantity: z
+    .number()
+    .positive('Mínimo 0,5')
+    .max(100000)
+    .refine(isHalfStep, 'Use múltiplos de 0,5'),
 });
 export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
 
@@ -24,32 +29,14 @@ export const createOrderSchema = z
     customerId: z.string().uuid('Selecione o cliente'),
     deliveryDate: isoDate,
     paymentMethod: PaymentMethodEnum,
-    dueDate: isoDate.nullish(), // ON_CREDIT only
-    notes: optionalText(500),
+    notes: optionalText(LIMITS.orderNotes),
     delivered: z.boolean().default(false), // starts as DELIVERED
     paid: z.boolean().default(false), // starts as PAID (cash/pix/card only)
     items: z.array(orderItemInputSchema).min(1, 'Adicione ao menos um item'),
   })
   .superRefine((v, ctx) => {
-    if (v.paymentMethod === 'ON_CREDIT') {
-      if (!v.dueDate) {
-        ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'Informe o vencimento' });
-      } else if (v.dueDate < v.deliveryDate) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['dueDate'],
-          message: 'Vencimento não pode ser antes da entrega',
-        });
-      }
-      if (v.paid) {
-        ctx.addIssue({ code: 'custom', path: ['paid'], message: 'Pedido a prazo nasce pendente' });
-      }
-    } else if (v.dueDate) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['dueDate'],
-        message: 'Vencimento só vale para pagamento a prazo',
-      });
+    if (v.paymentMethod === 'ON_CREDIT' && v.paid) {
+      ctx.addIssue({ code: 'custom', path: ['paid'], message: 'Pedido a prazo nasce pendente' });
     }
     const ids = v.items.map((i) => i.productId);
     if (new Set(ids).size !== ids.length) {
@@ -76,6 +63,9 @@ export const orderFiltersSchema = z.object({
   paymentMethod: PaymentMethodEnum.optional(),
   from: isoDate.optional(), // deliveryDate >=
   to: isoDate.optional(), // deliveryDate <=
+  minTotalCents: z.coerce.number().int().nonnegative().optional(), // total >=
+  maxTotalCents: z.coerce.number().int().nonnegative().optional(), // total <=
+  sort: z.enum(['date_desc', 'date_asc', 'total_desc', 'total_asc']).default('date_desc'),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),
 });
@@ -86,7 +76,7 @@ export const orderItemSchema = z.object({
   productId: z.string().uuid(),
   productName: z.string(),
   unit: z.string(),
-  quantity: z.number().int(),
+  quantity: z.number(),
   unitPriceCents: cents,
   subtotalCents: cents,
 });
@@ -100,7 +90,6 @@ const orderBase = z.object({
   deliveryStatus: DeliveryStatusEnum,
   paymentStatus: PaymentStatusEnum,
   paymentMethod: PaymentMethodEnum,
-  dueDate: isoDate.nullable(),
   paidAt: z.string().nullable(),
   totalCents: cents,
   paidCents: cents, // sum of non-voided payment allocations
@@ -118,6 +107,10 @@ export type OrderSummary = z.infer<typeof orderSummarySchema>;
 export const orderPageSchema = z.object({
   items: z.array(orderSummarySchema),
   total: z.number().int(),
+  /** Sum of the REGULAR, non-canceled orders matching the filters (all pages). */
+  sumCents: cents,
+  /** How many orders that sum covers (REGULAR, non-canceled). */
+  activeCount: z.number().int(),
   page: z.number().int(),
   pageSize: z.number().int(),
 });
@@ -128,7 +121,6 @@ export const createOpeningBalanceSchema = z.object({
   customerId: z.string().uuid('Selecione o cliente'),
   amountCents: z.number().int().positive('Informe o valor da dívida'),
   referenceDate: isoDate, // "debt up to" date; becomes the order's deliveryDate
-  dueDate: isoDate.nullish(),
-  notes: optionalText(500),
+  notes: optionalText(LIMITS.orderNotes),
 });
 export type CreateOpeningBalanceInput = z.infer<typeof createOpeningBalanceSchema>;

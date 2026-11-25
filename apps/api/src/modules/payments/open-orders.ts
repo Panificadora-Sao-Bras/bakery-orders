@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { OpenOrder } from '@orders/shared';
-import { fromDate, todayMaceio } from '../../common/dates';
+import { fromDate } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /** Open balance of one order: total - paid. */
@@ -18,7 +18,6 @@ export async function loadOpenOrders(
   db: PrismaService | Prisma.TransactionClient,
   customerIds: string[] = [],
 ): Promise<OpenOrderRow[]> {
-  const today = todayMaceio();
   const orders = await db.order.findMany({
     where: {
       deliveryStatus: { not: 'CANCELED' },
@@ -29,19 +28,16 @@ export async function loadOpenOrders(
     include: { customer: { select: { id: true, name: true, phone: true } } },
   });
   return orders.map((o) => {
-    const due = o.dueDate ? fromDate(o.dueDate) : null;
     const remaining = o.totalCents - o.paidCents;
     return {
       id: o.id,
       type: o.type,
       deliveryDate: fromDate(o.deliveryDate),
-      dueDate: due,
       paymentMethod: o.paymentMethod,
       paymentStatus: o.paymentStatus,
       totalCents: o.totalCents,
       paidCents: o.paidCents,
       remainingCents: remaining,
-      overdue: o.paymentMethod === 'ON_CREDIT' && due !== null && due < today && remaining > 0,
       customerId: o.customer.id,
       customerName: o.customer.name,
       customerPhone: o.customer.phone,

@@ -1,7 +1,8 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Package, Pencil, Plus } from 'lucide-react';
+import { Eye, Package, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Pagination } from '@/components/shared/pagination';
 import { PageHeader } from '@/components/shared/page-header';
 import { ActiveBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
@@ -10,12 +11,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useProducts } from '@/features/products/queries';
 import { brl } from '@/lib/format';
+import { usePaged } from '@/lib/use-paged';
 
 export const Route = createFileRoute('/admin/products/')({ component: ProductsPage });
 
 function ProductsPage() {
   const [inactive, setInactive] = useState(false);
   const { data, isPending, error } = useProducts(inactive);
+  const { items, pagination } = usePaged(data, 15, inactive);
 
   return (
     <>
@@ -53,45 +56,48 @@ function ProductsPage() {
           <EmptyState icon={Package} title="Nenhum produto encontrado" />
         )}
         {data && data.length > 0 && (
-          <Table>
-            <Thead>
-              <tr>
-                <Th>Produto</Th>
-                <Th>Unidade</Th>
-                <Th className="text-right">Preço atual</Th>
-                <Th>Situação</Th>
-                <Th className="w-28" />
-              </tr>
-            </Thead>
-            <tbody>
-              {data.map((p) => (
-                <Tr key={p.id} className={p.active ? undefined : 'text-muted-foreground'}>
-                  <Td>
-                    <p className="font-medium">{p.name}</p>
-                    {p.description && (
-                      <p className="text-muted-foreground max-w-sm truncate text-xs">
-                        {p.description}
-                      </p>
-                    )}
-                  </Td>
-                  <Td className="text-muted-foreground">{p.unit}</Td>
-                  <Td className="text-right font-medium tabular-nums">
-                    {brl(p.currentPriceCents)}
-                  </Td>
-                  <Td>
-                    <ActiveBadge active={p.active} />
-                  </Td>
-                  <Td className="text-right">
-                    <Button asChild variant="ghost" size="sm">
-                      <Link to="/admin/products/$id" params={{ id: p.id }}>
-                        <Pencil /> Detalhes
-                      </Link>
-                    </Button>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
+          <>
+            <Table>
+              <Thead>
+                <tr>
+                  <Th>Produto</Th>
+                  <Th>Unidade</Th>
+                  <Th className="text-right">Preço atual</Th>
+                  <Th>Situação</Th>
+                  <Th className="w-28" />
+                </tr>
+              </Thead>
+              <tbody>
+                {items.map((p) => (
+                  <Tr key={p.id} className={p.active ? undefined : 'text-muted-foreground'}>
+                    <Td>
+                      <p className="font-medium">{p.name}</p>
+                      {p.description && (
+                        <p className="text-muted-foreground max-w-sm truncate text-xs">
+                          {p.description}
+                        </p>
+                      )}
+                    </Td>
+                    <Td className="text-muted-foreground">{p.unit}</Td>
+                    <Td className="text-right font-medium tabular-nums">
+                      {brl(p.currentPriceCents)}
+                    </Td>
+                    <Td>
+                      <ActiveBadge active={p.active} />
+                    </Td>
+                    <Td className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link to="/admin/products/$id" params={{ id: p.id }}>
+                          <Eye /> Detalhes
+                        </Link>
+                      </Button>
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+            <Pagination {...pagination} />
+          </>
         )}
       </Card>
     </>

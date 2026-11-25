@@ -14,6 +14,7 @@ import type {
   UpdateDeliveryInput,
   UpdatePaymentInput,
 } from '@orders/shared';
+import { lineCents } from '@orders/shared';
 import { fromDate, toDate, todayMaceio } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 import { registerPayment, voidPayment } from '../payments/ledger';
@@ -39,7 +40,6 @@ const base = (o: OrderSummaryDb) => ({
   deliveryStatus: o.deliveryStatus,
   paymentStatus: o.paymentStatus,
   paymentMethod: o.paymentMethod,
-  dueDate: o.dueDate ? fromDate(o.dueDate) : null,
   paidAt: o.paidAt ? o.paidAt.toISOString() : null,
   totalCents: o.totalCents,
   paidCents: o.paidCents,
@@ -57,7 +57,7 @@ const full = (o: OrderFullDb) => ({
     unit: i.product.unit,
     quantity: i.quantity,
     unitPriceCents: i.unitPriceCents,
-    subtotalCents: i.quantity * i.unitPriceCents,
+    subtotalCents: lineCents(i.quantity, i.unitPriceCents),
   })),
 });
 
@@ -89,7 +89,7 @@ export class OrdersService {
       quantity: i.quantity,
       unitPriceCents: byId.get(i.productId)!.currentPriceCents,
     }));
-    const totalCents = items.reduce((s, i) => s + i.quantity * i.unitPriceCents, 0);
+    const totalCents = items.reduce((s, i) => s + lineCents(i.quantity, i.unitPriceCents), 0);
 
     try {
       const order = await this.prisma.$transaction(async (tx) => {
@@ -100,7 +100,6 @@ export class OrdersService {
             createdById: user.id,
             deliveryDate: toDate(dto.deliveryDate),
             paymentMethod: dto.paymentMethod,
-            dueDate: dto.dueDate ? toDate(dto.dueDate) : null,
             deliveryStatus: dto.delivered ? 'DELIVERED' : 'PENDING',
             totalCents,
             notes: dto.notes ?? null,
@@ -144,12 +143,31 @@ export class OrdersService {
             },
           }
         : {}),
+      ...(f.minTotalCents !== undefined || f.maxTotalCents !== undefined
+        ? {
+            totalCents: {
+              ...(f.minTotalCents !== undefined ? { gte: f.minTotalCents } : {}),
+              ...(f.maxTotalCents !== undefined ? { lte: f.maxTotalCents } : {}),
+            },
+          }
+        : {}),
     };
-    const [total, orders] = await this.prisma.$transaction([
+    const orderBy: Prisma.OrderOrderByWithRelationInput[] = {
+      date_desc: [{ deliveryDate: 'desc' as const }, { createdAt: 'desc' as const }],
+      date_asc: [{ deliveryDate: 'asc' as const }, { createdAt: 'asc' as const }],
+      total_desc: [{ totalCents: 'desc' as const }, { deliveryDate: 'desc' as const }],
+      total_asc: [{ totalCents: 'asc' as const }, { deliveryDate: 'desc' as const }],
+    }[f.sort];
+    const [total, sum, orders] = await this.prisma.$transaction([
       this.prisma.order.count({ where }),
+      this.prisma.order.aggregate({
+        where: { AND: [where, { type: 'REGULAR', deliveryStatus: { not: 'CANCELED' } }] },
+        _sum: { totalCents: true },
+        _count: true,
+      }),
       this.prisma.order.findMany({
         where,
-        orderBy: [{ deliveryDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy,
         skip: (f.page - 1) * f.pageSize,
         take: f.pageSize,
         include: { ...summaryInclude, _count: { select: { items: true } } },
@@ -158,6 +176,8 @@ export class OrdersService {
     return {
       items: orders.map((o) => ({ ...base(o), itemCount: o._count.items })),
       total,
+      sumCents: sum._sum.totalCents ?? 0,
+      activeCount: sum._count,
       page: f.page,
       pageSize: f.pageSize,
     };
@@ -241,9 +261,6 @@ export class OrdersService {
   async createOpeningBalance(dto: CreateOpeningBalanceInput, user: AuthenticatedUser) {
     const customer = await this.prisma.customer.findUnique({ where: { id: dto.customerId } });
     if (!customer) throw new BadRequestException('Cliente não encontrado');
-    if (dto.dueDate && dto.dueDate < dto.referenceDate) {
-      throw new BadRequestException('Vencimento não pode ser antes da data da dívida');
-    }
     const order = await this.prisma.order.create({
       data: {
         type: 'OPENING_BALANCE',
@@ -252,7 +269,6 @@ export class OrdersService {
         deliveryDate: toDate(dto.referenceDate),
         deliveryStatus: 'DELIVERED',
         paymentMethod: 'ON_CREDIT',
-        dueDate: dto.dueDate ? toDate(dto.dueDate) : null,
         totalCents: dto.amountCents,
         notes: dto.notes ?? null,
       },

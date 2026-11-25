@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { PageHeader } from '@/components/shared/page-header';
+import { Pagination } from '@/components/shared/pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
@@ -20,12 +21,18 @@ import { useDashboard } from '@/features/reports/queries';
 import { FinancialSummary } from '@/features/reports/financial-summary';
 import { brl, dateBR } from '@/lib/format';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
+import { usePaged } from '@/lib/use-paged';
 
 export const Route = createFileRoute('/admin/')({ component: DashboardPage });
 
 function DashboardPage() {
   const [filter, setFilter] = useState(initialFilter);
   const { data, isError, error } = useDashboard(filter);
+  const customers = usePaged(
+    data?.topCustomers,
+    8,
+    `${filter.from}|${filter.to}|${filter.customerIds.join(',')}`,
+  );
 
   const series = (data?.byDay ?? []).map((d) => ({
     label: d.date.slice(8) + '/' + d.date.slice(5, 7),
@@ -39,7 +46,7 @@ function DashboardPage() {
     <>
       <PageHeader
         title="Painel"
-        description={`Resultado de ${dateBR(filter.from)} a ${dateBR(filter.to)}.`}
+        description={`Resultado de ${dateBR(filter.from)} a ${dateBR(filter.to)}, com os clientes e as exportações.`}
         actions={
           <Button asChild>
             <Link to="/admin/orders/new">
@@ -133,19 +140,41 @@ function DashboardPage() {
                     <Th>Cliente</Th>
                     <Th className="text-right">Faturado</Th>
                     <Th className="text-right">A receber hoje</Th>
+                    <Th className="w-32" />
                   </tr>
                 </Thead>
                 <tbody>
-                  {data?.topCustomers.map((c) => (
+                  {customers.items.map((c) => (
                     <Tr key={c.customerId}>
-                      <Td className="font-medium">{c.name}</Td>
+                      <Td className="font-medium">
+                        <Link
+                          to="/admin/customers/$id"
+                          params={{ id: c.customerId }}
+                          className="hover:text-primary hover:underline"
+                        >
+                          {c.name}
+                        </Link>
+                      </Td>
                       <Td className="text-right tabular-nums">{brl(c.invoicedCents)}</Td>
                       <Td className="text-right tabular-nums">{brl(c.receivableCents)}</Td>
+                      <Td className="text-right">
+                        {/* Opens the customer's export tab with the period chosen here. */}
+                        <Button asChild variant="ghost" size="sm">
+                          <Link
+                            to="/admin/customers/$id"
+                            params={{ id: c.customerId }}
+                            search={{ tab: 'cliente', from: filter.from, to: filter.to }}
+                          >
+                            <Download /> Exportar
+                          </Link>
+                        </Button>
+                      </Td>
                     </Tr>
                   ))}
                 </tbody>
               </Table>
             )}
+            {data && data.topCustomers.length > 0 && <Pagination {...customers.pagination} />}
           </div>
         </Card>
       </div>

@@ -3,6 +3,8 @@ import { History } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/page-header';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { Pagination } from '@/components/shared/pagination';
+import { usePaged } from '@/lib/use-paged';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { ProductForm } from '@/features/products/product-form';
@@ -22,6 +24,7 @@ function ProductDetails() {
   const update = useUpdateProduct(id);
   const changePrice = useChangePrice(id);
   const history = usePriceHistory(id, true);
+  const prices = usePaged(history.data, 8);
 
   return (
     <>
@@ -77,11 +80,11 @@ function ProductDetails() {
                       </tr>
                     </Thead>
                     <tbody>
-                      {history.data.map((h, i) => (
+                      {prices.items.map((h, i) => (
                         <Tr key={h.id}>
                           <Td className="text-muted-foreground">
                             {dateTimeBR(h.effectiveFrom)}
-                            {i === 0 && (
+                            {prices.pagination.page === 1 && i === 0 && (
                               <span className="text-primary ml-2 text-xs font-medium">atual</span>
                             )}
                           </Td>
@@ -94,6 +97,7 @@ function ProductDetails() {
                     </tbody>
                   </Table>
                 )}
+                {history.data && history.data.length > 0 && <Pagination {...prices.pagination} />}
               </div>
             </Card>
           </div>

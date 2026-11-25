@@ -21,7 +21,7 @@ export type ReportFilters = z.infer<typeof reportFiltersSchema>;
  * - invoiced   = sum of REGULAR order totals with deliveryDate in the period (opening balance is NOT revenue)
  * - received   = sum of non-voided payments with paidOn in the period (cash that came in)
  * - receivable = open balance TODAY: sum of (total - paid) of open orders, incl. opening balances
- * - overdue    = part of the open balance of ON_CREDIT orders with dueDate before today (Maceio)
+ * - debtorCount = customers with an open balance TODAY
  */
 export const dashboardSchema = z.object({
   period: z.object({ from: isoDate, to: isoDate }),
@@ -29,7 +29,7 @@ export const dashboardSchema = z.object({
     invoicedCents: cents,
     receivedCents: cents,
     receivableCents: cents,
-    overdueCents: cents,
+    debtorCount: z.number().int(),
     orderCount: z.number().int(),
   }),
   byDay: z.array(z.object({ date: isoDate, invoicedCents: cents, receivedCents: cents })),
@@ -47,13 +47,9 @@ export const dashboardSchema = z.object({
 });
 export type Dashboard = z.infer<typeof dashboardSchema>;
 
-/** Open balance is not period-based: only customers filter + overdueOnly ('true' | 'false'). */
+/** Open balance is not period-based: only the customers filter applies. */
 export const receivablesFiltersSchema = z.object({
   customerIds: reportFiltersSchema.shape.customerIds,
-  overdueOnly: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((v) => v === 'true'),
 });
 export type ReceivablesFilters = z.infer<typeof receivablesFiltersSchema>;
 
@@ -61,13 +57,11 @@ export const openOrderSchema = z.object({
   id: z.string().uuid(),
   type: OrderTypeEnum,
   deliveryDate: isoDate, // for OPENING_BALANCE it is the "debt up to" date
-  dueDate: isoDate.nullable(),
   paymentMethod: PaymentMethodEnum,
   paymentStatus: PaymentStatusEnum,
   totalCents: cents,
   paidCents: cents,
   remainingCents: cents,
-  overdue: z.boolean(),
 });
 export type OpenOrder = z.infer<typeof openOrderSchema>;
 
@@ -79,25 +73,22 @@ export const receivablesSchema = z.object({
       name: z.string(),
       phone: z.string().nullable(),
       receivableCents: cents,
-      overdueCents: cents,
       orders: z.array(openOrderSchema),
     }),
   ),
   totals: z.object({
     receivableCents: cents,
-    overdueCents: cents,
     customerCount: z.number().int(),
   }),
 });
 export type Receivables = z.infer<typeof receivablesSchema>;
 
-/** Customer statement: open balance, open orders and recent payments. */
+/** Customer statement: open balance, open orders and payment history. */
 export const customerStatementSchema = z.object({
   customer: customerSchema,
   balanceCents: cents,
-  overdueCents: cents,
   openOrders: z.array(openOrderSchema),
-  payments: z.array(paymentSchema), // latest 50, voided ones included (flagged)
+  payments: z.array(paymentSchema), // latest 1000, voided ones included (flagged); paginated by the UI
 });
 export type CustomerStatement = z.infer<typeof customerStatementSchema>;
 
@@ -115,5 +106,39 @@ export const customerReportFiltersSchema = z.object({
 });
 export type CustomerReportFilters = z.infer<typeof customerReportFiltersSchema>;
 
-export const customerReportTextSchema = z.object({ text: z.string() });
-export type CustomerReportText = z.infer<typeof customerReportTextSchema>;
+/**
+ * Customer-facing statement (screen and PNG sent on WhatsApp). Deliberately has nothing
+ * internal: no order notes, no company figures; only what the customer bought and paid.
+ */
+export interface ClientStatement {
+  customerName: string;
+  from: string;
+  to: string;
+  /** Bought in the period, by product, at the price of each order. */
+  products: {
+    productId: string;
+    name: string;
+    unit: string;
+    /** "bolsa" / "bolsas" for the quantity. */
+    unitLabel: string;
+    quantity: number;
+    totalCents: number;
+  }[];
+  /** Opening-balance orders dated inside the period (no items). */
+  openingInPeriodCents: number;
+  orders: {
+    date: string;
+    totalCents: number;
+    isOpeningBalance: boolean;
+    items: { name: string; quantity: number }[];
+  }[];
+  payments: { date: string; amountCents: number; method: string }[];
+  ordersCents: number;
+  /** Owed before the period (orders - payments before it). */
+  previousCents: number;
+  paidCents: number;
+  /** previousCents + ordersCents - paidCents */
+  totalCents: number;
+  /** The message ready to paste on WhatsApp. */
+  text: string;
+}

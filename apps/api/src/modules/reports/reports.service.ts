@@ -1,15 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type {
+  ClientStatement,
   CustomerReportFilters,
-  CustomerReportText,
   Dashboard,
   ReceivablesFilters,
   Receivables,
   ReportFilters,
 } from '@orders/shared';
 import { daysBetween, fromDate, toDate } from '../../common/dates';
-import { customerReportText, customerReportWorkbook, loadCustomerReport } from './customer-report';
+import { clientStatement, customerReportWorkbook, loadCustomerReport } from './customer-report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { loadOpenOrders, toOpenOrder } from '../payments/open-orders';
 
@@ -37,29 +37,25 @@ export class ReportsService {
     const open = await loadOpenOrders(this.prisma, f.customerIds);
     const byCustomer = new Map<string, Receivables['customers'][number]>();
     for (const o of open) {
-      if (f.overdueOnly && !o.overdue) continue;
       const entry = byCustomer.get(o.customerId) ?? {
         customerId: o.customerId,
         name: o.customerName,
         phone: o.customerPhone,
         receivableCents: 0,
-        overdueCents: 0,
         orders: [],
       };
       entry.receivableCents += o.remainingCents;
-      if (o.overdue) entry.overdueCents += o.remainingCents;
       entry.orders.push(toOpenOrder(o));
       byCustomer.set(o.customerId, entry);
     }
 
     const customers = [...byCustomer.values()].sort(
-      (a, b) => b.overdueCents - a.overdueCents || b.receivableCents - a.receivableCents,
+      (a, b) => b.receivableCents - a.receivableCents,
     );
     return {
       customers,
       totals: {
         receivableCents: customers.reduce((s, c) => s + c.receivableCents, 0),
-        overdueCents: customers.reduce((s, c) => s + c.overdueCents, 0),
         customerCount: customers.length,
       },
     };
@@ -67,7 +63,7 @@ export class ReportsService {
 
   /**
    * invoiced = REGULAR orders of the period; received = payments of the period (paidOn);
-   * receivable/overdue = open balance TODAY. Canceled orders and voided payments are out.
+   * receivable = open balance TODAY. Canceled orders and voided payments are out.
    * Volume is small: aggregates in memory over minimal columns (Int sums, no BigInt risk).
    */
   async dashboard(f: ReportFilters): Promise<Dashboard> {
@@ -117,10 +113,8 @@ export class ReportsService {
 
     const balanceByCustomer = new Map<string, number>();
     let receivable = 0;
-    let overdue = 0;
     for (const o of open) {
       receivable += o.remainingCents;
-      if (o.overdue) overdue += o.remainingCents;
       balanceByCustomer.set(
         o.customerId,
         (balanceByCustomer.get(o.customerId) ?? 0) + o.remainingCents,
@@ -133,7 +127,7 @@ export class ReportsService {
         invoicedCents: invoiced,
         receivedCents: received,
         receivableCents: receivable,
-        overdueCents: overdue,
+        debtorCount: [...balanceByCustomer.values()].filter((v) => v > 0).length,
         orderCount: orders.length,
       },
       byDay: [...byDay].map(([date, v]) => ({
@@ -155,8 +149,7 @@ export class ReportsService {
           invoicedCents: v.invoiced,
           receivableCents: balanceByCustomer.get(customerId) ?? 0,
         }))
-        .sort((a, b) => b.invoicedCents - a.invoicedCents)
-        .slice(0, 10),
+        .sort((a, b) => b.invoicedCents - a.invoicedCents),
     };
   }
 
@@ -180,7 +173,7 @@ export class ReportsService {
     };
   }
 
-  async customerText(f: CustomerReportFilters): Promise<CustomerReportText> {
-    return { text: customerReportText(await this.customerReport(f)) };
+  async clientStatement(f: CustomerReportFilters): Promise<ClientStatement> {
+    return clientStatement(await this.customerReport(f));
   }
 }

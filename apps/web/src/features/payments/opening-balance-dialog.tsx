@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { createOpeningBalanceSchema } from '@orders/shared';
+import { LIMITS, createOpeningBalanceSchema } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldError, Textarea, RequiredLegend } from '@/components/ui/input';
+import { Field, FieldError, Textarea, RequiredLegend, CharCount } from '@/components/ui/input';
 import { todayISO } from '@/lib/format';
 import { useCreateOpeningBalance } from './queries';
 
@@ -13,7 +13,6 @@ function OpeningBalanceForm({ customerId, onClose }: { customerId: string; onClo
   const create = useCreateOpeningBalance();
   const [amount, setAmount] = useState(0);
   const [referenceDate, setReferenceDate] = useState(todayISO);
-  const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string>();
 
@@ -23,7 +22,6 @@ function OpeningBalanceForm({ customerId, onClose }: { customerId: string; onClo
       customerId,
       amountCents: amount,
       referenceDate,
-      dueDate: dueDate || null,
       notes,
     });
     if (!parsed.success) {
@@ -60,17 +58,16 @@ function OpeningBalanceForm({ customerId, onClose }: { customerId: string; onClo
         >
           <DatePicker id="ob-reference" value={referenceDate} onChange={setReferenceDate} />
         </Field>
-        <Field label="Vencimento" htmlFor="ob-due" hint="Opcional">
-          <DatePicker id="ob-due" value={dueDate} min={referenceDate} onChange={setDueDate} />
-        </Field>
         <Field label="Observação" htmlFor="ob-notes" className="sm:col-span-2">
           <Textarea
             id="ob-notes"
             rows={2}
+            maxLength={LIMITS.orderNotes}
             placeholder="Opcional: de que período é essa dívida"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
+          <CharCount value={notes} max={LIMITS.orderNotes} />
         </Field>
       </div>
       <FieldError message={error ?? create.error?.message} />

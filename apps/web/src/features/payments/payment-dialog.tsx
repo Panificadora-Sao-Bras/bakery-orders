@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { createPaymentSchema, type OpenOrder, type ReceivedMethod } from '@orders/shared';
+import { LIMITS, createPaymentSchema, type OpenOrder, type ReceivedMethod } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldError, Select, Textarea, RequiredLegend } from '@/components/ui/input';
+import {
+  Field,
+  FieldError,
+  Select,
+  Textarea,
+  RequiredLegend,
+  CharCount,
+} from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCustomerStatement } from '@/features/customers/queries';
 import { brl, dateBR, todayISO } from '@/lib/format';
@@ -134,10 +141,12 @@ function PaymentForm({
           <Textarea
             id="pay-notes"
             rows={2}
+            maxLength={LIMITS.paymentNotes}
             placeholder="Opcional: comprovante, quem pagou…"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
+          <CharCount value={notes} max={LIMITS.paymentNotes} />
         </Field>
       </div>
 

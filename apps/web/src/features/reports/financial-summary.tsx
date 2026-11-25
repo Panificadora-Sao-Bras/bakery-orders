@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, CircleDollarSign, HandCoins, Receipt } from 'lucide-react';
+import { CircleDollarSign, HandCoins, Receipt, Users } from 'lucide-react';
 import type { Dashboard } from '@orders/shared';
 import { StatCard } from '@/components/shared/stat-card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -7,7 +7,7 @@ import { brl, plural } from '@/lib/format';
 import type { PeriodFilter } from './queries';
 import { ReceivablesDialog, type ReceivablesMode } from './receivables-dialog';
 
-/** The "A receber" and "Vencido" cards open the list of customers with open balance. */
+/** The "A receber" and "Clientes em débito" cards open the list of customers with open balance. */
 export function FinancialSummary({ input, filter }: { input?: Dashboard; filter: PeriodFilter }) {
   const [mode, setMode] = useState<ReceivablesMode | null>(null);
   if (!input) {
@@ -47,12 +47,14 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
           actionHint="Ver clientes"
         />
         <StatCard
-          title="Vencido"
-          value={brl(t.overdueCents)}
-          detail="Saldo em aberto hoje, já vencido"
-          icon={AlertTriangle}
-          tone={t.overdueCents > 0 ? 'danger' : 'info'}
-          onClick={() => setMode('overdue')}
+          title="Clientes em débito"
+          value={String(t.debtorCount)}
+          detail={
+            t.debtorCount === 1 ? 'Cliente com saldo em aberto' : 'Clientes com saldo em aberto'
+          }
+          icon={Users}
+          tone={t.debtorCount > 0 ? 'warning' : 'success'}
+          onClick={() => setMode('receivable')}
           actionHint="Ver clientes"
         />
       </div>

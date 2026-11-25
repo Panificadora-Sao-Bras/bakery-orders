@@ -1,15 +1,16 @@
 import { z } from 'zod';
 import { RoleEnum } from '../enums';
+import { LIMITS } from './limits';
 
-const name = z.string().trim().min(2, 'Nome muito curto').max(120);
+const name = z.string().trim().min(2, 'Nome muito curto').max(LIMITS.personName);
 const login = z
   .string()
   .trim()
   .toLowerCase()
   .min(3, 'Mínimo 3 caracteres')
-  .max(40)
+  .max(LIMITS.login)
   .regex(/^[a-z0-9._-]+$/, 'Use letras minúsculas, números, ponto, hífen ou underline');
-const password = z.string().min(6, 'Mínimo 6 caracteres').max(100);
+const password = z.string().min(6, 'Mínimo 6 caracteres').max(LIMITS.password);
 
 export const createUserSchema = z.object({
   name,

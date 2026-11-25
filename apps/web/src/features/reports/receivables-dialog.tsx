@@ -3,9 +3,10 @@ import { Banknote, ChevronDown, ClipboardCopy, MessageCircle, Users } from 'luci
 import { toast } from 'sonner';
 import type { Receivables } from '@orders/shared';
 import { EmptyState } from '@/components/shared/empty-state';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Pagination } from '@/components/shared/pagination';
+import { usePaged } from '@/lib/use-paged';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { openOrderLabel } from '@/features/payments/order-label';
@@ -15,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { debtMessage, whatsappNumber, whatsappUrl } from '@/lib/whatsapp';
 import { useReceivables } from './queries';
 
-export type ReceivablesMode = 'receivable' | 'overdue';
+export type ReceivablesMode = 'receivable';
 
 function CustomerRow({ customer }: { customer: Receivables['customers'][number] }) {
   const [open, setOpen] = useState(false);
@@ -57,11 +58,6 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
         </button>
         <div className="text-right">
           <p className="font-semibold tabular-nums">{brl(customer.receivableCents)}</p>
-          {customer.overdueCents > 0 && (
-            <p className="text-destructive text-xs tabular-nums">
-              {brl(customer.overdueCents)} vencido
-            </p>
-          )}
         </div>
         <div className="flex items-center gap-1.5">
           <Button size="sm" variant="outline" onClick={() => setPaying(true)}>
@@ -96,11 +92,6 @@ function CustomerRow({ customer }: { customer: Receivables['customers'][number] 
                 <span className="text-muted-foreground">
                   {PAYMENT_METHOD_LABEL[o.paymentMethod]}
                 </span>
-              )}
-              {o.dueDate && (
-                <Badge variant={o.overdue ? 'danger' : 'info'}>
-                  {o.overdue ? 'Venceu' : 'Vence'} em {dateBR(o.dueDate)}
-                </Badge>
               )}
               {o.paidCents > 0 && (
                 <span className="text-muted-foreground text-xs">
@@ -140,14 +131,14 @@ export function ReceivablesDialog({
   customerIds: string[];
   onClose: () => void;
 }) {
-  const overdueOnly = mode === 'overdue';
-  const { data, isPending, error } = useReceivables(customerIds, overdueOnly, mode !== null);
+  const { data, isPending, error } = useReceivables(customerIds, mode !== null);
+  const debtors = usePaged(data?.customers, 8, customerIds.join(','));
 
   return (
     <Dialog open={mode !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 p-0">
         <div className="border-b px-5 py-4 pr-12">
-          <DialogTitle>{overdueOnly ? 'Débitos vencidos' : 'Valores a receber'}</DialogTitle>
+          <DialogTitle>Clientes em débito</DialogTitle>
           <DialogDescription className="mt-1">
             Saldo em aberto hoje
             {data &&
@@ -165,18 +156,19 @@ export function ReceivablesDialog({
           {data && data.customers.length === 0 && (
             <EmptyState
               icon={Users}
-              title={overdueOnly ? 'Nenhum débito vencido' : 'Nenhum valor a receber'}
+              title="Nenhum cliente em débito"
               description="Não há saldo em aberto para os clientes selecionados."
             />
           )}
           {data && data.customers.length > 0 && (
             <ul>
-              {data.customers.map((c) => (
+              {debtors.items.map((c) => (
                 <CustomerRow key={c.customerId} customer={c} />
               ))}
             </ul>
           )}
         </div>
+        {data && data.customers.length > 0 && <Pagination {...debtors.pagination} />}
       </DialogContent>
     </Dialog>
   );

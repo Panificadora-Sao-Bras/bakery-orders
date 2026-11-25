@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { RoleEnum } from '../enums';
+import { LIMITS } from './limits';
 
 export const loginSchema = z.object({
-  login: z.string().trim().min(1, 'Informe o login'),
-  password: z.string().min(1, 'Informe a senha'),
+  login: z.string().trim().min(1, 'Informe o login').max(LIMITS.login),
+  password: z.string().min(1, 'Informe a senha').max(LIMITS.passwordLogin),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { cents, optionalText } from './common';
+import { LIMITS } from './limits';
 
-const name = z.string().trim().min(2, 'Nome muito curto').max(120);
+const name = z.string().trim().min(2, 'Nome muito curto').max(LIMITS.productName);
 const unit = z.string().trim().toUpperCase().min(1).max(10);
 const priceCents = z
   .number()
@@ -10,7 +11,7 @@ const priceCents = z
 
 export const createProductSchema = z.object({
   name,
-  description: optionalText(300),
+  description: optionalText(LIMITS.productDescription),
   unit: unit.default('UN'),
   priceCents,
 });
@@ -20,7 +21,7 @@ export type CreateProductInput = z.infer<typeof createProductSchema>;
 export const updateProductSchema = z
   .object({
     name: name.optional(),
-    description: optionalText(300),
+    description: optionalText(LIMITS.productDescription),
     unit: unit.optional(),
     active: z.boolean().optional(),
   })

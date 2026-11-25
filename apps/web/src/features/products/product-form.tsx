@@ -1,11 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { createProductSchema, type Product } from '@orders/shared';
+import { LIMITS, createProductSchema, type Product } from '@orders/shared';
 import { MoneyInput } from '@/components/shared/money-input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Field, FieldError, Input, Select, Textarea, RequiredLegend } from '@/components/ui/input';
+import {
+  CharCount,
+  Field,
+  FieldError,
+  Input,
+  Select,
+  Textarea,
+  RequiredLegend,
+} from '@/components/ui/input';
 
 // `active` must be in the form schema: Zod drops unknown keys.
 const formSchema = createProductSchema.extend({ active: z.boolean().optional() });
@@ -48,6 +56,7 @@ export function ProductForm({
       active: product?.active ?? true,
     },
   });
+  const description = useWatch({ control, name: 'description' });
 
   return (
     <form onSubmit={handleSubmit((v) => onSubmit(v))}>
@@ -60,7 +69,12 @@ export function ProductForm({
             error={errors.name?.message}
             className="sm:col-span-2"
           >
-            <Input id="name" placeholder="Ex.: Pão francês" {...register('name')} />
+            <Input
+              id="name"
+              maxLength={LIMITS.productName}
+              placeholder="Ex.: Pão francês"
+              {...register('name')}
+            />
           </Field>
           <Field label="Unidade de venda" required htmlFor="unit" error={errors.unit?.message}>
             <Select id="unit" {...register('unit')}>
@@ -94,9 +108,11 @@ export function ProductForm({
           >
             <Textarea
               id="description"
+              maxLength={LIMITS.productDescription}
               placeholder="Opcional: peso, tamanho, observações…"
               {...register('description')}
             />
+            <CharCount value={description ?? ''} max={LIMITS.productDescription} />
           </Field>
           {editing && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">

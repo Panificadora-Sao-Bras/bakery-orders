@@ -37,7 +37,11 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Pedido tem dois status independentes: `delivery_status` (PENDING, DELIVERED,
   CANCELED) e `payment_status` (PENDING, PARTIAL, PAID), este derivado do que foi pago.
 - Clientes, produtos e usuários não são excluídos: usar `active = false`.
-- Venda: à vista (CASH, PIX, CARD) ou ON_CREDIT (a prazo) com `due_date`.
+- Quantidades em múltiplos de 0,5 (vende-se meia bolsa): `order_items.quantity` é Float (exato em meios);
+  o subtotal da linha é `lineCents(qtd, preço)` (`@orders/shared`, arredonda para centavos). Na UI, `qty()`.
+- Venda: à vista (CASH, PIX, CARD) ou ON_CREDIT (a prazo/fiado). Não existe data de vencimento (a coluna
+  `due_date` foi removida): o que importa é o que está em aberto, ou seja, o que ainda não foi pago.
+  Pagamentos quitam sempre do pedido mais antigo para o mais novo.
 - Pagamentos parciais: dinheiro recebido vira um registro em `payments` (do cliente, só
   inserção; correção = estorno com `voided_at`, nunca update/delete). O valor é distribuído
   pelos pedidos em aberto do mais antigo ao mais novo (ou só entre `orderIds` escolhidos) em
@@ -61,14 +65,31 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Produtos: listagem dos produtos (ativos por padrão, filtro para inativos) com
   preço atual; visível para ADMIN e DELIVERER (entregador). Detalhe do produto mostra o
   histórico de preços (só ADMIN altera preço).
-- Clientes, usuários: CRUD no admin.
+- Clientes, usuários: CRUD no admin. A página do cliente tem quatro abas (`?tab=`): Dashboard (indicadores,
+  gráficos e resumo, `GET /customers/:id/insights`) e Gerência (dados com botão Editar, pedidos paginados
+  com filtros, pagamentos paginados e saldo) Exportação para cliente (resumo do período em PNG e texto de WhatsApp, só com o que é do cliente: nada de
+  faturamento nem observações internas; `GET /reports/customer-statement`) e Importar (planilha).
 - Pedidos: criação (admin e entregador), listagem com filtros, marcação de
   entrega e pagamento.
-- Relatórios: relatório individual por cliente e período (`GET /reports/export`, .xlsx no layout da planilha manual do admin: fonte Comfortaa 10, datas `21/abr./26`, colunas de quantidade por produto, pagamentos e Balanço; `GET /reports/customer-text` gera o texto "Você, no período de X até Y, comprou ..."); dashboard com filtro de
-  clientes e período (faturado, recebido, a receber). Os cartões "A receber" e
-  "Vencido" abrem a lista de clientes em débito (`GET /reports/receivables`, mesmas
+- Painel (`/admin`, única tela de indicadores: não existe mais a tela "Relatórios"): dashboard com filtro de
+  período (e clientes via API): cartões, gráficos por dia e por forma de pagamento, e a tabela "Maiores
+  clientes" (paginada) com atalho "Exportar" que abre a aba de exportação do cliente já com o período do
+  painel (`?tab=cliente&from=&to=`). A planilha (`GET /reports/export`, .xlsx no layout da planilha manual
+  do admin: fonte Comfortaa 10, datas `21/abr./26`, colunas de quantidade por produto, pagamentos e Balanço)
+  e a mensagem do cliente ("qtd - produto - preço", pagamentos e Total; mesma conta do Balanço) saem da aba
+  de exportação da página do cliente. Os cartões "A receber" e
+  "Clientes em débito" (nº de clientes com saldo em aberto) abrem a lista de clientes em débito (`GET /reports/receivables`, mesmas
   regras do dashboard) com botão de WhatsApp: link `wa.me` com a mensagem pronta
   (`apps/web/src/lib/whatsapp.ts`); o envio é manual pelo admin, sem API do WhatsApp.
+
+- Importação de planilha (só ADMIN, dentro da aba "Importar" do cliente, travada nele: `POST
+  /imports/spreadsheet/{preview,commit}`; o preview recebe `customerId`): lê o .xlsx/.csv no layout manual
+  (uma aba = um cliente; se houver várias, escolhe-se a do cliente), mostra tudo numa tela de validação e só
+  grava no `commit`, uma aba por vez, numa transação. Exceção consciente: `unit_price_cents` vem de faixas de preço
+  deduzidas dos totais da planilha (editáveis na tela), não do preço vigente; o total continua calculado no
+  backend e precisa bater com o revisado. Pedidos importados: REGULAR, DELIVERED, ON_CREDIT;
+  pagamentos via `registerPayment` (do mais antigo ao mais novo); "Total Anterior" vira `OPENING_BALANCE` só
+  se o cliente ainda não tiver um. Código em `apps/api/src/modules/imports/` e `apps/web/src/features/import/`.
 
 ## Definições financeiras (dashboard e exportação)
 
@@ -80,8 +101,7 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Faturado = soma dos totais dos pedidos REGULAR com `delivery_date` no período (saldo anterior
   não é venda). Recebido = pagamentos não estornados com `paid_on` no período (dinheiro que
   entrou). A receber = saldo em aberto HOJE (total - pago, inclusive saldo anterior), sem filtro
-  de período. Vencido = parte do saldo de pedidos ON_CREDIT com `due_date` anterior a hoje
-  (America/Maceio).
+  de período. Clientes em débito = quantos clientes têm saldo em aberto hoje.
 - Marcar entrega e registrar/estornar pagamentos é só ADMIN. Entregador registra o pedido já
   como entregue e (à vista) pago, se for o caso (gera o pagamento automaticamente).
 
@@ -114,6 +134,12 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Banco em snake_case (via `@map`), TypeScript em camelCase.
 - Validação de entrada com schemas de `packages/shared` (nestjs-zod na API).
 - Rotas protegidas com guard JWT + `@Roles()`.
+- Texto livre tem limite curto e único em `LIMITS` (`packages/shared/src/schemas/limits.ts`): a API valida
+  com ele (zod) e a UI usa o mesmo valor em `maxLength` + `<CharCount>` nos campos longos. Todo campo de
+  texto novo deve entrar lá.
+- Listas com paginação: pedidos no servidor (`page`/`pageSize`); o resto no cliente com `usePaged`
+  (`apps/web/src/lib/use-paged.ts`) + `<Pagination>`. Padrão: 15 por página em telas inteiras, 8 em cards e
+  diálogos, 10 nas listas do entregador (celular). Toda lista nova que possa crescer deve paginar.
 
 ## Comandos
 

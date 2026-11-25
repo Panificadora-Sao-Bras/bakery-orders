@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { OrderTypeEnum, ReceivedMethodEnum } from '../enums';
 import { cents, isoDate, optionalText } from './common';
+import { LIMITS } from './limits';
 
 /**
  * A payment belongs to a customer and is spread over the customer's open orders,
@@ -11,7 +12,7 @@ export const createPaymentSchema = z.object({
   amountCents: z.number().int('Informe o valor em centavos').positive('Informe o valor pago'),
   paidOn: isoDate,
   method: ReceivedMethodEnum,
-  notes: optionalText(300),
+  notes: optionalText(LIMITS.paymentNotes),
   orderIds: z.array(z.string().uuid()).optional(),
 });
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;

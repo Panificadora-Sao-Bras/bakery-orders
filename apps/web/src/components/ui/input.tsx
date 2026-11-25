@@ -84,4 +84,20 @@ function RequiredLegend({ className }: { className?: string }) {
   );
 }
 
-export { Input, Textarea, Select, Label, FieldError, Field, RequiredLegend };
+/** "123/250" under a long text field; turns amber near the limit. */
+function CharCount({ value, max, className }: { value: string; max: number; className?: string }) {
+  const near = value.length >= max * 0.9;
+  return (
+    <p
+      className={cn(
+        'text-right text-xs tabular-nums',
+        near ? 'text-warning' : 'text-muted-foreground',
+        className,
+      )}
+    >
+      {value.length}/{max}
+    </p>
+  );
+}
+
+export { Input, Textarea, CharCount, Select, Label, FieldError, Field, RequiredLegend };

@@ -10,7 +10,7 @@ import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { brl, dateBR, dateTimeBR } from '@/lib/format';
+import { brl, dateBR, dateTimeBR, qty } from '@/lib/format';
 import { useUpdateDelivery, useUpdatePayment } from './queries';
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
@@ -152,7 +152,6 @@ export function OrderDetails({ order, admin }: { order: Order; admin?: boolean }
             </Info>
             <Info label="Registrado por">{order.createdBy.name}</Info>
             <Info label="Registrado em">{dateTimeBR(order.createdAt)}</Info>
-            {order.dueDate && <Info label="Vencimento">{dateBR(order.dueDate)}</Info>}
             {order.paidCents > 0 && (
               <Info label="Pagamento">
                 {brl(order.paidCents)} de {brl(order.totalCents)}
@@ -204,7 +203,7 @@ export function OrderDetails({ order, admin }: { order: Order; admin?: boolean }
                   <Tr key={i.id}>
                     <Td className="font-medium">{i.productName}</Td>
                     <Td className="text-right tabular-nums">
-                      {i.quantity} {i.unit}
+                      {qty(i.quantity)} {i.unit}
                     </Td>
                     <Td className="text-muted-foreground hidden text-right tabular-nums sm:table-cell">
                       {brl(i.unitPriceCents)}

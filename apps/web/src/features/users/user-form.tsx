@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { RoleEnum, createUserSchema, type User } from '@orders/shared';
+import { LIMITS, RoleEnum, createUserSchema, type User } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldError, Input, Select, RequiredLegend } from '@/components/ui/input';
@@ -61,12 +61,18 @@ export function UserForm(props: UserFormProps) {
             error={errors.name?.message}
             className="sm:col-span-2"
           >
-            <Input id="name" placeholder="Ex.: Maria da Silva" {...register('name')} />
+            <Input
+              id="name"
+              maxLength={LIMITS.personName}
+              placeholder="Ex.: Maria da Silva"
+              {...register('name')}
+            />
           </Field>
           <Field label="Login" required={creating} htmlFor="login" error={errors.login?.message}>
             {creating ? (
               <Input
                 id="login"
+                maxLength={LIMITS.login}
                 autoCapitalize="none"
                 placeholder="Ex.: maria.silva"
                 {...register('login')}
@@ -99,6 +105,7 @@ export function UserForm(props: UserFormProps) {
           >
             <Input
               id="password"
+              maxLength={LIMITS.password}
               type="password"
               autoComplete="new-password"
               placeholder={creating ? 'Mínimo 6 caracteres' : 'Digite para trocar a senha'}

@@ -21,7 +21,8 @@ function extractMessage(responseBody: unknown, status: number): string {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = getSession();
   const headers = new Headers(init.headers);
-  if (init.body) headers.set('Content-Type', 'application/json');
+  // FormData (uploads) sets its own multipart boundary.
+  if (typeof init.body === 'string') headers.set('Content-Type', 'application/json');
   if (session) headers.set('Authorization', `Bearer ${session.accessToken}`);
 
   const res = await fetch(`/api${path}`, { ...init, headers });

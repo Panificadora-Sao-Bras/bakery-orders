@@ -17,3 +17,10 @@ export const optionalText = (max = 500) =>
 
 /** Monetary values are ALWAYS integer cents. */
 export const cents = z.number().int().nonnegative();
+
+/** Quantities are in halves (a bag, half a bag...). Exact in floating point. */
+export const isHalfStep = (n: number) => Number.isFinite(n) && (n * 2) % 1 === 0;
+
+/** Money of one order line: quantity x unit price, rounded to whole cents. */
+export const lineCents = (quantity: number, unitPriceCents: number) =>
+  Math.round(quantity * unitPriceCents);

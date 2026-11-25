@@ -6,13 +6,18 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCustomers } from '@/features/customers/queries';
+import { LIMITS } from '@orders/shared';
 import { useDebounced } from '@/lib/use-debounced';
+import { usePaged } from '@/lib/use-paged';
+import { Pagination } from '@/components/shared/pagination';
 
 export const Route = createFileRoute('/deliverer/customers')({ component: CustomersLookup });
 
 function CustomersLookup() {
   const [search, setSearch] = useState('');
-  const { data, isPending } = useCustomers(useDebounced(search));
+  const term = useDebounced(search);
+  const { data, isPending } = useCustomers(term);
+  const { items, pagination } = usePaged(data, 10, term);
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold tracking-tight">Clientes</h1>
@@ -20,6 +25,7 @@ function CustomersLookup() {
         <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
         <Input
           className="h-10 pl-9"
+          maxLength={LIMITS.search}
           placeholder="Buscar cliente"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -32,7 +38,7 @@ function CustomersLookup() {
         </Card>
       )}
       <ul className="flex flex-col gap-3">
-        {data?.map((c) => (
+        {items.map((c) => (
           <li key={c.id}>
             <Card className="flex flex-col gap-1.5 p-4">
               <p className="font-medium">{c.name}</p>
@@ -54,6 +60,11 @@ function CustomersLookup() {
           </li>
         ))}
       </ul>
+      {data && data.length > pagination.pageSize && (
+        <Card>
+          <Pagination {...pagination} />
+        </Card>
+      )}
     </div>
   );
 }

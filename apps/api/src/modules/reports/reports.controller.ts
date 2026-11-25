@@ -23,9 +23,9 @@ export class ReportsController {
     return this.reports.receivables(filters);
   }
 
-  @Get('customer-text')
-  customerText(@Query() filters: CustomerReportFiltersDto) {
-    return this.reports.customerText(filters);
+  @Get('customer-statement')
+  customerStatement(@Query() filters: CustomerReportFiltersDto) {
+    return this.reports.clientStatement(filters);
   }
 
   @Get('export')

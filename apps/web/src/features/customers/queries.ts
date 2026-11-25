@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ClientStatement,
   UpdateCustomerInput,
   Customer,
   CreateCustomerInput,
+  CustomerInsights,
   CustomerStatement,
 } from '@orders/shared';
 import { api, qs } from '@/lib/api';
@@ -45,4 +47,20 @@ export const useCustomerStatement = (id: string, enabled = true) =>
     queryKey: [...baseKey, id, 'statement'],
     queryFn: () => api<CustomerStatement>(`/customers/${id}/statement`),
     enabled,
+  });
+
+/** Totals, rhythm, monthly series and product mix of one customer. */
+export const useCustomerInsights = (id: string) =>
+  useQuery({
+    queryKey: [...baseKey, id, 'insights'],
+    queryFn: () => api<CustomerInsights>(`/customers/${id}/insights`),
+  });
+
+/** Customer-facing statement for a period (screen, PNG and WhatsApp text). */
+export const useClientStatement = (customerId: string, from: string, to: string) =>
+  useQuery({
+    queryKey: [...baseKey, customerId, 'client-statement', from, to],
+    queryFn: () =>
+      api<ClientStatement>(`/reports/customer-statement${qs({ customerId, from, to })}`),
+    enabled: !!from && !!to && from <= to,
   });
