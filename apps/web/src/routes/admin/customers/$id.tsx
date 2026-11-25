@@ -1,9 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { FileUp, LayoutDashboard, Send, SlidersHorizontal } from 'lucide-react';
+import { FileUp, LayoutDashboard, Send, SendHorizontal, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { PageHeader } from '@/components/shared/page-header';
+import { EmptyState } from '@/components/shared/empty-state';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { ClientExport } from '@/features/customers/client-export';
@@ -11,8 +13,10 @@ import { CustomerAccount } from '@/features/customers/customer-account';
 import { CustomerForm } from '@/features/customers/customer-form';
 import { CustomerInsightsPanel } from '@/features/customers/customer-insights';
 import { CustomerOrders } from '@/features/customers/customer-orders';
-import { useUpdateCustomer, useCustomer } from '@/features/customers/queries';
+import { useCustomer, useCustomerInsights, useUpdateCustomer } from '@/features/customers/queries';
 import { CustomerImport } from '@/features/import/customer-import';
+
+const NO_DATA_TITLE = 'Nenhum dado de pedido, pagamento ou débito cadastrado';
 
 type Tab = 'dashboard' | 'gerencia' | 'cliente' | 'importar';
 
@@ -32,6 +36,15 @@ function CustomerPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { data, isPending, error } = useCustomer(id);
   const update = useUpdateCustomer(id);
+  const insights = useCustomerInsights(id);
+  // A new customer (or one with no movement at all) has nothing to send yet.
+  const noData =
+    !!insights.data &&
+    insights.data.monthly.length === 0 &&
+    insights.data.orderCount === 0 &&
+    insights.data.paidCents === 0 &&
+    insights.data.balanceCents === 0 &&
+    insights.data.openingBalanceCents === 0;
   const [editing, setEditing] = useState(false);
 
   return (
@@ -52,7 +65,13 @@ function CustomerPage() {
             items={[
               { value: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
               { value: 'gerencia', label: 'Gerência', icon: SlidersHorizontal },
-              { value: 'cliente', label: 'Exportação para cliente', icon: Send },
+              {
+                value: 'cliente',
+                label: 'Exportação para cliente',
+                icon: Send,
+                disabled: noData,
+                hint: NO_DATA_TITLE,
+              },
               { value: 'importar', label: 'Importar', icon: FileUp },
             ]}
           />
@@ -86,7 +105,17 @@ function CustomerPage() {
             </div>
           )}
 
-          {tab === 'cliente' && (
+          {tab === 'cliente' && noData && (
+            <Card>
+              <EmptyState
+                icon={SendHorizontal}
+                title={NO_DATA_TITLE}
+                description="A exportação para o cliente fica disponível quando ele tiver pedidos, pagamentos ou saldo anterior. Para trazer o histórico dele de uma planilha, use a aba Importar."
+              />
+            </Card>
+          )}
+
+          {tab === 'cliente' && !noData && (
             <ClientExport customer={data} initialPeriod={from && to ? { from, to } : undefined} />
           )}
 

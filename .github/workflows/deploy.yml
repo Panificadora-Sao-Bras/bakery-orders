@@ -1,0 +1,120 @@
+name: Build e deploy
+
+# A cada push na main:
+#  1. "Lint e build" confere que o projeto compila (visto verde/vermelho no commit);
+#  2. "Deploy: API" e "Deploy: Site" acompanham o deploy do Render desse mesmo commit
+#     e mostram o andamento (compilando, publicando, no ar ou falhou) na aba Actions.
+#
+# Para acompanhar o Render, configure em Settings > Secrets and variables > Actions:
+#   Secret:    RENDER_API_KEY            (Render > Account Settings > API Keys)
+#   Variables: RENDER_API_SERVICE_ID     (id "srv-..." do Web Service da API)
+#              RENDER_WEB_SERVICE_ID     (id "srv-..." do Static Site)
+# Sem isso, os jobs de deploy apenas avisam e terminam, sem falhar.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-e-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Lint e build
+    runs-on: ubuntu-latest
+    env:
+      # So para o Prisma gerar o client (nao conecta em nada).
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @orders/shared build
+      - run: pnpm --filter api prisma generate
+      - run: pnpm build
+      - run: pnpm lint
+
+  deploy:
+    name: "Deploy: ${{ matrix.name }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: API
+            service: ${{ vars.RENDER_API_SERVICE_ID }}
+          - name: Site
+            service: ${{ vars.RENDER_WEB_SERVICE_ID }}
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      SERVICE_ID: ${{ matrix.service }}
+      NAME: ${{ matrix.name }}
+    steps:
+      - name: Acompanhar o deploy no Render
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${RENDER_API_KEY:-}" ] || [ -z "${SERVICE_ID:-}" ]; then
+            echo "::notice::Para acompanhar o deploy de $NAME, configure o segredo RENDER_API_KEY e as variaveis RENDER_API_SERVICE_ID / RENDER_WEB_SERVICE_ID (veja o topo de .github/workflows/deploy.yml)."
+            exit 0
+          fi
+
+          legend() {
+            case "$1" in
+              created)                  echo "na fila" ;;
+              build_in_progress)        echo "compilando" ;;
+              pre_deploy_in_progress)   echo "preparando" ;;
+              update_in_progress)       echo "publicando" ;;
+              live)                     echo "NO AR" ;;
+              deactivated)              echo "substituido por um deploy mais novo" ;;
+              build_failed)             echo "FALHOU na compilacao" ;;
+              pre_deploy_failed)        echo "FALHOU na preparacao" ;;
+              update_failed)            echo "FALHOU ao publicar" ;;
+              canceled)                 echo "cancelado" ;;
+              *)                        echo "$1" ;;
+            esac
+          }
+
+          echo "Commit ${GITHUB_SHA:0:7}: acompanhando $NAME no Render (atualiza a cada 15 s)"
+          last=""
+          deadline=$((SECONDS + 1500))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            json=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$SERVICE_ID/deploys?limit=10")
+            status=$(echo "$json" | jq -r --arg sha "$GITHUB_SHA" \
+              '[.[] | .deploy | select(.commit.id == $sha)] | first | .status // "waiting"')
+
+            if [ "$status" != "$last" ]; then
+              if [ "$status" = "waiting" ]; then
+                echo "$(date +%H:%M:%S)  aguardando o Render iniciar o deploy deste commit"
+              else
+                echo "$(date +%H:%M:%S)  $NAME: $(legend "$status")"
+              fi
+              last="$status"
+            fi
+
+            case "$status" in
+              live)
+                echo "### $NAME: no ar (commit ${GITHUB_SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+              deactivated)
+                echo "### $NAME: o deploy deste commit foi substituido por um mais novo" >> "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+              build_failed|pre_deploy_failed|update_failed|canceled)
+                echo "### $NAME: $(legend "$status")" >> "$GITHUB_STEP_SUMMARY"
+                echo "::error::Deploy de $NAME: $(legend "$status"). Veja os logs no painel do Render."
+                exit 1 ;;
+            esac
+            sleep 15
+          done
+
+          echo "::error::Tempo esgotado acompanhando o deploy de $NAME (ultimo estado: $(legend "$last"))."
+          exit 1
