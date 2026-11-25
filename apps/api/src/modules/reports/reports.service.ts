@@ -32,6 +32,30 @@ export class ReportsService {
     };
   }
 
+  /** "Tudo": the period starts on the first order or payment of the chosen customers. */
+  private async allTime(f: ReportFilters): Promise<ReportFilters> {
+    const customer = f.customerIds.length ? { customerId: { in: f.customerIds } } : {};
+    const [firstOrder, firstPayment] = await Promise.all([
+      this.prisma.order.findFirst({
+        where: { ...customer, deliveryStatus: { not: 'CANCELED' }, type: 'REGULAR' },
+        orderBy: { deliveryDate: 'asc' },
+        select: { deliveryDate: true },
+      }),
+      this.prisma.payment.findFirst({
+        where: { ...customer, voidedAt: null },
+        orderBy: { paidOn: 'asc' },
+        select: { paidOn: true },
+      }),
+    ]);
+    const first = [
+      firstOrder && fromDate(firstOrder.deliveryDate),
+      firstPayment && fromDate(firstPayment.paidOn),
+    ]
+      .filter((d): d is string => !!d)
+      .sort()[0];
+    return { ...f, from: first && first <= f.to ? first : f.to };
+  }
+
   /** Customers with open balance TODAY (not period-based): remaining = total - paid. */
   async receivables(f: ReceivablesFilters): Promise<Receivables> {
     const open = await loadOpenOrders(this.prisma, f.customerIds);
@@ -66,7 +90,8 @@ export class ReportsService {
    * receivable = open balance TODAY. Canceled orders and voided payments are out.
    * Volume is small: aggregates in memory over minimal columns (Int sums, no BigInt risk).
    */
-  async dashboard(f: ReportFilters): Promise<Dashboard> {
+  async dashboard(input: ReportFilters): Promise<Dashboard> {
+    const f = input.all ? await this.allTime(input) : input;
     const [orders, payments, open] = await Promise.all([
       this.prisma.order.findMany({
         where: { ...this.where(f), deliveryStatus: { not: 'CANCELED' }, type: 'REGULAR' },
@@ -87,13 +112,17 @@ export class ReportsService {
 
     let invoiced = 0;
     let received = 0;
-    const byDay = new Map(daysBetween(f.from, f.to).map((d) => [d, { invoiced: 0, received: 0 }]));
+    // More than ~3 months: one bar per month instead of one per day.
+    const days = daysBetween(f.from, f.to);
+    const granularity = days.length > 92 ? 'month' : 'day';
+    const bucket = (iso: string) => (granularity === 'month' ? `${iso.slice(0, 7)}-01` : iso);
+    const byDay = new Map(days.map((d) => [bucket(d), { invoiced: 0, received: 0 }]));
     const byMethod = new Map<string, { total: number; count: number }>();
     const byCustomer = new Map<string, { name: string; invoiced: number }>();
 
     for (const o of orders) {
       invoiced += o.totalCents;
-      const day = byDay.get(fromDate(o.deliveryDate));
+      const day = byDay.get(bucket(fromDate(o.deliveryDate)));
       if (day) day.invoiced += o.totalCents;
 
       const method = byMethod.get(o.paymentMethod) ?? { total: 0, count: 0 };
@@ -107,7 +136,7 @@ export class ReportsService {
     }
     for (const p of payments) {
       received += p.amountCents;
-      const day = byDay.get(fromDate(p.paidOn));
+      const day = byDay.get(bucket(fromDate(p.paidOn)));
       if (day) day.received += p.amountCents;
     }
 
@@ -123,6 +152,7 @@ export class ReportsService {
 
     return {
       period: { from: f.from, to: f.to },
+      granularity,
       totals: {
         invoicedCents: invoiced,
         receivedCents: received,

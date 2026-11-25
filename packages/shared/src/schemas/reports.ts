@@ -13,6 +13,11 @@ export const reportFiltersSchema = z.object({
     .optional()
     .transform((v) => (v ? v.split(',').filter(Boolean) : []))
     .pipe(z.array(z.string().uuid())),
+  /** "Tudo": ignores `from` and starts at the first order/payment (or at `to` if there is none). */
+  all: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
 });
 export type ReportFilters = z.infer<typeof reportFiltersSchema>;
 
@@ -24,7 +29,10 @@ export type ReportFilters = z.infer<typeof reportFiltersSchema>;
  * - debtorCount = customers with an open balance TODAY
  */
 export const dashboardSchema = z.object({
+  /** The period actually used (for "Tudo", from is the first day with movement). */
   period: z.object({ from: isoDate, to: isoDate }),
+  /** Long periods are grouped by month (`date` is the 1st of the month) to keep the chart readable. */
+  granularity: z.enum(['day', 'month']),
   totals: z.object({
     invoicedCents: cents,
     receivedCents: cents,

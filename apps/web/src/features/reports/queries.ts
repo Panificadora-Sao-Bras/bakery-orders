@@ -6,10 +6,17 @@ export interface PeriodFilter {
   from: string;
   to: string;
   customerIds: string[];
+  /** "Tudo": from the first order/payment up to `to` (the server finds the start). */
+  all?: boolean;
 }
 
 export const reportParams = (f: PeriodFilter) =>
-  qs({ from: f.from, to: f.to, customerIds: f.customerIds.join(',') });
+  qs({
+    from: f.from,
+    to: f.to,
+    customerIds: f.customerIds.join(','),
+    all: f.all ? 'true' : undefined,
+  });
 
 export const useDashboard = (f: PeriodFilter) =>
   useQuery({

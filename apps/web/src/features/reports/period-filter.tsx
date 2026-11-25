@@ -5,16 +5,18 @@ import { addDays, todayISO, startOfMonth } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PeriodFilter } from './queries';
 
-type Preset = 'mes' | '7d' | '30d' | 'mes-anterior' | 'custom';
+/** Shortcuts that map to a fixed date range. */
+type RangePreset = 'mes' | '7d' | '30d' | 'mes-anterior';
+type Preset = 'tudo' | RangePreset | 'custom';
 
-export const PRESETS: { id: Exclude<Preset, 'custom'>; label: string }[] = [
+export const PRESETS: { id: RangePreset; label: string }[] = [
   { id: 'mes', label: 'Este mês' },
   { id: '7d', label: '7 dias' },
   { id: '30d', label: '30 dias' },
   { id: 'mes-anterior', label: 'Mês anterior' },
 ];
 
-export function range(p: Exclude<Preset, 'custom'>) {
+export function range(p: RangePreset) {
   const today = todayISO();
   switch (p) {
     case 'mes':
@@ -30,26 +32,40 @@ export function range(p: Exclude<Preset, 'custom'>) {
   }
 }
 
-export const initialFilter = (): PeriodFilter => ({ ...range('mes'), customerIds: [] });
+/** Starts on "Tudo"; the dates shown come from the server (first day with movement). */
+export const initialFilter = (): PeriodFilter => ({ ...range('mes'), customerIds: [], all: true });
+
+// "Tudo" first, then the usual shortcuts.
+const OPTIONS: { id: Exclude<Preset, 'custom'>; label: string }[] = [
+  { id: 'tudo', label: 'Tudo' },
+  ...PRESETS,
+];
 
 export function PeriodFilterBar({
   value,
   onChange,
+  effectiveFrom,
 }: {
   value: PeriodFilter;
   onChange: (f: PeriodFilter) => void;
+  /** Start the server actually used (matters for "Tudo", whose start is not typed). */
+  effectiveFrom?: string;
 }) {
-  const [preset, setPreset] = useState<Preset>('mes');
+  const [preset, setPreset] = useState<Preset>('tudo');
 
   return (
     <div className="bg-card flex flex-wrap items-center gap-3 rounded-xl border p-3">
       <div className="bg-muted flex rounded-lg p-1">
-        {PRESETS.map((p) => (
+        {OPTIONS.map((p) => (
           <button
             key={p.id}
             onClick={() => {
               setPreset(p.id);
-              onChange({ ...value, ...range(p.id) });
+              onChange(
+                p.id === 'tudo'
+                  ? { ...value, to: todayISO(), all: true }
+                  : { ...value, ...range(p.id), all: false },
+              );
             }}
             className={cn(
               'h-7 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
@@ -64,12 +80,12 @@ export function PeriodFilterBar({
         <DatePicker
           aria-label="De"
           className="w-[10.5rem]"
-          value={value.from}
+          value={value.all && effectiveFrom ? effectiveFrom : value.from}
           max={value.to}
           onChange={(v) => {
             if (!v) return;
             setPreset('custom');
-            onChange({ ...value, from: v });
+            onChange({ ...value, from: v, all: false });
           }}
         />
         <span className="text-muted-foreground text-sm">até</span>
@@ -81,7 +97,7 @@ export function PeriodFilterBar({
           onChange={(v) => {
             if (!v) return;
             setPreset('custom');
-            onChange({ ...value, to: v });
+            onChange({ ...value, to: v, all: value.all });
           }}
         />
       </div>

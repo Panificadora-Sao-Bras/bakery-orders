@@ -23,6 +23,8 @@ import { brl, dateBR } from '@/lib/format';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { usePaged } from '@/lib/use-paged';
 
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
 export const Route = createFileRoute('/admin/')({ component: DashboardPage });
 
 function DashboardPage() {
@@ -31,11 +33,16 @@ function DashboardPage() {
   const customers = usePaged(
     data?.topCustomers,
     8,
-    `${filter.from}|${filter.to}|${filter.customerIds.join(',')}`,
+    `${filter.from}|${filter.to}|${filter.all}|${filter.customerIds.join(',')}`,
   );
 
+  // The period the server really used (for "Tudo" it starts at the first movement).
+  const period = data?.period ?? { from: filter.from, to: filter.to };
+  const monthly = data?.granularity === 'month';
   const series = (data?.byDay ?? []).map((d) => ({
-    label: d.date.slice(8) + '/' + d.date.slice(5, 7),
+    label: monthly
+      ? `${MONTHS[Number(d.date.slice(5, 7)) - 1]}/${d.date.slice(2, 4)}`
+      : d.date.slice(8) + '/' + d.date.slice(5, 7),
     iso: d.date,
     invoiced: d.invoicedCents / 100,
     received: d.receivedCents / 100,
@@ -46,7 +53,7 @@ function DashboardPage() {
     <>
       <PageHeader
         title="Painel"
-        description={`Resultado de ${dateBR(filter.from)} a ${dateBR(filter.to)}, com os clientes e as exportações.`}
+        description={`Resultado de ${dateBR(period.from)} a ${dateBR(period.to)}, com os clientes e as exportações.`}
         actions={
           <Button asChild>
             <Link to="/admin/orders/new">
@@ -56,14 +63,14 @@ function DashboardPage() {
         }
       />
       <div className="flex flex-col gap-6">
-        <PeriodFilterBar value={filter} onChange={setFilter} />
+        <PeriodFilterBar value={filter} onChange={setFilter} effectiveFrom={data?.period.from} />
         {isError && <p className="text-destructive text-sm">{error.message}</p>}
         <FinancialSummary input={data} filter={filter} />
 
         <div className="grid gap-6 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader>
-              <CardTitle>Faturado e recebido por dia</CardTitle>
+              <CardTitle>Faturado e recebido por {monthly ? 'mês' : 'dia'}</CardTitle>
               <CardDescription>
                 Faturado pelos pedidos e recebido pelos pagamentos do dia. Cancelados ficam de fora.
               </CardDescription>
@@ -89,7 +96,9 @@ function DashboardPage() {
                   <Tooltip
                     cursor={{ fill: '#f3eee3' }}
                     formatter={(v) => brl(Math.round(Number(v) * 100))}
-                    labelFormatter={(_, p) => dateBR(p?.[0]?.payload?.iso)}
+                    labelFormatter={(_, p) =>
+                      monthly ? p?.[0]?.payload?.label : dateBR(p?.[0]?.payload?.iso)
+                    }
                   />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="invoiced" name="Faturado" fill="#f2c233" radius={[3, 3, 0, 0]} />
@@ -163,7 +172,7 @@ function DashboardPage() {
                           <Link
                             to="/admin/customers/$id"
                             params={{ id: c.customerId }}
-                            search={{ tab: 'cliente', from: filter.from, to: filter.to }}
+                            search={{ tab: 'cliente', from: period.from, to: period.to }}
                           >
                             <Download /> Exportar
                           </Link>
