@@ -7,6 +7,7 @@ import {
   type ImportIssue,
   type ReceivedMethod,
 } from '@orders/shared';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { MoneyInput } from '@/components/shared/money-input';
 import { Pagination } from '@/components/shared/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, Input, Select } from '@/components/ui/input';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { CustomerSelect } from '@/features/customers/customer-select';
-import { brl, dateBR, qty } from '@/lib/format';
+import { brl, dateBR, plural, qty } from '@/lib/format';
 import { RECEIVED_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { analyze, type SheetState } from './sheet-model';
@@ -83,6 +84,7 @@ export function SheetCard({
 }) {
   const p = state.preview;
   const [ordersPage, setOrdersPage] = useState(1);
+  const [confirming, setConfirming] = useState(false);
   const lastPage = Math.max(1, Math.ceil(p.orders.length / 15));
   const page = Math.min(ordersPage, lastPage);
   const first = (page - 1) * 15;
@@ -447,10 +449,22 @@ export function SheetCard({
             ({a.rows.filter((r) => r.on).length} pedidos, {brl(a.ordersCents)}; pagamentos{' '}
             {brl(a.paymentsCents)}).
           </p>
-          <Button onClick={onImport} disabled={!a.canImport || importing}>
+          <Button onClick={() => setConfirming(true)} disabled={!a.canImport || importing}>
             {importing && <Loader2 className="animate-spin" />}
             {importing ? 'Importando…' : 'Importar esta aba'}
           </Button>
+          <ConfirmDialog
+            open={confirming}
+            onClose={() => setConfirming(false)}
+            title="Você validou as informações da planilha?"
+            description={`Confira se os pedidos, os preços, os pagamentos e o saldo anterior estão certos. Serão gravados ${plural(a.rows.filter((r) => r.on).length, 'pedido', 'pedidos')} (${brl(a.ordersCents)}) e ${plural(state.paymentOn.filter(Boolean).length, 'pagamento', 'pagamentos')} (${brl(a.paymentsCents)}) para ${lockedCustomerName ?? state.customer?.name ?? state.newName}${a.openingCents > 0 ? `, mais o saldo anterior de ${brl(a.openingCents)}` : ''}. Depois de gravado, não há como desfazer a importação de uma vez.`}
+            confirmLabel="Sim, validei e quero importar"
+            pending={importing}
+            onConfirm={() => {
+              setConfirming(false);
+              onImport();
+            }}
+          />
         </div>
       </CardContent>
     </Card>
