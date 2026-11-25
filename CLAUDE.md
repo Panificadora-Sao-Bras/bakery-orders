@@ -173,6 +173,7 @@ pnpm lint                          # eslint em todos os pacotes
 pnpm format                        # prettier
 ```
 
-- API sob prefixo `/api` (ex.: `GET /api/health`); a web faz proxy de `/api` para `:3000`.
+- API sob prefixo `/api` (ex.: `GET /api/health`; para pingar/monitorar use `GET /api/ping`, que não consulta o
+  banco: o `/health` acorda o Neon, que desliga sozinho quando ocioso e gasta horas de compute se ficar ligado); a web faz proxy de `/api` para `:3000`.
 - `packages/shared` é compilado com tsup; `pnpm dev` já o mantém em watch.
 - Prisma 7: a URL do banco fica em `apps/api/prisma.config.ts` (lê o `.env` da raiz) e o `PrismaClient` usa `@prisma/adapter-pg` (ver `prisma.service.ts` e `seed.ts`).
