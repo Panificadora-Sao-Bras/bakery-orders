@@ -40,7 +40,7 @@ export class ReportsController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     const { filename, buffer } = await this.reports.exportCustomer(filters);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'report.export',
       entity: 'customer',

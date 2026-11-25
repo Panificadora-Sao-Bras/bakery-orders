@@ -14,7 +14,11 @@ export interface AuditInput {
   details?: Prisma.InputJsonValue;
 }
 
-/** Append-only trail of who did what (LGPD accountability). It never breaks the operation. */
+/**
+ * Append-only trail of who did what (LGPD accountability). It never breaks the operation, and
+ * callers do NOT await it (`void this.audit.log(...)`): the extra database round trip must not
+ * slow the user's request down. It catches its own errors, so a floating promise is safe.
+ */
 @Injectable()
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);

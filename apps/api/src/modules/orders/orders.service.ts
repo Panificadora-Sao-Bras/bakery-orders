@@ -17,7 +17,7 @@ import type {
 import { lineCents } from '@orders/shared';
 import { fromDate, toDate, todayMaceio } from '../../common/dates';
 import { PrismaService } from '../../prisma/prisma.service';
-import { registerPayment, voidPayment } from '../payments/ledger';
+import { LEDGER_TX_OPTIONS, registerPayment, voidPayment } from '../payments/ledger';
 
 const summaryInclude = {
   customer: { select: { id: true, name: true } },
@@ -118,7 +118,7 @@ export class OrdersService {
           });
         }
         return tx.order.findUniqueOrThrow({ where: { id: created.id }, include: fullInclude });
-      });
+      }, LEDGER_TX_OPTIONS);
       return full(order);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
@@ -252,7 +252,7 @@ export class OrdersService {
         );
       }
       for (const al of allocations) await voidPayment(tx, al.paymentId, user.id);
-    });
+    }, LEDGER_TX_OPTIONS);
 
     return full(await this.load(id));
   }

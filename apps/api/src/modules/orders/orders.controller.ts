@@ -21,7 +21,7 @@ export class OrdersController {
   @Post()
   async create(@Body() dto: CreateOrderDto, @CurrentUser() u: AuthenticatedUser) {
     const o = await this.orders.create(dto, u);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'order.create',
       entity: 'order',
@@ -38,7 +38,7 @@ export class OrdersController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     const o = await this.orders.createOpeningBalance(dto, u);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'order.opening_balance',
       entity: 'order',
@@ -66,7 +66,7 @@ export class OrdersController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     const o = await this.orders.updateDelivery(id, dto);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'order.delivery',
       entity: 'order',
@@ -84,7 +84,7 @@ export class OrdersController {
     @CurrentUser() u: AuthenticatedUser,
   ) {
     const o = await this.orders.updatePayment(id, dto, u);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'order.payment',
       entity: 'order',

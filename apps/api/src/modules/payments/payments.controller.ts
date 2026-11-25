@@ -16,7 +16,7 @@ export class PaymentsController {
   @Post()
   async create(@Body() dto: CreatePaymentDto, @CurrentUser() u: AuthenticatedUser) {
     const p = await this.payments.create(dto, u);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'payment.create',
       entity: 'payment',
@@ -35,7 +35,7 @@ export class PaymentsController {
   @HttpCode(200)
   async void(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: AuthenticatedUser) {
     const p = await this.payments.void(id, u);
-    await this.audit.log({ user: u, action: 'payment.void', entity: 'payment', entityId: id });
+    void this.audit.log({ user: u, action: 'payment.void', entity: 'payment', entityId: id });
     return p;
   }
 }

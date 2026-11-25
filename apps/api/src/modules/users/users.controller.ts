@@ -26,7 +26,7 @@ export class UsersController {
   @Post()
   async create(@Body() dto: CreateUserDto, @CurrentUser() requester: AuthenticatedUser) {
     const u = await this.users.create(dto);
-    await this.audit.log({
+    void this.audit.log({
       user: requester,
       action: 'user.create',
       entity: 'user',
@@ -46,7 +46,7 @@ export class UsersController {
     const fields = Object.entries(dto)
       .filter(([, v]) => v !== undefined)
       .map(([k]) => k); // e.g. ["role","password"]: names only, never the password
-    await this.audit.log({
+    void this.audit.log({
       user: requester,
       action: 'user.update',
       entity: 'user',

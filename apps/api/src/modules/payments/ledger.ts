@@ -6,6 +6,13 @@ import { brl } from '../../common/format';
 
 export type Tx = Prisma.TransactionClient;
 
+/**
+ * Transactions that move money run several queries per order, one after another. The API (Render)
+ * and the database (Neon) are far apart, so the Prisma default (5 s) is not enough when a payment
+ * settles many orders: it failed with a 500. Same idea as the import (see imports.service.ts).
+ */
+export const LEDGER_TX_OPTIONS = { timeout: 60_000, maxWait: 15_000 } as const;
+
 /** paid == 0 -> PENDING; 0 < paid < total -> PARTIAL; paid >= total -> PAID. */
 export const derivePaymentStatus = (totalCents: number, paidCents: number): PaymentStatus =>
   paidCents <= 0 ? 'PENDING' : paidCents >= totalCents ? 'PAID' : 'PARTIAL';

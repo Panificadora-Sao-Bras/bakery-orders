@@ -45,10 +45,10 @@ export class AuthService implements OnApplicationBootstrap {
     });
     const ok = user && user.active && (await argon2.verify(user.passwordHash, password));
     if (!user || !ok) {
-      await this.audit.log({ userLogin: login, action: 'auth.login_failed' });
+      void this.audit.log({ userLogin: login, action: 'auth.login_failed' });
       throw new UnauthorizedException('Login ou senha inválidos');
     }
-    await this.audit.log({ user, action: 'auth.login' });
+    void this.audit.log({ user, action: 'auth.login' });
 
     const accessToken = await this.jwt.signAsync({ sub: user.id });
     return {

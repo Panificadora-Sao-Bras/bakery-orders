@@ -56,7 +56,7 @@ export class CustomersController {
   @Post()
   async create(@Body() dto: CreateCustomerDto, @CurrentUser() u: AuthenticatedUser) {
     const c = await this.customers.create(dto);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'customer.create',
       entity: 'customer',
@@ -77,7 +77,7 @@ export class CustomersController {
     const fields = Object.entries(dto)
       .filter(([, v]) => v !== undefined)
       .map(([k]) => k);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'customer.update',
       entity: 'customer',
@@ -96,7 +96,7 @@ export class CustomersController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const data = await this.customers.personalData(id);
-    await this.audit.log({ user: u, action: 'customer.export', entity: 'customer', entityId: id });
+    void this.audit.log({ user: u, action: 'customer.export', entity: 'customer', entityId: id });
     res.set({
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': `attachment; filename="dados-do-cliente-${id.slice(0, 8)}.json"`,
@@ -111,7 +111,7 @@ export class CustomersController {
   @HttpCode(200)
   async anonymize(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: AuthenticatedUser) {
     const c = await this.customers.anonymize(id);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'customer.anonymize',
       entity: 'customer',

@@ -37,7 +37,7 @@ export class ImportsController {
   @Post('spreadsheet/commit')
   async commit(@Body() dto: ImportCommitDto, @CurrentUser() u: AuthenticatedUser) {
     const r = await this.imports.commit(dto, u);
-    await this.audit.log({
+    void this.audit.log({
       user: u,
       action: 'import.commit',
       entity: 'customer',
