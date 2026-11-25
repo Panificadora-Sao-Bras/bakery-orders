@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { HelpToggle } from '@/components/shared/help-toggle';
 import { PageHeader } from '@/components/shared/page-header';
 import { Pagination } from '@/components/shared/pagination';
 import { Button } from '@/components/ui/button';
@@ -55,11 +56,14 @@ function DashboardPage() {
         title="Painel"
         description={`Resultado de ${dateBR(period.from)} a ${dateBR(period.to)}, com os clientes e as exportações.`}
         actions={
-          <Button asChild>
-            <Link to="/admin/orders/new">
-              <Plus /> Novo pedido
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <HelpToggle />
+            <Button asChild>
+              <Link to="/admin/orders/new">
+                <Plus /> Novo pedido
+              </Link>
+            </Button>
+          </div>
         }
       />
       <div className="flex flex-col gap-6">

@@ -17,6 +17,7 @@ import { useVoidPayment } from '@/features/payments/queries';
 import { brl, dateBR } from '@/lib/format';
 import { RECEIVED_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
+import { useHelp } from '@/lib/use-help';
 import { useCustomerStatement } from './queries';
 
 const PAGE_SIZE = 8;
@@ -31,6 +32,7 @@ export function CustomerAccount({
 }) {
   const { data, isPending, error } = useCustomerStatement(customerId);
   const voidPayment = useVoidPayment();
+  const { on: showHelp } = useHelp();
   const [paying, setPaying] = useState(false);
   const [openingBalance, setOpeningBalance] = useState(false);
   const [voidingId, setVoidingId] = useState<string | null>(null);
@@ -77,6 +79,12 @@ export function CustomerAccount({
                   </span>
                 )}
               </h3>
+              {showHelp && (
+                <p className="text-muted-foreground mb-2 text-xs">
+                  O saldo em aberto é o que o cliente ainda não pagou. Cada pagamento registrado
+                  quita primeiro o pedido mais antigo, depois o seguinte, e assim por diante.
+                </p>
+              )}
               {data.openOrders.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Nenhum pedido em aberto.</p>
               ) : (

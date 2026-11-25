@@ -162,6 +162,7 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
           title="Saldo em aberto"
           value={brl(i.balanceCents)}
           detail={i.balanceCents > 0 ? 'Valores ainda não pagos' : 'Tudo pago'}
+          help="O que este cliente ainda deve hoje: saldo anterior + pedidos − pagamentos. Os pagamentos quitam do pedido mais antigo para o mais novo."
           icon={HandCoins}
           tone={i.balanceCents > 0 ? 'warning' : 'success'}
         />

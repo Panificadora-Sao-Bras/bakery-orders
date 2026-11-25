@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { useHelp } from '@/lib/use-help';
 import { cn } from '@/lib/utils';
 
 const TONES = {
@@ -14,6 +15,7 @@ export function StatCard({
   title,
   value,
   detail,
+  help,
   icon: Icon,
   tone = 'primary',
   onClick,
@@ -22,12 +24,15 @@ export function StatCard({
   title: string;
   value: string;
   detail?: string;
+  /** Plain-language explanation of the number; shown only when the user turns on "Ajuda". */
+  help?: string;
   icon: LucideIcon;
   tone?: keyof typeof TONES;
   /** Makes the whole card a button. */
   onClick?: () => void;
   actionHint?: string;
 }) {
+  const { on: showHelp } = useHelp();
   const card = (
     <Card
       className={cn(
@@ -44,6 +49,9 @@ export function StatCard({
           {value}
         </p>
         {detail && <p className="text-muted-foreground mt-0.5 text-xs">{detail}</p>}
+        {help && showHelp && (
+          <p className="text-muted-foreground mt-2 border-t pt-2 text-xs leading-snug">{help}</p>
+        )}
         {onClick && actionHint && (
           <p className="text-primary mt-1 text-xs font-medium">{actionHint} →</p>
         )}

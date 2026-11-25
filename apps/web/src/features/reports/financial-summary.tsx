@@ -27,6 +27,7 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
           title="Faturado"
           value={brl(t.invoicedCents)}
           detail={plural(t.orderCount, 'pedido', 'pedidos')}
+          help="Tudo que foi vendido no período, pago ou não."
           icon={Receipt}
           tone="primary"
         />
@@ -34,6 +35,7 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
           title="Recebido"
           value={brl(t.receivedCents)}
           detail="Pagamentos recebidos no período"
+          help="Dinheiro que entrou no período, de qualquer pedido, inclusive dívidas antigas."
           icon={CircleDollarSign}
           tone="success"
         />
@@ -41,6 +43,7 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
           title="A receber"
           value={brl(t.receivableCents)}
           detail="Saldo em aberto hoje"
+          help="O que os clientes ainda devem: saldo anterior + tudo que foi vendido − tudo que foi pago. Não depende do período."
           icon={HandCoins}
           tone="warning"
           onClick={() => setMode('receivable')}
@@ -52,6 +55,7 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
           detail={
             t.debtorCount === 1 ? 'Cliente com saldo em aberto' : 'Clientes com saldo em aberto'
           }
+          help="Quantos clientes têm saldo devedor maior que zero hoje."
           icon={Users}
           tone={t.debtorCount > 0 ? 'warning' : 'success'}
           onClick={() => setMode('receivable')}

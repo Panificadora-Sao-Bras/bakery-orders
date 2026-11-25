@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FileUp, LayoutDashboard, Send, SendHorizontal, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { HelpToggle } from '@/components/shared/help-toggle';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Card } from '@/components/ui/card';
@@ -52,6 +53,7 @@ function CustomerPage() {
       <PageHeader
         title={data?.name ?? 'Cliente'}
         back={{ to: '/admin/customers', label: 'Clientes' }}
+        actions={<HelpToggle />}
       />
       {isPending && <Skeleton className="h-72" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
