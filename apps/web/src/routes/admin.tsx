@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
-import { ClipboardList, LayoutDashboard, Package, UserCog, Users } from 'lucide-react';
+import { ClipboardList, ScrollText, LayoutDashboard, Package, UserCog, Users } from 'lucide-react';
 import { AppShell, type NavSection } from '@/components/layout/app-shell';
 import { requireRole } from '@/features/auth/guards';
 
@@ -22,6 +22,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: '/admin/products', label: 'Produtos', icon: Package },
       { to: '/admin/users', label: 'Usuários', icon: UserCog },
+      { to: '/admin/audit', label: 'Auditoria', icon: ScrollText },
     ],
   },
 ];

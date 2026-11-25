@@ -64,3 +64,16 @@ export const useClientStatement = (customerId: string, from: string, to: string)
       api<ClientStatement>(`/reports/customer-statement${qs({ customerId, from, to })}`),
     enabled: !!from && !!to && from <= to,
   });
+
+/** LGPD: removes what identifies the customer (irreversible); orders and payments stay. */
+export function useAnonymizeCustomer(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<Customer>(`/customers/${id}/anonymize`, { method: 'POST' }),
+    onSuccess: () => {
+      for (const key of ['customers', 'orders', 'payments', 'reports', 'audit']) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+}

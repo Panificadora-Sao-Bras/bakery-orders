@@ -10,7 +10,10 @@ const login = z
   .min(3, 'Mínimo 3 caracteres')
   .max(LIMITS.login)
   .regex(/^[a-z0-9._-]+$/, 'Use letras minúsculas, números, ponto, hífen ou underline');
-const password = z.string().min(6, 'Mínimo 6 caracteres').max(LIMITS.password);
+const password = z
+  .string()
+  .min(LIMITS.passwordMin, `Mínimo ${LIMITS.passwordMin} caracteres`)
+  .max(LIMITS.password);
 
 export const createUserSchema = z.object({
   name,

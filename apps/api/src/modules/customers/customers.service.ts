@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Customer, Prisma } from '@prisma/client';
 import type {
   CreateCustomerInput,
@@ -15,7 +15,6 @@ import { PrismaService } from '../../prisma/prisma.service';
 const toPublic = (c: Customer) => ({
   id: c.id,
   name: c.name,
-  document: c.document,
   phone: c.phone,
   address: c.address,
   notes: c.notes,
@@ -24,20 +23,12 @@ const toPublic = (c: Customer) => ({
   updatedAt: c.updatedAt.toISOString(),
 });
 
-const handleError = (e: unknown) => {
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-    throw new ConflictException('Já existe um cliente com esse documento');
-  }
-  throw e;
-};
-
 @Injectable()
 export class CustomersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(q: string | undefined, includeInactive: boolean) {
     const term = q?.trim();
-    const digits = term?.replace(/\D/g, '');
     const where: Prisma.CustomerWhereInput = {
       ...(includeInactive ? {} : { active: true }),
       ...(term
@@ -45,7 +36,6 @@ export class CustomersService {
             OR: [
               { name: { contains: term, mode: 'insensitive' } },
               { phone: { contains: term, mode: 'insensitive' } },
-              ...(digits ? [{ document: { contains: digits } }] : []),
             ],
           }
         : {}),
@@ -61,30 +51,21 @@ export class CustomersService {
   }
 
   async create(dto: CreateCustomerInput) {
-    try {
-      const c = await this.prisma.customer.create({
-        data: {
-          name: dto.name,
-          document: dto.document ?? null,
-          phone: dto.phone ?? null,
-          address: dto.address ?? null,
-          notes: dto.notes ?? null,
-        },
-      });
-      return toPublic(c);
-    } catch (e) {
-      return handleError(e);
-    }
+    const c = await this.prisma.customer.create({
+      data: {
+        name: dto.name,
+        phone: dto.phone ?? null,
+        address: dto.address ?? null,
+        notes: dto.notes ?? null,
+      },
+    });
+    return toPublic(c);
   }
 
   async update(id: string, dto: UpdateCustomerInput) {
     await this.find(id, false);
-    try {
-      const c = await this.prisma.customer.update({ where: { id }, data: dto });
-      return toPublic(c);
-    } catch (e) {
-      return handleError(e);
-    }
+    const c = await this.prisma.customer.update({ where: { id }, data: dto });
+    return toPublic(c);
   }
 
   /** Open balance, open orders (oldest first) and the payment history (latest 1000) of a customer. */
@@ -224,5 +205,73 @@ export class CustomersService {
         }))
         .sort((a, b) => b.totalCents - a.totalCents),
     };
+  }
+
+  /** LGPD: everything the system holds about one customer, to answer an access request. */
+  async personalData(id: string) {
+    const customer = await this.find(id, false);
+    const [orders, payments] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { customerId: id },
+        orderBy: [{ deliveryDate: 'asc' }, { createdAt: 'asc' }],
+        include: { items: { include: { product: { select: { name: true, unit: true } } } } },
+      }),
+      this.prisma.payment.findMany({
+        where: { customerId: id },
+        orderBy: [{ paidOn: 'asc' }, { createdAt: 'asc' }],
+      }),
+    ]);
+    return {
+      generatedAt: new Date().toISOString(),
+      customer,
+      orders: orders.map((o) => ({
+        deliveryDate: fromDate(o.deliveryDate),
+        type: o.type,
+        deliveryStatus: o.deliveryStatus,
+        paymentStatus: o.paymentStatus,
+        paymentMethod: o.paymentMethod,
+        totalCents: o.totalCents,
+        paidCents: o.paidCents,
+        notes: o.notes,
+        items: o.items.map((i) => ({
+          product: i.product.name,
+          unit: i.product.unit,
+          quantity: i.quantity,
+          unitPriceCents: i.unitPriceCents,
+        })),
+      })),
+      payments: payments.map((p) => ({
+        paidOn: fromDate(p.paidOn),
+        amountCents: p.amountCents,
+        method: p.method,
+        notes: p.notes,
+        voided: p.voidedAt !== null,
+      })),
+    };
+  }
+
+  /**
+   * LGPD: removes whatever identifies the person (name, phone, address, free-text notes) and
+   * deactivates the customer. Orders and payments stay, with their amounts, because the
+   * business must keep its financial records; they just no longer point to anyone.
+   * Irreversible. (Conscious exception to "payments are insert-only": only free text is cleared.)
+   */
+  async anonymize(id: string) {
+    await this.find(id, false);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.order.updateMany({ where: { customerId: id }, data: { notes: null } });
+      await tx.payment.updateMany({ where: { customerId: id }, data: { notes: null } });
+      const c = await tx.customer.update({
+        where: { id },
+        data: {
+          name: `Cliente anonimizado ${id.slice(0, 8)}`,
+          phone: null,
+          address: null,
+          notes: null,
+          active: false,
+        },
+      });
+      return toPublic(c);
+    });
   }
 }

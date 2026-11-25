@@ -10,11 +10,15 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { AuthenticatedUser } from '@orders/shared';
 import { CurrentUser, Roles } from '../../common/decorators';
 import { ImportCommitDto } from './dto/imports.dto';
+import { AuditService } from '../audit/audit.service';
 import { ImportsService } from './imports.service';
 
 @Controller('imports')
 export class ImportsController {
-  constructor(private readonly imports: ImportsService) {}
+  constructor(
+    private readonly imports: ImportsService,
+    private readonly audit: AuditService,
+  ) {}
 
   /** Reads and validates the file. Writes nothing. */
   @Roles('ADMIN')
@@ -31,7 +35,20 @@ export class ImportsController {
   /** Writes one reviewed sheet (one customer) in a single transaction. */
   @Roles('ADMIN')
   @Post('spreadsheet/commit')
-  commit(@Body() dto: ImportCommitDto, @CurrentUser() u: AuthenticatedUser) {
-    return this.imports.commit(dto, u);
+  async commit(@Body() dto: ImportCommitDto, @CurrentUser() u: AuthenticatedUser) {
+    const r = await this.imports.commit(dto, u);
+    await this.audit.log({
+      user: u,
+      action: 'import.commit',
+      entity: 'customer',
+      entityId: r.customerId,
+      details: {
+        orders: r.ordersCreated,
+        payments: r.paymentsCreated,
+        openingBalance: r.openingBalanceCreated,
+        customerCreated: r.customerCreated,
+      },
+    });
+    return r;
   }
 }

@@ -1,17 +1,22 @@
 import { Controller, Get, Query, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
-import { Roles } from '../../common/decorators';
+import type { AuthenticatedUser } from '@orders/shared';
+import { CurrentUser, Roles } from '../../common/decorators';
 import {
   CustomerReportFiltersDto,
   ReceivablesFiltersDto,
   ReportFiltersDto,
 } from './dto/reports.dto';
+import { AuditService } from '../audit/audit.service';
 import { ReportsService } from './reports.service';
 
 @Roles('ADMIN')
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reports: ReportsService) {}
+  constructor(
+    private readonly reports: ReportsService,
+    private readonly audit: AuditService,
+  ) {}
 
   @Get('dashboard')
   dashboard(@Query() filters: ReportFiltersDto) {
@@ -32,8 +37,16 @@ export class ReportsController {
   async export(
     @Query() filters: CustomerReportFiltersDto,
     @Res({ passthrough: true }) res: Response,
+    @CurrentUser() u: AuthenticatedUser,
   ) {
     const { filename, buffer } = await this.reports.exportCustomer(filters);
+    await this.audit.log({
+      user: u,
+      action: 'report.export',
+      entity: 'customer',
+      entityId: filters.customerId,
+      details: { from: filters.from, to: filters.to },
+    });
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="${filename}"`,

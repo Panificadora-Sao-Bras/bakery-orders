@@ -106,6 +106,23 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Marcar entrega e registrar/estornar pagamentos é só ADMIN. Entregador registra o pedido já
   como entregue e (à vista) pago, se for o caso (gera o pagamento automaticamente).
 
+## Segurança e LGPD
+
+- API: `helmet` (cabeçalhos), login com limite de tentativas POR LOGIN (5 por minuto, depois bloqueio de 5
+  min; não é por IP porque atrás do proxy todos compartilham o mesmo), token JWT de 12h (`JWT_EXPIRES_IN`),
+  `JWT_SECRET` com 32+ caracteres obrigatório em produção (a API recusa iniciar), senha nova com mínimo de 10
+  (`LIMITS.passwordMin`) e aviso no log ao iniciar se alguém ainda usa uma senha padrão do projeto.
+- Não guardamos CPF/CNPJ (removido: sem emissão de nota fiscal no sistema). Não volte a coletar dado pessoal
+  sem necessidade (minimização).
+- Auditoria (`audit_logs`, tela `/admin/audit`, só ADMIN): quem fez o quê e quando (login, clientes,
+  usuários, pedidos, pagamentos, importação, exportações). Guarda ids, contagens e NOMES de campos, nunca
+  dado pessoal. Nova ação sensível: chame `AuditService.log` no controller.
+- LGPD por cliente (aba Gerência > Privacidade): `GET /customers/:id/personal-data` (cópia dos dados, JSON) e
+  `POST /customers/:id/anonymize` (apaga nome, telefone, endereço e observações do cliente e as observações
+  de seus pedidos e pagamentos; desativa; mantém valores). Exceção consciente à regra de pagamentos só de
+  inserção: apenas texto livre é limpo, nunca valores. Irreversível.
+- Token ainda no `localStorage` (TODO: cookie httpOnly).
+
 ## Interface
 
 - Marca/nome do sistema em `apps/web/src/lib/brand.ts` (hoje "Panificadora São Brás"). Logo

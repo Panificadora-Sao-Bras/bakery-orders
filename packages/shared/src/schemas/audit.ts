@@ -1,0 +1,27 @@
+import { z } from 'zod';
+
+export const auditFiltersSchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(100).default(20),
+  entity: z.string().max(40).optional(),
+});
+export type AuditFilters = z.infer<typeof auditFiltersSchema>;
+
+export interface AuditEntry {
+  id: string;
+  createdAt: string;
+  userLogin: string | null;
+  /** e.g. customer.update, payment.void, auth.login_failed */
+  action: string;
+  entity: string | null;
+  entityId: string | null;
+  /** Ids, counts and field NAMES only; never the personal data itself. */
+  details: Record<string, unknown> | null;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+}

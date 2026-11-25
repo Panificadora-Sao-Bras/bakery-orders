@@ -33,14 +33,6 @@ export function addDays(iso: string, days: number) {
 
 export const startOfMonth = (iso: string) => `${iso.slice(0, 7)}-01`;
 
-export function formatDocument(doc: string | null | undefined) {
-  if (!doc) return '—';
-  if (doc.length === 11) return doc.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  if (doc.length === 14)
-    return doc.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-  return doc;
-}
-
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** 49.5 -> "49,5", 20 -> "20" (quantities come in halves). */

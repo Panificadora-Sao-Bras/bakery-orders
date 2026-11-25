@@ -34,7 +34,6 @@ export function initialState(p: ImportSheetPreview, locked?: Customer): SheetSta
       : p.customerMatch
         ? {
             ...p.customerMatch,
-            document: null,
             phone: null,
             address: null,
             notes: null,

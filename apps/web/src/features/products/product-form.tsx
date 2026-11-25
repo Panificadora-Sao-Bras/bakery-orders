@@ -47,7 +47,7 @@ export function ProductForm({
     handleSubmit,
     formState: { errors },
   } = useForm<FormIn, unknown, FormOut>({
-    resolver: zodResolver(formSchema as z.ZodTypeAny) as never,
+    resolver: zodResolver(formSchema as never) as never,
     defaultValues: {
       name: product?.name ?? '',
       description: product?.description ?? '',

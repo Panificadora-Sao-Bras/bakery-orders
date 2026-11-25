@@ -13,7 +13,6 @@ import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useCustomers } from '@/features/customers/queries';
 import { LIMITS } from '@orders/shared';
 import { useDebounced } from '@/lib/use-debounced';
-import { formatDocument } from '@/lib/format';
 import { usePaged } from '@/lib/use-paged';
 
 export const Route = createFileRoute('/admin/customers/')({ component: CustomersPage });
@@ -45,7 +44,7 @@ function CustomersPage() {
             <Input
               className="pl-9"
               maxLength={LIMITS.search}
-              placeholder="Buscar por nome, documento ou telefone"
+              placeholder="Buscar por nome ou telefone"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -94,7 +93,6 @@ function CustomersPage() {
               <Thead>
                 <tr>
                   <Th>Cliente</Th>
-                  <Th className="hidden md:table-cell">Documento</Th>
                   <Th className="hidden sm:table-cell">Telefone</Th>
                   <Th>Situação</Th>
                   <Th className="w-24" />
@@ -110,9 +108,6 @@ function CustomersPage() {
                           {c.address}
                         </p>
                       )}
-                    </Td>
-                    <Td className="text-muted-foreground hidden md:table-cell">
-                      {formatDocument(c.document)}
                     </Td>
                     <Td className="text-muted-foreground hidden sm:table-cell">{c.phone ?? '—'}</Td>
                     <Td>

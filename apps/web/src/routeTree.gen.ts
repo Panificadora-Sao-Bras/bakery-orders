@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DelivererRouteImport } from './routes/deliverer'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as DelivererIndexRouteImport } from './routes/deliverer/index'
 import { Route as DelivererCustomersRouteImport } from './routes/deliverer/customers'
 import { Route as DelivererNewRouteImport } from './routes/deliverer/new'
@@ -55,6 +56,11 @@ const LoginRoute = LoginRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
   getParentRoute: () => AdminRoute,
 } as any)
 const DelivererIndexRoute = DelivererIndexRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/deliverer': typeof DelivererRouteWithChildren
   '/login': typeof LoginRoute
+  '/admin/audit': typeof AdminAuditRoute
   '/deliverer/customers': typeof DelivererCustomersRoute
   '/deliverer/new': typeof DelivererNewRoute
   '/deliverer/products': typeof DelivererProductsRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/admin/audit': typeof AdminAuditRoute
   '/deliverer/customers': typeof DelivererCustomersRoute
   '/deliverer/new': typeof DelivererNewRoute
   '/deliverer/products': typeof DelivererProductsRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/deliverer': typeof DelivererRouteWithChildren
   '/login': typeof LoginRoute
+  '/admin/audit': typeof AdminAuditRoute
   '/deliverer/customers': typeof DelivererCustomersRoute
   '/deliverer/new': typeof DelivererNewRoute
   '/deliverer/products': typeof DelivererProductsRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/deliverer'
     | '/login'
+    | '/admin/audit'
     | '/deliverer/customers'
     | '/deliverer/new'
     | '/deliverer/products'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/admin/audit'
     | '/deliverer/customers'
     | '/deliverer/new'
     | '/deliverer/products'
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/deliverer'
     | '/login'
+    | '/admin/audit'
     | '/deliverer/customers'
     | '/deliverer/new'
     | '/deliverer/products'
@@ -329,6 +341,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/audit': {
+      id: '/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
       parentRoute: typeof AdminRoute
     }
     '/deliverer/': {
@@ -454,6 +473,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAuditRoute: typeof AdminAuditRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCustomersIdRoute: typeof AdminCustomersIdRoute
   AdminCustomersNewRoute: typeof AdminCustomersNewRoute
@@ -470,6 +490,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAuditRoute: AdminAuditRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCustomersIdRoute: AdminCustomersIdRoute,
   AdminCustomersNewRoute: AdminCustomersNewRoute,

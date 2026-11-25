@@ -9,3 +9,4 @@ export * from './schemas/payments';
 export * from './schemas/reports';
 export * from './schemas/imports';
 export * from './schemas/limits';
+export * from './schemas/audit';

@@ -14,6 +14,7 @@ import { CustomerAccount } from '@/features/customers/customer-account';
 import { CustomerForm } from '@/features/customers/customer-form';
 import { CustomerInsightsPanel } from '@/features/customers/customer-insights';
 import { CustomerOrders } from '@/features/customers/customer-orders';
+import { CustomerPrivacy } from '@/features/customers/customer-privacy';
 import { useCustomer, useCustomerInsights, useUpdateCustomer } from '@/features/customers/queries';
 import { CustomerImport } from '@/features/import/customer-import';
 
@@ -104,6 +105,7 @@ function CustomerPage() {
               />
               <CustomerOrders customerId={data.id} />
               <CustomerAccount customerId={data.id} customerName={data.name} />
+              <CustomerPrivacy customer={data} />
             </div>
           )}
 

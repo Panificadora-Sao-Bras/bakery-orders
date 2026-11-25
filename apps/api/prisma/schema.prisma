@@ -56,7 +56,6 @@ model User {
 model Customer {
   id        String   @id @default(uuid()) @db.Uuid
   name      String
-  document  String?  @unique // CPF or CNPJ, digits only
   phone     String?
   address   String?
   notes     String?
@@ -183,4 +182,21 @@ model PaymentAllocation {
   @@index([orderId])
   @@index([paymentId])
   @@map("payment_allocations")
+}
+
+/// Who did what and when (LGPD accountability). Append-only; never edited or deleted by the app.
+/// Stores ids and field NAMES, never the personal data itself.
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  userId    String?  @map("user_id") @db.Uuid // null: failed login (unknown user)
+  userLogin String?  @map("user_login") // copy, so the log stays readable if the user changes
+  action    String // e.g. customer.update, payment.void, auth.login_failed
+  entity    String? // customer, order, payment, user...
+  entityId  String?  @map("entity_id")
+  details   Json?
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@map("audit_logs")
 }

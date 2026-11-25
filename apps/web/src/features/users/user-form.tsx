@@ -39,7 +39,7 @@ export function UserForm(props: UserFormProps) {
     handleSubmit,
     formState: { errors },
   } = useForm<CreateForm & Partial<EditForm>>({
-    resolver: zodResolver((creating ? createUserSchema : editFormSchema) as z.ZodTypeAny) as never,
+    resolver: zodResolver((creating ? createUserSchema : editFormSchema) as never) as never,
     defaultValues: creating
       ? { name: '', login: '', password: '', role: 'DELIVERER' }
       : {
@@ -108,7 +108,9 @@ export function UserForm(props: UserFormProps) {
               maxLength={LIMITS.password}
               type="password"
               autoComplete="new-password"
-              placeholder={creating ? 'Mínimo 6 caracteres' : 'Digite para trocar a senha'}
+              placeholder={
+                creating ? `Mínimo ${LIMITS.passwordMin} caracteres` : 'Digite para trocar a senha'
+              }
               {...register('password')}
             />
           </Field>

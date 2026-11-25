@@ -6,9 +6,9 @@
 export const LIMITS = {
   personName: 100, // customer / user / new customer from an import
   login: 30,
-  password: 72, // when creating or changing a password
+  passwordMin: 10, // when creating or changing a password
+  password: 72, // max, when creating or changing a password
   passwordLogin: 100, // when signing in (accepts passwords created under the old limit)
-  document: 18, // CPF/CNPJ as typed, with punctuation
   phone: 20,
   address: 150,
   customerNotes: 250,

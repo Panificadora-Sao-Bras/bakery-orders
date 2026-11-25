@@ -8,21 +8,44 @@ import {
   UpdateDeliveryDto,
   UpdatePaymentDto,
 } from './dto/orders.dto';
+import { AuditService } from '../audit/audit.service';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly audit: AuditService,
+  ) {}
 
   @Post()
-  create(@Body() dto: CreateOrderDto, @CurrentUser() u: AuthenticatedUser) {
-    return this.orders.create(dto, u);
+  async create(@Body() dto: CreateOrderDto, @CurrentUser() u: AuthenticatedUser) {
+    const o = await this.orders.create(dto, u);
+    await this.audit.log({
+      user: u,
+      action: 'order.create',
+      entity: 'order',
+      entityId: o.id,
+      details: { customerId: dto.customerId, totalCents: o.totalCents },
+    });
+    return o;
   }
 
   @Roles('ADMIN')
   @Post('opening-balance')
-  createOpeningBalance(@Body() dto: CreateOpeningBalanceDto, @CurrentUser() u: AuthenticatedUser) {
-    return this.orders.createOpeningBalance(dto, u);
+  async createOpeningBalance(
+    @Body() dto: CreateOpeningBalanceDto,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    const o = await this.orders.createOpeningBalance(dto, u);
+    await this.audit.log({
+      user: u,
+      action: 'order.opening_balance',
+      entity: 'order',
+      entityId: o.id,
+      details: { customerId: dto.customerId, amountCents: dto.amountCents },
+    });
+    return o;
   }
 
   @Get()
@@ -37,17 +60,37 @@ export class OrdersController {
 
   @Roles('ADMIN')
   @Patch(':id/delivery')
-  updateDelivery(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateDeliveryDto) {
-    return this.orders.updateDelivery(id, dto);
+  async updateDelivery(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateDeliveryDto,
+    @CurrentUser() u: AuthenticatedUser,
+  ) {
+    const o = await this.orders.updateDelivery(id, dto);
+    await this.audit.log({
+      user: u,
+      action: 'order.delivery',
+      entity: 'order',
+      entityId: id,
+      details: { deliveryStatus: dto.deliveryStatus },
+    });
+    return o;
   }
 
   @Roles('ADMIN')
   @Patch(':id/payment')
-  updatePayment(
+  async updatePayment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePaymentDto,
     @CurrentUser() u: AuthenticatedUser,
   ) {
-    return this.orders.updatePayment(id, dto, u);
+    const o = await this.orders.updatePayment(id, dto, u);
+    await this.audit.log({
+      user: u,
+      action: 'order.payment',
+      entity: 'order',
+      entityId: id,
+      details: { paymentStatus: dto.paymentStatus },
+    });
+    return o;
   }
 }

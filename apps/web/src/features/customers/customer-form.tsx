@@ -14,7 +14,6 @@ import {
   Textarea,
   RequiredLegend,
 } from '@/components/ui/input';
-import { formatDocument } from '@/lib/format';
 
 // `active` must be in the form schema: Zod drops unknown keys.
 const formSchema = createCustomerSchema.extend({ active: z.boolean().optional() });
@@ -23,7 +22,6 @@ type FormOut = z.output<typeof formSchema>;
 
 const valuesOf = (customer?: Customer): FormIn => ({
   name: customer?.name ?? '',
-  document: customer?.document ? formatDocument(customer.document) : '',
   phone: customer?.phone ?? '',
   address: customer?.address ?? '',
   notes: customer?.notes ?? '',
@@ -99,20 +97,11 @@ export function CustomerForm({
               />
             </Field>
             <Field
-              label="CPF ou CNPJ"
-              htmlFor="document"
-              error={errors.document?.message}
-              hint="Opcional"
+              label="Telefone"
+              htmlFor="phone"
+              error={errors.phone?.message}
+              className="sm:col-span-2"
             >
-              <Input
-                id="document"
-                maxLength={LIMITS.document}
-                inputMode="numeric"
-                placeholder="Somente números"
-                {...register('document')}
-              />
-            </Field>
-            <Field label="Telefone" htmlFor="phone" error={errors.phone?.message}>
               <Input
                 id="phone"
                 maxLength={LIMITS.phone}
