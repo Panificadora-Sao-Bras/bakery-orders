@@ -92,6 +92,12 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
   pagamentos via `registerPayment` (do mais antigo ao mais novo); "Total Anterior" vira `OPENING_BALANCE` só
   se o cliente ainda não tiver um. Código em `apps/api/src/modules/imports/` e `apps/web/src/features/import/`.
 
+- Importação de conversa do WhatsApp (só ADMIN, aba "Importar" do cliente, `apps/web/src/features/import/whatsapp/`):
+  o admin escolhe a pasta exportada (.txt + mídias, formatos Android e iOS); a conversa é lida SÓ no navegador
+  (nunca enviada ao servidor). Ele marca cada mensagem como pedido (produto + qtd em meios) ou pagamento,
+  revisa (um pedido por dia, preço editável, começa no preço atual) e só então grava pelo MESMO
+  `POST /imports/spreadsheet/commit` (sem endpoint novo). Pedidos: REGULAR, DELIVERED, ON_CREDIT.
+
 ## Definições financeiras (dashboard e exportação)
 
 - Balanço do relatório do cliente (planilha): Total Pedidos = pedidos não cancelados do período (por `delivery_date`);

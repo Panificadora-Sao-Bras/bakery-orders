@@ -17,6 +17,7 @@ import { CustomerOrders } from '@/features/customers/customer-orders';
 import { CustomerPrivacy } from '@/features/customers/customer-privacy';
 import { useCustomer, useCustomerInsights, useUpdateCustomer } from '@/features/customers/queries';
 import { CustomerImport } from '@/features/import/customer-import';
+import { WhatsappImport } from '@/features/import/whatsapp/whatsapp-import';
 
 const NO_DATA_TITLE = 'Nenhum dado de pedido, pagamento ou débito cadastrado';
 
@@ -126,6 +127,7 @@ function CustomerPage() {
           {tab === 'importar' && (
             <div className="flex flex-col gap-6">
               <CustomerImport customer={data} />
+              <WhatsappImport customer={data} />
             </div>
           )}
         </>
