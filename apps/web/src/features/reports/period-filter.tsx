@@ -32,8 +32,8 @@ export function range(p: RangePreset) {
   }
 }
 
-/** Starts on "Tudo"; the dates shown come from the server (first day with movement). */
-export const initialFilter = (): PeriodFilter => ({ ...range('mes'), customerIds: [], all: true });
+/** Starts on "Este mês". "Tudo" stays one click away (its start comes from the server). */
+export const initialFilter = (): PeriodFilter => ({ ...range('mes'), customerIds: [], all: false });
 
 // "Tudo" first, then the usual shortcuts.
 const OPTIONS: { id: Exclude<Preset, 'custom'>; label: string }[] = [
@@ -51,7 +51,7 @@ export function PeriodFilterBar({
   /** Start the server actually used (matters for "Tudo", whose start is not typed). */
   effectiveFrom?: string;
 }) {
-  const [preset, setPreset] = useState<Preset>('tudo');
+  const [preset, setPreset] = useState<Preset>('mes');
 
   return (
     <div className="bg-card flex flex-wrap items-center gap-3 rounded-xl border p-3">

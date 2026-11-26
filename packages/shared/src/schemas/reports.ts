@@ -27,6 +27,7 @@ export type ReportFilters = z.infer<typeof reportFiltersSchema>;
  * - received   = sum of non-voided payments with paidOn in the period (cash that came in)
  * - receivable = open balance TODAY: sum of (total - paid) of open orders, incl. opening balances
  * - debtorCount = customers with an open balance TODAY
+ * - upToDateCount = ACTIVE customers with no open balance TODAY (customers filter applies)
  */
 export const dashboardSchema = z.object({
   /** The period actually used (for "Tudo", from is the first day with movement). */
@@ -38,6 +39,7 @@ export const dashboardSchema = z.object({
     receivedCents: cents,
     receivableCents: cents,
     debtorCount: z.number().int(),
+    upToDateCount: z.number().int(),
     orderCount: z.number().int(),
   }),
   byDay: z.array(z.object({ date: isoDate, invoicedCents: cents, receivedCents: cents })),

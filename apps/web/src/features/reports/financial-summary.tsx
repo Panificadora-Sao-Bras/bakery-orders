@@ -52,10 +52,10 @@ export function FinancialSummary({ input, filter }: { input?: Dashboard; filter:
         <StatCard
           title="Clientes em débito"
           value={String(t.debtorCount)}
-          detail={
-            t.debtorCount === 1 ? 'Cliente com saldo em aberto' : 'Clientes com saldo em aberto'
+          detail={`${t.debtorCount === 1 ? 'Cliente com saldo em aberto' : 'Clientes com saldo em aberto'} · ${t.upToDateCount} em dia`}
+          help={
+            'Quantos clientes têm saldo devedor maior que zero hoje. "Em dia" são os clientes ativos que não devem nada hoje (inclui os que ainda não fizeram pedido).'
           }
-          help="Quantos clientes têm saldo devedor maior que zero hoje."
           icon={Users}
           tone={t.debtorCount > 0 ? 'warning' : 'success'}
           onClick={() => setMode('receivable')}

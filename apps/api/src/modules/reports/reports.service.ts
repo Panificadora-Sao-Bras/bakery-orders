@@ -92,7 +92,7 @@ export class ReportsService {
    */
   async dashboard(input: ReportFilters): Promise<Dashboard> {
     const f = input.all ? await this.allTime(input) : input;
-    const [orders, payments, open] = await Promise.all([
+    const [orders, payments, open, activeCustomers] = await Promise.all([
       this.prisma.order.findMany({
         where: { ...this.where(f), deliveryStatus: { not: 'CANCELED' }, type: 'REGULAR' },
         select: {
@@ -108,6 +108,10 @@ export class ReportsService {
         select: { paidOn: true, amountCents: true },
       }),
       loadOpenOrders(this.prisma, f.customerIds),
+      this.prisma.customer.findMany({
+        where: { active: true, ...(f.customerIds.length ? { id: { in: f.customerIds } } : {}) },
+        select: { id: true },
+      }),
     ]);
 
     let invoiced = 0;
@@ -158,6 +162,9 @@ export class ReportsService {
         receivedCents: received,
         receivableCents: receivable,
         debtorCount: [...balanceByCustomer.values()].filter((v) => v > 0).length,
+        // Active customers with nothing open today (includes those with no orders yet).
+        upToDateCount: activeCustomers.filter((c) => (balanceByCustomer.get(c.id) ?? 0) <= 0)
+          .length,
         orderCount: orders.length,
       },
       byDay: [...byDay].map(([date, v]) => ({
