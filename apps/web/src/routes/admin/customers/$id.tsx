@@ -1,11 +1,19 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { FileUp, LayoutDashboard, Send, SendHorizontal, SlidersHorizontal } from 'lucide-react';
+import {
+  Banknote,
+  FileUp,
+  LayoutDashboard,
+  Send,
+  SendHorizontal,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { HelpToggle } from '@/components/shared/help-toggle';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
@@ -18,6 +26,7 @@ import { CustomerPrivacy } from '@/features/customers/customer-privacy';
 import { useCustomer, useCustomerInsights, useUpdateCustomer } from '@/features/customers/queries';
 import { CustomerImport } from '@/features/import/customer-import';
 import { WhatsappImport } from '@/features/import/whatsapp/whatsapp-import';
+import { PaymentDialog } from '@/features/payments/payment-dialog';
 
 const NO_DATA_TITLE = 'Nenhum dado de pedido, pagamento ou débito cadastrado';
 
@@ -49,13 +58,23 @@ function CustomerPage() {
     insights.data.balanceCents === 0 &&
     insights.data.openingBalanceCents === 0;
   const [editing, setEditing] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   return (
     <>
       <PageHeader
         title={data?.name ?? 'Cliente'}
         back={{ to: '/admin/customers', label: 'Clientes' }}
-        actions={<HelpToggle />}
+        actions={
+          <>
+            {data && (
+              <Button type="button" onClick={() => setPaying(true)}>
+                <Banknote /> Novo pagamento
+              </Button>
+            )}
+            <HelpToggle />
+          </>
+        }
       />
       {isPending && <Skeleton className="h-72" />}
       {error && <p className="text-destructive text-sm">{error.message}</p>}
@@ -131,6 +150,14 @@ function CustomerPage() {
             </div>
           )}
         </>
+      )}
+      {data && (
+        <PaymentDialog
+          open={paying}
+          onClose={() => setPaying(false)}
+          customerId={data.id}
+          customerName={data.name}
+        />
       )}
     </>
   );

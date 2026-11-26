@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Download, Plus } from 'lucide-react';
+import { Banknote, Download, Plus } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -17,6 +17,7 @@ import { Pagination } from '@/components/shared/pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { PeriodFilterBar, initialFilter } from '@/features/reports/period-filter';
 import { useDashboard } from '@/features/reports/queries';
 import { FinancialSummary } from '@/features/reports/financial-summary';
@@ -30,6 +31,7 @@ export const Route = createFileRoute('/admin/')({ component: DashboardPage });
 
 function DashboardPage() {
   const [filter, setFilter] = useState(initialFilter);
+  const [paying, setPaying] = useState<{ id: string; name: string } | null>(null);
   const { data, isError, error } = useDashboard(filter);
   const customers = usePaged(
     data?.topCustomers,
@@ -153,7 +155,7 @@ function DashboardPage() {
                     <Th>Cliente</Th>
                     <Th className="text-right">Faturado</Th>
                     <Th className="text-right">A receber hoje</Th>
-                    <Th className="w-32" />
+                    <Th className="w-64" />
                   </tr>
                 </Thead>
                 <tbody>
@@ -171,16 +173,25 @@ function DashboardPage() {
                       <Td className="text-right tabular-nums">{brl(c.invoicedCents)}</Td>
                       <Td className="text-right tabular-nums">{brl(c.receivableCents)}</Td>
                       <Td className="text-right">
-                        {/* Opens the customer's export tab with the period chosen here. */}
-                        <Button asChild variant="ghost" size="sm">
-                          <Link
-                            to="/admin/customers/$id"
-                            params={{ id: c.customerId }}
-                            search={{ tab: 'cliente', from: period.from, to: period.to }}
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setPaying({ id: c.customerId, name: c.name })}
                           >
-                            <Download /> Exportar
-                          </Link>
-                        </Button>
+                            <Banknote /> Novo pagamento
+                          </Button>
+                          {/* Opens the customer's export tab with the period chosen here. */}
+                          <Button asChild variant="ghost" size="sm">
+                            <Link
+                              to="/admin/customers/$id"
+                              params={{ id: c.customerId }}
+                              search={{ tab: 'cliente', from: period.from, to: period.to }}
+                            >
+                              <Download /> Exportar
+                            </Link>
+                          </Button>
+                        </div>
                       </Td>
                     </Tr>
                   ))}
@@ -191,6 +202,12 @@ function DashboardPage() {
           </div>
         </Card>
       </div>
+      <PaymentDialog
+        open={paying !== null}
+        onClose={() => setPaying(null)}
+        customerId={paying?.id ?? ''}
+        customerName={paying?.name}
+      />
     </>
   );
 }

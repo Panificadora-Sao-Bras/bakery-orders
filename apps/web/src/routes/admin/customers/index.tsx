@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Eye, Plus, Search, Users } from 'lucide-react';
+import { Banknote, Eye, Plus, Search, Users } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Pagination } from '@/components/shared/pagination';
 import { PageHeader } from '@/components/shared/page-header';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useCustomers } from '@/features/customers/queries';
+import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { LIMITS } from '@orders/shared';
 import { useDebounced } from '@/lib/use-debounced';
 import { usePaged } from '@/lib/use-paged';
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/admin/customers/')({ component: Customers
 function CustomersPage() {
   const [search, setSearch] = useState('');
   const [inactive, setInactive] = useState(false);
+  const [paying, setPaying] = useState<{ id: string; name: string } | null>(null);
   const term = useDebounced(search);
   const { data, isPending, error } = useCustomers(term, inactive);
   const { items, pagination } = usePaged(data, 15, `${term}|${inactive}`);
@@ -114,11 +116,20 @@ function CustomersPage() {
                       <ActiveBadge active={c.active} />
                     </Td>
                     <Td className="text-right">
-                      <Button asChild variant="ghost" size="sm">
-                        <Link to="/admin/customers/$id" params={{ id: c.id }}>
-                          <Eye /> Detalhes
-                        </Link>
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setPaying({ id: c.id, name: c.name })}
+                        >
+                          <Banknote /> Novo pagamento
+                        </Button>
+                        <Button asChild variant="ghost" size="sm">
+                          <Link to="/admin/customers/$id" params={{ id: c.id }}>
+                            <Eye /> Detalhes
+                          </Link>
+                        </Button>
+                      </div>
                     </Td>
                   </Tr>
                 ))}
@@ -128,6 +139,12 @@ function CustomersPage() {
           </>
         )}
       </Card>
+      <PaymentDialog
+        open={paying !== null}
+        onClose={() => setPaying(null)}
+        customerId={paying?.id ?? ''}
+        customerName={paying?.name}
+      />
     </>
   );
 }
