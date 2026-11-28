@@ -27,6 +27,7 @@ import { useCustomer, useCustomerInsights, useUpdateCustomer } from '@/features/
 import { CustomerImport } from '@/features/import/customer-import';
 import { WhatsappImport } from '@/features/import/whatsapp/whatsapp-import';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
+import { HideValuesButton } from '@/features/reports/privacy';
 
 const NO_DATA_TITLE = 'Nenhum dado de pedido, pagamento ou débito cadastrado';
 
@@ -67,6 +68,7 @@ function CustomerPage() {
         back={{ to: '/admin/customers', label: 'Clientes' }}
         actions={
           <>
+            <HideValuesButton />
             {data && (
               <Button type="button" onClick={() => setPaying(true)}>
                 <Banknote /> Novo pagamento

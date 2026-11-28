@@ -18,6 +18,7 @@ function CustomersLookup() {
   const term = useDebounced(search);
   const { data, isPending } = useCustomers(term);
   const { items, pagination } = usePaged(data, 10, term);
+  
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold tracking-tight">Clientes</h1>

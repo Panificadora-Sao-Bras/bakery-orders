@@ -10,7 +10,8 @@ import { usePaged } from '@/lib/use-paged';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { openOrderLabel } from '@/features/payments/order-label';
-import { brl, dateBR, plural } from '@/lib/format';
+import { dateBR, plural } from '@/lib/format';
+import { useHideValues } from './privacy';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { debtMessage, whatsappNumber, whatsappUrl } from '@/lib/whatsapp';
@@ -20,6 +21,7 @@ export type ReceivablesMode = 'receivable';
 
 function CustomerRow({ customer }: { customer: Receivables['customers'][number] }) {
   const [open, setOpen] = useState(false);
+  const { money: brl } = useHideValues();
   const [paying, setPaying] = useState(false);
   const number = whatsappNumber(customer.phone);
   const message = debtMessage(customer);
@@ -131,6 +133,7 @@ export function ReceivablesDialog({
   customerIds: string[];
   onClose: () => void;
 }) {
+  const { money: brl } = useHideValues();
   const { data, isPending, error } = useReceivables(customerIds, mode !== null);
   const debtors = usePaged(data?.customers, 8, customerIds.join(','));
 

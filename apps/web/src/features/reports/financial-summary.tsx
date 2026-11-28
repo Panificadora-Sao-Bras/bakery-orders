@@ -3,13 +3,15 @@ import { CircleDollarSign, HandCoins, Receipt, Users } from 'lucide-react';
 import type { Dashboard } from '@orders/shared';
 import { StatCard } from '@/components/shared/stat-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { brl, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
+import { useHideValues } from './privacy';
 import type { PeriodFilter } from './queries';
 import { ReceivablesDialog, type ReceivablesMode } from './receivables-dialog';
 
 /** The "A receber" and "Clientes em débito" cards open the list of customers with open balance. */
 export function FinancialSummary({ input, filter }: { input?: Dashboard; filter: PeriodFilter }) {
   const [mode, setMode] = useState<ReceivablesMode | null>(null);
+  const { money: brl } = useHideValues();
   if (!input) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

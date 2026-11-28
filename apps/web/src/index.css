@@ -74,6 +74,11 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Radix (menus/dialogs) trava a rolagem com overflow:hidden, o que faz a barra de rolagem
+     sumir quando um modal abre. Mantém a barra visível; a rolagem continua bloqueada pelo Radix. */
+  html body[data-scroll-locked] {
+    overflow: visible !important;
+  }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;

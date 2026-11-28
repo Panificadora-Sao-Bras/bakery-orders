@@ -20,8 +20,9 @@ import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { PeriodFilterBar, initialFilter } from '@/features/reports/period-filter';
 import { useDashboard } from '@/features/reports/queries';
+import { HideValuesButton, useHideValues } from '@/features/reports/privacy';
 import { FinancialSummary } from '@/features/reports/financial-summary';
-import { brl, dateBR } from '@/lib/format';
+import { dateBR } from '@/lib/format';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { usePaged } from '@/lib/use-paged';
 
@@ -33,6 +34,7 @@ function DashboardPage() {
   const [filter, setFilter] = useState(initialFilter);
   const [paying, setPaying] = useState<{ id: string; name: string } | null>(null);
   const { data, isError, error } = useDashboard(filter);
+  const { hidden, money: brl } = useHideValues();
   const customers = usePaged(
     data?.topCustomers,
     8,
@@ -59,6 +61,7 @@ function DashboardPage() {
         description={`Resultado de ${dateBR(period.from)} a ${dateBR(period.to)}, com os clientes e as exportações.`}
         actions={
           <div className="flex flex-wrap gap-2">
+            <HideValuesButton />
             <HelpToggle />
             <Button asChild>
               <Link to="/admin/orders/new">
@@ -97,7 +100,7 @@ function DashboardPage() {
                     axisLine={false}
                     fontSize={12}
                     width={56}
-                    tickFormatter={(v: number) => `R$ ${v}`}
+                    tickFormatter={(v: number) => (hidden ? '••' : `R$ ${v}`)}
                   />
                   <Tooltip
                     cursor={{ fill: '#f3eee3' }}
