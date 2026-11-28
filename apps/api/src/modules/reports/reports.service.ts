@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { lineCents } from '@orders/shared';
 import type {
   ClientStatement,
   CustomerReportFilters,
@@ -92,16 +93,25 @@ export class ReportsService {
    */
   async dashboard(input: ReportFilters): Promise<Dashboard> {
     const f = input.all ? await this.allTime(input) : input;
-    const [orders, payments, open, activeCustomers] = await Promise.all([
+    const [orders, items, products, payments, open, activeCustomers] = await Promise.all([
       this.prisma.order.findMany({
         where: { ...this.where(f), deliveryStatus: { not: 'CANCELED' }, type: 'REGULAR' },
         select: {
           customerId: true,
           deliveryDate: true,
-          paymentMethod: true,
           totalCents: true,
           customer: { select: { name: true } },
         },
+      }),
+      this.prisma.orderItem.findMany({
+        where: {
+          order: { ...this.where(f), deliveryStatus: { not: 'CANCELED' }, type: 'REGULAR' },
+        },
+        select: { productId: true, quantity: true, unitPriceCents: true },
+      }),
+      this.prisma.product.findMany({
+        select: { id: true, name: true, active: true },
+        orderBy: { name: 'asc' },
       }),
       this.prisma.payment.findMany({
         where: { ...this.paymentsWhere(f), voidedAt: null },
@@ -121,7 +131,7 @@ export class ReportsService {
     const granularity = days.length > 92 ? 'month' : 'day';
     const bucket = (iso: string) => (granularity === 'month' ? `${iso.slice(0, 7)}-01` : iso);
     const byDay = new Map(days.map((d) => [bucket(d), { invoiced: 0, received: 0 }]));
-    const byMethod = new Map<string, { total: number; count: number }>();
+    const byProductId = new Map<string, { quantity: number; total: number }>();
     const byCustomer = new Map<string, { name: string; invoiced: number }>();
 
     for (const o of orders) {
@@ -129,14 +139,15 @@ export class ReportsService {
       const day = byDay.get(bucket(fromDate(o.deliveryDate)));
       if (day) day.invoiced += o.totalCents;
 
-      const method = byMethod.get(o.paymentMethod) ?? { total: 0, count: 0 };
-      method.total += o.totalCents;
-      method.count += 1;
-      byMethod.set(o.paymentMethod, method);
-
       const cust = byCustomer.get(o.customerId) ?? { name: o.customer.name, invoiced: 0 };
       cust.invoiced += o.totalCents;
       byCustomer.set(o.customerId, cust);
+    }
+    for (const i of items) {
+      const sold = byProductId.get(i.productId) ?? { quantity: 0, total: 0 };
+      sold.quantity += i.quantity;
+      sold.total += lineCents(i.quantity, i.unitPriceCents);
+      byProductId.set(i.productId, sold);
     }
     for (const p of payments) {
       received += p.amountCents;
@@ -172,13 +183,17 @@ export class ReportsService {
         invoicedCents: v.invoiced,
         receivedCents: v.received,
       })),
-      byPaymentMethod: [...byMethod]
-        .map(([method, v]) => ({
-          method: method as Dashboard['byPaymentMethod'][number]['method'],
-          totalCents: v.total,
-          count: v.count,
+      // All registered products (inactive ones only if they sold something), best sellers first.
+      byProduct: products
+        .filter((p) => p.active || byProductId.has(p.id))
+        .map((p) => ({
+          productId: p.id,
+          name: p.name,
+          active: p.active,
+          quantity: byProductId.get(p.id)?.quantity ?? 0,
+          totalCents: byProductId.get(p.id)?.total ?? 0,
         }))
-        .sort((a, b) => b.totalCents - a.totalCents),
+        .sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name, 'pt-BR')),
       topCustomers: [...byCustomer]
         .map(([customerId, v]) => ({
           customerId,

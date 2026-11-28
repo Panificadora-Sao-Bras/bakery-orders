@@ -73,7 +73,7 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
   entrega e pagamento.
 - Painel (`/admin`, única tela de indicadores: não existe mais a tela "Relatórios"): dashboard com filtro de
   período (padrão "Este mês"; "Tudo" (`all=true`) é o 1º botão e começa no 1º pedido/pagamento; depois 7 e 30 dias, Mês
-  anterior; períodos > 92 dias agrupam o gráfico por mês) e clientes via API: cartões, gráficos por dia e por forma de pagamento, e a tabela "Maiores
+  anterior; períodos > 92 dias agrupam o gráfico por mês) e clientes via API: cartões, gráfico por dia, "Pães vendidos" (quantidade e valor por produto cadastrado no período e nos clientes filtrados; `byProduct`), e a tabela "Maiores
   clientes" (paginada) com atalho "Exportar" que abre a aba de exportação do cliente já com o período do
   painel (`?tab=cliente&from=&to=`). A planilha (`GET /reports/export`, .xlsx no layout da planilha manual
   do admin: fonte Comfortaa 10, datas `21/abr./26`, colunas de quantidade por produto, pagamentos e Balanço)

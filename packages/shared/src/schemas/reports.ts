@@ -24,6 +24,7 @@ export type ReportFilters = z.infer<typeof reportFiltersSchema>;
 /**
  * Definitions (CANCELED orders are excluded from everything):
  * - invoiced   = sum of REGULAR order totals with deliveryDate in the period (opening balance is NOT revenue)
+ * - byProduct  = quantity and value per product over those same orders (all registered products listed)
  * - received   = sum of non-voided payments with paidOn in the period (cash that came in)
  * - receivable = open balance TODAY: sum of (total - paid) of open orders, incl. opening balances
  * - debtorCount = customers with an open balance TODAY
@@ -43,8 +44,16 @@ export const dashboardSchema = z.object({
     orderCount: z.number().int(),
   }),
   byDay: z.array(z.object({ date: isoDate, invoicedCents: cents, receivedCents: cents })),
-  byPaymentMethod: z.array(
-    z.object({ method: PaymentMethodEnum, totalCents: cents, count: z.number().int() }),
+  /** Every registered product with what was sold in the period (zero included); same orders as `invoicedCents`. */
+  byProduct: z.array(
+    z.object({
+      productId: z.string().uuid(),
+      name: z.string(),
+      active: z.boolean(),
+      /** Bags sold (multiples of 0.5). */
+      quantity: z.number(),
+      totalCents: cents,
+    }),
   ),
   topCustomers: z.array(
     z.object({

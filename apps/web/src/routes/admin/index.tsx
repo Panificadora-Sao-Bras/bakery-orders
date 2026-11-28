@@ -22,8 +22,7 @@ import { PeriodFilterBar, initialFilter } from '@/features/reports/period-filter
 import { useDashboard } from '@/features/reports/queries';
 import { HideValuesButton, useHideValues } from '@/features/reports/privacy';
 import { FinancialSummary } from '@/features/reports/financial-summary';
-import { dateBR } from '@/lib/format';
-import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
+import { dateBR, qty } from '@/lib/format';
 import { usePaged } from '@/lib/use-paged';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -41,6 +40,12 @@ function DashboardPage() {
     `${filter.from}|${filter.to}|${filter.all}|${filter.customerIds.join(',')}`,
   );
 
+  const products = usePaged(
+    data?.byProduct,
+    8,
+    `${filter.from}|${filter.to}|${filter.all}|${filter.customerIds.join(',')}`,
+  );
+
   // The period the server really used (for "Tudo" it starts at the first movement).
   const period = data?.period ?? { from: filter.from, to: filter.to };
   const monthly = data?.granularity === 'month';
@@ -52,7 +57,8 @@ function DashboardPage() {
     invoiced: d.invoicedCents / 100,
     received: d.receivedCents / 100,
   }));
-  const maxMethod = Math.max(1, ...(data?.byPaymentMethod ?? []).map((f) => f.totalCents));
+  const maxProduct = Math.max(1, ...(data?.byProduct ?? []).map((p) => p.quantity));
+  const totalBags = (data?.byProduct ?? []).reduce((sum, p) => sum + p.quantity, 0);
 
   return (
     <>
@@ -119,27 +125,47 @@ function DashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Por forma de pagamento</CardTitle>
+              <CardTitle>Pães vendidos</CardTitle>
+              <CardDescription>
+                Quantidade por tipo de pão no período{' '}
+                {filter.customerIds.length > 0
+                  ? 'e nos clientes escolhidos'
+                  : 'e em todos os clientes'}
+                .
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              {data?.byPaymentMethod.length === 0 && (
-                <p className="text-muted-foreground text-sm">Sem pedidos no período.</p>
+              {data?.byProduct.length === 0 && (
+                <p className="text-muted-foreground text-sm">Nenhum pão cadastrado.</p>
               )}
-              {data?.byPaymentMethod.map((f) => (
-                <div key={f.method}>
-                  <div className="mb-1.5 flex justify-between text-sm">
-                    <span className="font-medium">{PAYMENT_METHOD_LABEL[f.method]}</span>
-                    <span className="tabular-nums">{brl(f.totalCents)}</span>
+              {products.items.map((p) => (
+                <div key={p.productId}>
+                  <div className="mb-1.5 flex justify-between gap-3 text-sm">
+                    <span className="font-medium">
+                      {p.name}
+                      {!p.active && <span className="text-muted-foreground"> (inativo)</span>}
+                    </span>
+                    <span className="tabular-nums">
+                      {qty(p.quantity)} · {brl(p.totalCents)}
+                    </span>
                   </div>
                   <div className="bg-muted h-2 overflow-hidden rounded-full">
                     <div
                       className="bg-primary h-full rounded-full"
-                      style={{ width: `${(f.totalCents / maxMethod) * 100}%` }}
+                      style={{ width: `${(p.quantity / maxProduct) * 100}%` }}
                     />
                   </div>
                 </div>
               ))}
+              {data && data.byProduct.length > 0 && (
+                <p className="text-muted-foreground border-t pt-3 text-sm">
+                  Total:{' '}
+                  <span className="text-foreground font-medium tabular-nums">{qty(totalBags)}</span>{' '}
+                  {totalBags === 1 ? 'bolsa' : 'bolsas'}
+                </p>
+              )}
             </CardContent>
+            {data && data.byProduct.length > 8 && <Pagination {...products.pagination} />}
           </Card>
         </div>
 
