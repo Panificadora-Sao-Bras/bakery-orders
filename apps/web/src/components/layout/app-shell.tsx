@@ -115,7 +115,7 @@ export function AppShell({
               collapsed && 'justify-center px-0',
             )}
           >
-            <BrandLogo compact={collapsed} />
+            <BrandLogo compact={collapsed} name={BRAND.shortName} />
           </div>
           <div className="flex-1 overflow-x-hidden overflow-y-auto p-3">
             <NavLinks sections={sections} collapsed={collapsed} />
@@ -146,7 +146,7 @@ export function AppShell({
             >
               <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
               <div className="flex h-16 items-center border-b px-4">
-                <BrandLogo />
+                <BrandLogo name={BRAND.shortName} />
               </div>
               <div className="flex-1 overflow-x-hidden overflow-y-auto p-3">
                 <NavLinks sections={sections} onNavigate={() => setDrawer(false)} />
