@@ -8,17 +8,29 @@ import { ActiveBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SortHeader } from '@/components/ui/sort-header';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useProducts } from '@/features/products/queries';
 import { brl } from '@/lib/format';
 import { usePaged } from '@/lib/use-paged';
+import { useSort, useSorted } from '@/lib/use-sort';
 
 export const Route = createFileRoute('/admin/products/')({ component: ProductsPage });
 
 function ProductsPage() {
   const [inactive, setInactive] = useState(false);
   const { data, isPending, error } = useProducts(inactive);
-  const { items, pagination } = usePaged(data, 15, inactive);
+  const { sort, toggle, resetKey } = useSort<'name' | 'unit' | 'price' | 'active'>(
+    { key: 'name', dir: 'asc' },
+    ['price'],
+  );
+  const sorted = useSorted(data, sort, {
+    name: (p) => p.name,
+    unit: (p) => p.unit,
+    price: (p) => p.currentPriceCents,
+    active: (p) => p.active,
+  });
+  const { items, pagination } = usePaged(sorted, 15, `${inactive}|${resetKey}`);
 
   return (
     <>
@@ -60,10 +72,17 @@ function ProductsPage() {
             <Table>
               <Thead>
                 <tr>
-                  <Th>Produto</Th>
-                  <Th>Unidade</Th>
-                  <Th className="text-right">Preço atual</Th>
-                  <Th>Situação</Th>
+                  <SortHeader label="Produto" sortKey="name" sort={sort} onSort={toggle} />
+                  <SortHeader label="Unidade" sortKey="unit" sort={sort} onSort={toggle} />
+                  <SortHeader
+                    label="Preço atual"
+                    sortKey="price"
+                    sort={sort}
+                    onSort={toggle}
+                    align="right"
+                    className="text-right"
+                  />
+                  <SortHeader label="Situação" sortKey="active" sort={sort} onSort={toggle} />
                   <Th className="w-28" />
                 </tr>
               </Thead>

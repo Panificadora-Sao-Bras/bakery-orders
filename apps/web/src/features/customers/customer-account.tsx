@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SortHeader } from '@/components/ui/sort-header';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { OpeningBalanceDialog } from '@/features/payments/opening-balance-dialog';
 import { openOrderLabel } from '@/features/payments/order-label';
@@ -18,6 +19,7 @@ import { brl, dateBR } from '@/lib/format';
 import { RECEIVED_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { useHelp } from '@/lib/use-help';
+import { useSort, useSorted } from '@/lib/use-sort';
 import { useCustomerStatement } from './queries';
 
 const PAGE_SIZE = 8;
@@ -38,6 +40,36 @@ export function CustomerAccount({
   const [voidingId, setVoidingId] = useState<string | null>(null);
   const [page, setPage] = useState(1); // payments
   const [ordersPage, setOrdersPage] = useState(1); // open orders
+
+  // Open orders come oldest first (the order payments settle them); payments newest first.
+  const orderSort = useSort<'date' | 'total' | 'paid' | 'remaining'>({ key: 'date', dir: 'asc' }, [
+    'total',
+    'paid',
+    'remaining',
+  ]);
+  const paymentSort = useSort<'date' | 'method' | 'amount'>({ key: 'date', dir: 'desc' }, [
+    'date',
+    'amount',
+  ]);
+  const sortedOrders = useSorted(data?.openOrders, orderSort.sort, {
+    date: (o) => o.deliveryDate,
+    total: (o) => o.totalCents,
+    paid: (o) => o.paidCents,
+    remaining: (o) => o.remainingCents,
+  });
+  const sortedPayments = useSorted(data?.payments, paymentSort.sort, {
+    date: (p) => p.paidOn,
+    method: (p) => RECEIVED_METHOD_LABEL[p.method],
+    amount: (p) => p.amountCents,
+  });
+  const sortOrders = (key: 'date' | 'total' | 'paid' | 'remaining') => {
+    orderSort.toggle(key);
+    setOrdersPage(1);
+  };
+  const sortPayments = (key: 'date' | 'method' | 'amount') => {
+    paymentSort.toggle(key);
+    setPage(1);
+  };
 
   const paymentCount = data?.payments.length ?? 0;
   // Voiding or refetching can shrink the list: never sit on a page that no longer exists.
@@ -92,14 +124,40 @@ export function CustomerAccount({
                   <Table>
                     <Thead>
                       <tr>
-                        <Th>Pedido</Th>
-                        <Th className="text-right">Total</Th>
-                        <Th className="hidden text-right sm:table-cell">Pago</Th>
-                        <Th className="text-right">Falta</Th>
+                        <SortHeader
+                          label="Pedido"
+                          sortKey="date"
+                          sort={orderSort.sort}
+                          onSort={sortOrders}
+                        />
+                        <SortHeader
+                          label="Total"
+                          sortKey="total"
+                          sort={orderSort.sort}
+                          onSort={sortOrders}
+                          align="right"
+                          className="text-right"
+                        />
+                        <SortHeader
+                          label="Pago"
+                          sortKey="paid"
+                          sort={orderSort.sort}
+                          onSort={sortOrders}
+                          align="right"
+                          className="hidden text-right sm:table-cell"
+                        />
+                        <SortHeader
+                          label="Falta"
+                          sortKey="remaining"
+                          sort={orderSort.sort}
+                          onSort={sortOrders}
+                          align="right"
+                          className="text-right"
+                        />
                       </tr>
                     </Thead>
                     <tbody>
-                      {data.openOrders
+                      {(sortedOrders ?? [])
                         .slice((safeOrdersPage - 1) * PAGE_SIZE, safeOrdersPage * PAGE_SIZE)
                         .map((o) => (
                           <Tr key={o.id}>
@@ -146,14 +204,31 @@ export function CustomerAccount({
                   <Table>
                     <Thead>
                       <tr>
-                        <Th>Data</Th>
-                        <Th>Forma</Th>
-                        <Th className="text-right">Valor</Th>
+                        <SortHeader
+                          label="Data"
+                          sortKey="date"
+                          sort={paymentSort.sort}
+                          onSort={sortPayments}
+                        />
+                        <SortHeader
+                          label="Forma"
+                          sortKey="method"
+                          sort={paymentSort.sort}
+                          onSort={sortPayments}
+                        />
+                        <SortHeader
+                          label="Valor"
+                          sortKey="amount"
+                          sort={paymentSort.sort}
+                          onSort={sortPayments}
+                          align="right"
+                          className="text-right"
+                        />
                         <Th className="w-24" />
                       </tr>
                     </Thead>
                     <tbody>
-                      {data.payments
+                      {(sortedPayments ?? [])
                         .slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
                         .map((p) => (
                           <Tr key={p.id} className={cn(p.voidedAt && 'text-muted-foreground')}>

@@ -12,6 +12,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { DatePicker } from '@/components/ui/date-picker';
 import { Field, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SortHeader } from '@/components/ui/sort-header';
+import { nextSort } from '@/lib/use-sort';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useOrders, type ListFilters } from '@/features/orders/queries';
 import { brl, dateBR, plural } from '@/lib/format';
@@ -20,15 +22,8 @@ import { useDebounced } from '@/lib/use-debounced';
 
 const PAGE_SIZE = 15;
 
-const SORTS = [
-  ['date_desc', 'Mais recentes primeiro'],
-  ['date_asc', 'Mais antigos primeiro'],
-  ['total_desc', 'Maior valor primeiro'],
-  ['total_asc', 'Menor valor primeiro'],
-] as const;
-
 type Filters = Omit<ListFilters, 'customerId' | 'pageSize'>;
-const INITIAL: Filters = { page: 1, sort: 'date_desc' };
+const INITIAL: Filters = { page: 1, sortBy: 'date', sortDir: 'desc' };
 
 /** Orders of one customer: filters (date, value, status), sorting and 15 per page. */
 export function CustomerOrders({ customerId }: { customerId: string }) {
@@ -42,6 +37,14 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
   });
 
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch, page: 1 }));
+  const currentSort = { key: filters.sortBy ?? 'date', dir: filters.sortDir ?? 'desc' };
+  const sortProps = {
+    sort: currentSort,
+    onSort: (key: NonNullable<Filters['sortBy']>) => {
+      const next = nextSort(currentSort, key, ['date', 'items', 'total']);
+      set({ sortBy: next.key, sortDir: next.dir });
+    },
+  };
   const dirty =
     filters.from ||
     filters.to ||
@@ -49,7 +52,8 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
     filters.maxTotalCents ||
     filters.paymentStatus ||
     filters.deliveryStatus ||
-    filters.sort !== 'date_desc';
+    filters.sortBy !== 'date' ||
+    filters.sortDir !== 'desc';
 
   return (
     <Card>
@@ -113,18 +117,6 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
             ))}
           </Select>
         </Field>
-        <Field label="Ordenar por">
-          <Select
-            value={filters.sort ?? 'date_desc'}
-            onChange={(e) => set({ sort: e.target.value as Filters['sort'] })}
-          >
-            {SORTS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
         <div className="flex items-end">
           {dirty && (
             <Button variant="ghost" size="sm" onClick={() => setFilters(INITIAL)}>
@@ -154,11 +146,22 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
           <Table>
             <Thead>
               <tr>
-                <Th>Entrega</Th>
-                <Th className="hidden sm:table-cell">Itens</Th>
-                <Th>Situação</Th>
-                <Th>Pagamento</Th>
-                <Th className="text-right">Total</Th>
+                <SortHeader label="Entrega" sortKey="date" {...sortProps} />
+                <SortHeader
+                  label="Itens"
+                  sortKey="items"
+                  className="hidden sm:table-cell"
+                  {...sortProps}
+                />
+                <SortHeader label="Situação" sortKey="delivery" {...sortProps} />
+                <SortHeader label="Pagamento" sortKey="payment" {...sortProps} />
+                <SortHeader
+                  label="Total"
+                  sortKey="total"
+                  align="right"
+                  className="text-right"
+                  {...sortProps}
+                />
                 <Th className="w-20" />
               </tr>
             </Thead>

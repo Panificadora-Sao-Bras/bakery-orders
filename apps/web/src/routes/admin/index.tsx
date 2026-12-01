@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Pagination } from '@/components/shared/pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SortHeader } from '@/components/ui/sort-header';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { PeriodFilterBar, initialFilter } from '@/features/reports/period-filter';
@@ -24,6 +25,7 @@ import { HideValuesButton, useHideValues } from '@/features/reports/privacy';
 import { FinancialSummary } from '@/features/reports/financial-summary';
 import { dateBR, qty } from '@/lib/format';
 import { usePaged } from '@/lib/use-paged';
+import { useSort, useSorted } from '@/lib/use-sort';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -34,10 +36,20 @@ function DashboardPage() {
   const [paying, setPaying] = useState<{ id: string; name: string } | null>(null);
   const { data, isError, error } = useDashboard(filter);
   const { hidden, money: brl } = useHideValues();
+  // Customers with an open balance first (largest debt on top); any column can be clicked.
+  const customerSort = useSort<'name' | 'invoiced' | 'receivable'>(
+    { key: 'receivable', dir: 'desc' },
+    ['invoiced', 'receivable'],
+  );
+  const sortedCustomers = useSorted(data?.topCustomers, customerSort.sort, {
+    name: (c) => c.name,
+    invoiced: (c) => c.invoicedCents,
+    receivable: (c) => c.receivableCents,
+  });
   const customers = usePaged(
-    data?.topCustomers,
+    sortedCustomers,
     8,
-    `${filter.from}|${filter.to}|${filter.all}|${filter.customerIds.join(',')}`,
+    `${filter.from}|${filter.to}|${filter.all}|${filter.customerIds.join(',')}|${customerSort.resetKey}`,
   );
 
   const products = usePaged(
@@ -57,6 +69,7 @@ function DashboardPage() {
     invoiced: d.invoicedCents / 100,
     received: d.receivedCents / 100,
   }));
+  const sortProps = { sort: customerSort.sort, onSort: customerSort.toggle };
   const maxProduct = Math.max(1, ...(data?.byProduct ?? []).map((p) => p.quantity));
   const totalBags = (data?.byProduct ?? []).reduce((sum, p) => sum + p.quantity, 0);
 
@@ -172,7 +185,9 @@ function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle>Maiores clientes</CardTitle>
-            <CardDescription>Por valor faturado no período.</CardDescription>
+            <CardDescription>
+              Clientes com saldo em aberto primeiro. Clique no título de uma coluna para ordenar.
+            </CardDescription>
           </CardHeader>
           <div className="pt-3">
             {data?.topCustomers.length === 0 ? (
@@ -181,9 +196,21 @@ function DashboardPage() {
               <Table>
                 <Thead>
                   <tr>
-                    <Th>Cliente</Th>
-                    <Th className="text-right">Faturado</Th>
-                    <Th className="text-right">A receber hoje</Th>
+                    <SortHeader label="Cliente" sortKey="name" {...sortProps} />
+                    <SortHeader
+                      label="Faturado"
+                      sortKey="invoiced"
+                      align="right"
+                      className="text-right"
+                      {...sortProps}
+                    />
+                    <SortHeader
+                      label="A receber hoje"
+                      sortKey="receivable"
+                      align="right"
+                      className="text-right"
+                      {...sortProps}
+                    />
                     <Th className="w-64" />
                   </tr>
                 </Thead>

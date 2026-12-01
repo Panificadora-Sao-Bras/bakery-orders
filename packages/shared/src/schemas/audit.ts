@@ -4,6 +4,9 @@ export const auditFiltersSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),
   entity: z.string().max(40).optional(),
+  /** Column to sort by (table headers) and direction. Default: most recent first. */
+  sortBy: z.enum(['when', 'who', 'what']).default('when'),
+  sortDir: z.enum(['asc', 'desc']).default('desc'),
 });
 export type AuditFilters = z.infer<typeof auditFiltersSchema>;
 

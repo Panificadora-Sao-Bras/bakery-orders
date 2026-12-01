@@ -1,4 +1,4 @@
-# bakery-orders — Pedidos da Panificadora São Brás
+# bakery-orders — Pedidos da São Brás - Pães e Biscoitos
 
 Sistema de gestão de pedidos de uma distribuidora de pães:
 

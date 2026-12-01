@@ -138,8 +138,7 @@ const TEXT: Record<Tone, string> = {
 
 export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
   const { data: i, isPending, error } = useCustomerInsights(customerId);
-    const { hidden, money: brl } = useHideValues();
-  
+  const { hidden, money: brl } = useHideValues();
 
   if (isPending) {
     return (
@@ -163,7 +162,7 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           title="Saldo em aberto"
-          value={hidden ? "•••" : brl(i.balanceCents)}
+          value={hidden ? '•••' : brl(i.balanceCents)}
           detail={i.balanceCents > 0 ? 'Valores ainda não pagos' : 'Tudo pago'}
           help="O que este cliente ainda deve hoje: saldo anterior + pedidos − pagamentos. Os pagamentos quitam do pedido mais antigo para o mais novo."
           icon={HandCoins}
@@ -171,7 +170,7 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
         />
         <StatCard
           title="Total comprado"
-          value={hidden ? "•••" : brl(i.purchasedCents)}
+          value={hidden ? '•••' : brl(i.purchasedCents)}
           detail={
             i.firstOrderDate
               ? `${plural(i.orderCount, 'pedido', 'pedidos')} desde ${dateBR(i.firstOrderDate)}`
@@ -182,14 +181,14 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
         />
         <StatCard
           title="Total pago"
-          value={hidden ? "•••" : brl(i.paidCents)}
+          value={hidden ? '•••' : brl(i.paidCents)}
           detail={`${pct(i.paidCents, billed)}% do total cobrado${i.openingBalanceCents > 0 ? ' (com saldo anterior)' : ''}`}
           icon={CircleDollarSign}
           tone="success"
         />
         <StatCard
           title="Ticket médio"
-          value={hidden ? "•••" : brl(i.avgTicketCents)}
+          value={hidden ? '•••' : brl(i.avgTicketCents)}
           detail={
             i.avgDaysBetweenOrders !== null
               ? `Compra a cada ${i.avgDaysBetweenOrders} dias`

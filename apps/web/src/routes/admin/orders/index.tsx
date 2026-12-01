@@ -9,10 +9,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SortHeader } from '@/components/ui/sort-header';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { OrderFiltersBar } from '@/features/orders/order-filters-bar';
 import { useOrders, type ListFilters } from '@/features/orders/queries';
 import { brl, dateBR } from '@/lib/format';
+import { nextSort } from '@/lib/use-sort';
 
 const searchSchema = z.object({
   customerId: z.string().optional(),
@@ -21,6 +23,10 @@ const searchSchema = z.object({
   paymentMethod: z.enum(['CASH', 'PIX', 'CARD', 'ON_CREDIT']).optional(),
   from: z.string().optional(),
   to: z.string().optional(),
+  sortBy: z
+    .enum(['date', 'customer', 'items', 'method', 'delivery', 'payment', 'total'])
+    .optional(),
+  sortDir: z.enum(['asc', 'desc']).optional(),
   page: z.number().optional(),
 });
 
@@ -34,6 +40,13 @@ function OrdersPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const filters: ListFilters = { ...search, page: search.page ?? 1, pageSize: 15 };
   const { data, isPending, error } = useOrders(filters);
+  const sort = { key: filters.sortBy ?? 'date', dir: filters.sortDir ?? 'desc' };
+  const onSort = (key: NonNullable<ListFilters['sortBy']>) => {
+    const next = nextSort(sort, key, ['date', 'total']);
+    void navigate({
+      search: (s: object) => ({ ...s, sortBy: next.key, sortDir: next.dir, page: 1 }) as never,
+    });
+  };
 
   return (
     <>
@@ -73,12 +86,25 @@ function OrdersPage() {
             <Table>
               <Thead>
                 <tr>
-                  <Th>Entrega</Th>
-                  <Th>Cliente</Th>
-                  <Th className="hidden lg:table-cell">Forma</Th>
-                  <Th>Entrega</Th>
-                  <Th>Pagamento</Th>
-                  <Th className="text-right">Total</Th>
+                  <SortHeader label="Data" sortKey="date" sort={sort} onSort={onSort} />
+                  <SortHeader label="Cliente" sortKey="customer" sort={sort} onSort={onSort} />
+                  <SortHeader
+                    label="Forma"
+                    sortKey="method"
+                    sort={sort}
+                    onSort={onSort}
+                    className="hidden lg:table-cell"
+                  />
+                  <SortHeader label="Entrega" sortKey="delivery" sort={sort} onSort={onSort} />
+                  <SortHeader label="Pagamento" sortKey="payment" sort={sort} onSort={onSort} />
+                  <SortHeader
+                    label="Total"
+                    sortKey="total"
+                    sort={sort}
+                    onSort={onSort}
+                    align="right"
+                    className="text-right"
+                  />
                   <Th className="w-20" />
                 </tr>
               </Thead>

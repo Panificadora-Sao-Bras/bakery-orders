@@ -5,8 +5,10 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Pagination } from '@/components/shared/pagination';
 import { usePaged } from '@/lib/use-paged';
+import { useSort, useSorted } from '@/lib/use-sort';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { SortHeader } from '@/components/ui/sort-header';
+import { Table, Td, Thead, Tr } from '@/components/ui/table';
 import { ProductForm } from '@/features/products/product-form';
 import {
   useChangePrice,
@@ -24,7 +26,17 @@ function ProductDetails() {
   const update = useUpdateProduct(id);
   const changePrice = useChangePrice(id);
   const history = usePriceHistory(id, true);
-  const prices = usePaged(history.data, 8);
+  const priceSort = useSort<'since' | 'price' | 'by'>({ key: 'since', dir: 'desc' }, [
+    'since',
+    'price',
+  ]);
+  const sortedPrices = useSorted(history.data, priceSort.sort, {
+    since: (h) => h.effectiveFrom,
+    price: (h) => h.priceCents,
+    by: (h) => h.changedBy.name,
+  });
+  const priceSortProps = { sort: priceSort.sort, onSort: priceSort.toggle };
+  const prices = usePaged(sortedPrices, 8, priceSort.resetKey);
 
   return (
     <>
@@ -74,17 +86,23 @@ function ProductDetails() {
                   <Table>
                     <Thead>
                       <tr>
-                        <Th>Vigente desde</Th>
-                        <Th className="text-right">Preço</Th>
-                        <Th>Alterado por</Th>
+                        <SortHeader label="Vigente desde" sortKey="since" {...priceSortProps} />
+                        <SortHeader
+                          label="Preço"
+                          sortKey="price"
+                          align="right"
+                          className="text-right"
+                          {...priceSortProps}
+                        />
+                        <SortHeader label="Alterado por" sortKey="by" {...priceSortProps} />
                       </tr>
                     </Thead>
                     <tbody>
-                      {prices.items.map((h, i) => (
+                      {prices.items.map((h) => (
                         <Tr key={h.id}>
                           <Td className="text-muted-foreground">
                             {dateTimeBR(h.effectiveFrom)}
-                            {prices.pagination.page === 1 && i === 0 && (
+                            {h.id === history.data?.[0]?.id && (
                               <span className="text-primary ml-2 text-xs font-medium">atual</span>
                             )}
                           </Td>

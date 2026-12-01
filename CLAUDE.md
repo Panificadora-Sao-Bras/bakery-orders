@@ -131,7 +131,7 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 
 ## Interface
 
-- Marca/nome do sistema em `apps/web/src/lib/brand.ts` (hoje "Panificadora São Brás"). Logo
+- Marca/nome do sistema em `apps/web/src/lib/brand.ts` (hoje "São Brás - Pães e Biscoitos"). Logo
   em SVG: `apps/web/public/logo.svg` (também é o favicon); recriação do rótulo da padaria
   (padeiro com chapéu, espigas), não um arquivo oficial: se houver o original, é só trocar.
 - Paleta (tokens em `apps/web/src/index.css`) tirada do rótulo: verde `#2e7d32` (primária,
@@ -164,6 +164,11 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Listas com paginação: pedidos no servidor (`page`/`pageSize`); o resto no cliente com `usePaged`
   (`apps/web/src/lib/use-paged.ts`) + `<Pagination>`. Padrão: 15 por página em telas inteiras, 8 em cards e
   diálogos, 10 nas listas do entregador (celular). Toda lista nova que possa crescer deve paginar.
+- Toda tabela de dados tem ordenação clicável no cabeçalho (`<SortHeader>` em `components/ui/sort-header.tsx`).
+  Listas no cliente: `useSort` + `useSorted` (`apps/web/src/lib/use-sort.ts`), antes do `usePaged` (passe `resetKey`
+  na chave do `usePaged`). Listas paginadas no servidor (pedidos, auditoria): parâmetros `sortBy`/`sortDir` validados com
+  whitelist no schema de `packages/shared`. Painel > "Maiores clientes" abre ordenado por "A receber hoje" (maior primeiro).
+  Fora da regra: tabelas de revisão das importações e itens de um pedido (a ordem delas é a do conteúdo).
 
 ## Comandos
 

@@ -152,12 +152,21 @@ export class OrdersService {
           }
         : {}),
     };
+    const dir = f.sortDir;
+    // Ties fall back to the newest delivery so the order is stable between pages.
+    const newest: Prisma.OrderOrderByWithRelationInput[] = [
+      { deliveryDate: 'desc' },
+      { createdAt: 'desc' },
+    ];
     const orderBy: Prisma.OrderOrderByWithRelationInput[] = {
-      date_desc: [{ deliveryDate: 'desc' as const }, { createdAt: 'desc' as const }],
-      date_asc: [{ deliveryDate: 'asc' as const }, { createdAt: 'asc' as const }],
-      total_desc: [{ totalCents: 'desc' as const }, { deliveryDate: 'desc' as const }],
-      total_asc: [{ totalCents: 'asc' as const }, { deliveryDate: 'desc' as const }],
-    }[f.sort];
+      date: [{ deliveryDate: dir }, { createdAt: dir }],
+      customer: [{ customer: { name: dir } }, ...newest],
+      items: [{ items: { _count: dir } }, ...newest],
+      method: [{ paymentMethod: dir }, ...newest],
+      delivery: [{ deliveryStatus: dir }, ...newest],
+      payment: [{ paymentStatus: dir }, ...newest],
+      total: [{ totalCents: dir }, ...newest],
+    }[f.sortBy];
     const [total, sum, orders] = await this.prisma.$transaction([
       this.prisma.order.count({ where }),
       this.prisma.order.aggregate({

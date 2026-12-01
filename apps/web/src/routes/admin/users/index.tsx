@@ -9,17 +9,29 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SortHeader } from '@/components/ui/sort-header';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useUsers } from '@/features/users/queries';
 import { ROLE_LABEL } from '@/lib/labels';
 import { usePaged } from '@/lib/use-paged';
+import { useSort, useSorted } from '@/lib/use-sort';
 
 export const Route = createFileRoute('/admin/users/')({ component: UsersPage });
 
 function UsersPage() {
   const [inactive, setInactive] = useState(false);
   const { data, isPending, error } = useUsers(inactive);
-  const { items, pagination } = usePaged(data, 15, inactive);
+  const { sort, toggle, resetKey } = useSort<'name' | 'login' | 'role' | 'active'>({
+    key: 'name',
+    dir: 'asc',
+  });
+  const sorted = useSorted(data, sort, {
+    name: (u) => u.name,
+    login: (u) => u.login,
+    role: (u) => ROLE_LABEL[u.role],
+    active: (u) => u.active,
+  });
+  const { items, pagination } = usePaged(sorted, 15, `${inactive}|${resetKey}`);
 
   return (
     <>
@@ -61,10 +73,10 @@ function UsersPage() {
             <Table>
               <Thead>
                 <tr>
-                  <Th>Nome</Th>
-                  <Th>Login</Th>
-                  <Th>Papel</Th>
-                  <Th>Situação</Th>
+                  <SortHeader label="Nome" sortKey="name" sort={sort} onSort={toggle} />
+                  <SortHeader label="Login" sortKey="login" sort={sort} onSort={toggle} />
+                  <SortHeader label="Papel" sortKey="role" sort={sort} onSort={toggle} />
+                  <SortHeader label="Situação" sortKey="active" sort={sort} onSort={toggle} />
                   <Th className="w-24" />
                 </tr>
               </Thead>

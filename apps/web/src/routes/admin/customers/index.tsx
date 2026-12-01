@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SortHeader } from '@/components/ui/sort-header';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useCustomers } from '@/features/customers/queries';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
 import { LIMITS } from '@orders/shared';
 import { useDebounced } from '@/lib/use-debounced';
 import { usePaged } from '@/lib/use-paged';
+import { useSort, useSorted } from '@/lib/use-sort';
 
 export const Route = createFileRoute('/admin/customers/')({ component: CustomersPage });
 
@@ -24,7 +26,16 @@ function CustomersPage() {
   const [paying, setPaying] = useState<{ id: string; name: string } | null>(null);
   const term = useDebounced(search);
   const { data, isPending, error } = useCustomers(term, inactive);
-  const { items, pagination } = usePaged(data, 15, `${term}|${inactive}`);
+  const { sort, toggle, resetKey } = useSort<'name' | 'phone' | 'active'>({
+    key: 'name',
+    dir: 'asc',
+  });
+  const sorted = useSorted(data, sort, {
+    name: (c) => c.name,
+    phone: (c) => c.phone,
+    active: (c) => c.active,
+  });
+  const { items, pagination } = usePaged(sorted, 15, `${term}|${inactive}|${resetKey}`);
 
   return (
     <>
@@ -94,9 +105,15 @@ function CustomersPage() {
             <Table>
               <Thead>
                 <tr>
-                  <Th>Cliente</Th>
-                  <Th className="hidden sm:table-cell">Telefone</Th>
-                  <Th>Situação</Th>
+                  <SortHeader label="Cliente" sortKey="name" sort={sort} onSort={toggle} />
+                  <SortHeader
+                    label="Telefone"
+                    sortKey="phone"
+                    sort={sort}
+                    onSort={toggle}
+                    className="hidden sm:table-cell"
+                  />
+                  <SortHeader label="Situação" sortKey="active" sort={sort} onSort={toggle} />
                   <Th className="w-24" />
                 </tr>
               </Thead>

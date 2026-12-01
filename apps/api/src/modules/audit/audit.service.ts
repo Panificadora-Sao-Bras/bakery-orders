@@ -48,7 +48,14 @@ export class AuditService {
       this.prisma.auditLog.count({ where }),
       this.prisma.auditLog.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [
+          {
+            when: { createdAt: f.sortDir },
+            who: { userLogin: { sort: f.sortDir, nulls: 'last' as const } },
+            what: { action: f.sortDir },
+          }[f.sortBy],
+          { createdAt: 'desc' },
+        ],
         skip: (f.page - 1) * f.pageSize,
         take: f.pageSize,
       }),

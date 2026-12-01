@@ -65,7 +65,11 @@ export const orderFiltersSchema = z.object({
   to: isoDate.optional(), // deliveryDate <=
   minTotalCents: z.coerce.number().int().nonnegative().optional(), // total >=
   maxTotalCents: z.coerce.number().int().nonnegative().optional(), // total <=
-  sort: z.enum(['date_desc', 'date_asc', 'total_desc', 'total_asc']).default('date_desc'),
+  /** Column to sort by (table headers) and direction. Default: newest delivery first. */
+  sortBy: z
+    .enum(['date', 'customer', 'items', 'method', 'delivery', 'payment', 'total'])
+    .default('date'),
+  sortDir: z.enum(['asc', 'desc']).default('desc'),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),
 });

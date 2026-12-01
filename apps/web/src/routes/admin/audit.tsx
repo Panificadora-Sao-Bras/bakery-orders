@@ -8,6 +8,8 @@ import { Pagination } from '@/components/shared/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SortHeader } from '@/components/ui/sort-header';
+import { useSort } from '@/lib/use-sort';
 import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useAudit } from '@/features/audit/queries';
 import { brl, dateTimeBR } from '@/lib/format';
@@ -86,7 +88,12 @@ function Target({ e }: { e: AuditEntry }) {
 
 function AuditPage() {
   const [page, setPage] = useState(1);
-  const { data, isPending, error } = useAudit(page);
+  const { sort, toggle } = useSort<'when' | 'who' | 'what'>({ key: 'when', dir: 'desc' }, ['when']);
+  const { data, isPending, error } = useAudit(page, sort);
+  const onSort = (key: 'when' | 'who' | 'what') => {
+    toggle(key);
+    setPage(1);
+  };
 
   return (
     <>
@@ -115,9 +122,9 @@ function AuditPage() {
             <Table>
               <Thead>
                 <tr>
-                  <Th>Quando</Th>
-                  <Th>Quem</Th>
-                  <Th>O que</Th>
+                  <SortHeader label="Quando" sortKey="when" sort={sort} onSort={onSort} />
+                  <SortHeader label="Quem" sortKey="who" sort={sort} onSort={onSort} />
+                  <SortHeader label="O que" sortKey="what" sort={sort} onSort={onSort} />
                   <Th className="hidden md:table-cell">Detalhes</Th>
                   <Th className="w-28" />
                 </tr>
