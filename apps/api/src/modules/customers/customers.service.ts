@@ -6,7 +6,7 @@ import type {
   CustomerStatement,
   UpdateCustomerInput,
 } from '@orders/shared';
-import { lineCents } from '@orders/shared';
+import { lineCents, matchesSearch } from '@orders/shared';
 import { fromDate, toDate, todayMaceio } from '../../common/dates';
 import { loadOpenOrders, toOpenOrder } from '../payments/open-orders';
 import { paymentInclude, toPayment } from '../payments/payments.mapper';
@@ -27,21 +27,19 @@ const toPublic = (c: Customer) => ({
 export class CustomersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(q: string | undefined, includeInactive: boolean) {
-    const term = q?.trim();
-    const where: Prisma.CustomerWhereInput = {
-      ...(includeInactive ? {} : { active: true }),
-      ...(term
-        ? {
-            OR: [
-              { name: { contains: term, mode: 'insensitive' } },
-              { phone: { contains: term, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-    };
+  /**
+   * `status` filters by situation. The text search ignores case and accents and needs every word
+   * to appear in the name, phone, address or notes (so "maria centro" works); phones match
+   * however they were typed.
+   */
+  async list(q: string | undefined, status: 'active' | 'inactive' | 'all' = 'active') {
+    const where: Prisma.CustomerWhereInput =
+      status === 'all' ? {} : { active: status === 'active' };
     const customers = await this.prisma.customer.findMany({ where, orderBy: { name: 'asc' } });
-    return customers.map(toPublic);
+    const term = q?.trim();
+    return customers
+      .filter((c) => !term || matchesSearch(term, [c.name, c.phone, c.address, c.notes]))
+      .map(toPublic);
   }
 
   async find(id: string, activeOnly: boolean) {

@@ -10,13 +10,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SortHeader } from '@/components/ui/sort-header';
-import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { LinkTr, Table, Td, Th, Thead } from '@/components/ui/table';
 import { OrderFiltersBar } from '@/features/orders/order-filters-bar';
 import { useOrders, type ListFilters } from '@/features/orders/queries';
-import { brl, dateBR } from '@/lib/format';
+import { bags, brl, dateBR } from '@/lib/format';
 import { nextSort } from '@/lib/use-sort';
 
 const searchSchema = z.object({
+  q: z.string().optional(),
   customerId: z.string().optional(),
   deliveryStatus: z.enum(['PENDING', 'DELIVERED', 'CANCELED']).optional(),
   paymentStatus: z.enum(['PENDING', 'PARTIAL', 'PAID']).optional(),
@@ -42,7 +43,7 @@ function OrdersPage() {
   const { data, isPending, error } = useOrders(filters);
   const sort = { key: filters.sortBy ?? 'date', dir: filters.sortDir ?? 'desc' };
   const onSort = (key: NonNullable<ListFilters['sortBy']>) => {
-    const next = nextSort(sort, key, ['date', 'total']);
+    const next = nextSort(sort, key, ['date', 'items', 'total']);
     void navigate({
       search: (s: object) => ({ ...s, sortBy: next.key, sortDir: next.dir, page: 1 }) as never,
     });
@@ -98,6 +99,14 @@ function OrdersPage() {
                   <SortHeader label="Entrega" sortKey="delivery" sort={sort} onSort={onSort} />
                   <SortHeader label="Pagamento" sortKey="payment" sort={sort} onSort={onSort} />
                   <SortHeader
+                    label="Quantidade"
+                    sortKey="items"
+                    sort={sort}
+                    onSort={onSort}
+                    align="right"
+                    className="text-right"
+                  />
+                  <SortHeader
                     label="Total"
                     sortKey="total"
                     sort={sort}
@@ -110,7 +119,10 @@ function OrdersPage() {
               </Thead>
               <tbody>
                 {data.items.map((p) => (
-                  <Tr key={p.id} className="hover:bg-muted/40">
+                  <LinkTr
+                    key={p.id}
+                    onOpen={() => void navigate({ to: '/admin/orders/$id', params: { id: p.id } })}
+                  >
                     <Td className="whitespace-nowrap tabular-nums">{dateBR(p.deliveryDate)}</Td>
                     <Td>
                       <p className="font-medium">{p.customer.name}</p>
@@ -129,6 +141,13 @@ function OrdersPage() {
                     <Td>
                       <PaymentBadge status={p.paymentStatus} />
                     </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {p.type === 'OPENING_BALANCE' ? (
+                        <span className="text-muted-foreground">—</span>
+                      ) : (
+                        bags(p.quantity)
+                      )}
+                    </Td>
                     <Td className="text-right font-medium tabular-nums">
                       {brl(p.totalCents)}
                       {p.paidCents > 0 && p.paidCents < p.totalCents && (
@@ -144,7 +163,7 @@ function OrdersPage() {
                         </Link>
                       </Button>
                     </Td>
-                  </Tr>
+                  </LinkTr>
                 ))}
               </tbody>
             </Table>

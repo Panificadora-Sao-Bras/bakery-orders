@@ -7,6 +7,10 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Pagination } from '@/components/shared/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { ClearFilters, SearchInput } from '@/components/shared/filters';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Select } from '@/components/ui/input';
+import { useDebounced } from '@/lib/use-debounced';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SortHeader } from '@/components/ui/sort-header';
 import { useSort } from '@/lib/use-sort';
@@ -89,7 +93,27 @@ function Target({ e }: { e: AuditEntry }) {
 function AuditPage() {
   const [page, setPage] = useState(1);
   const { sort, toggle } = useSort<'when' | 'who' | 'what'>({ key: 'when', dir: 'desc' }, ['when']);
-  const { data, isPending, error } = useAudit(page, sort);
+  const [search, setSearch] = useState('');
+  const [action, setAction] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const q = useDebounced(search);
+  const { data, isPending, error } = useAudit({
+    page,
+    sort,
+    q: q.trim() || undefined,
+    action: action || undefined,
+    from: from || undefined,
+    to: to || undefined,
+  });
+  const filtered = !!(search || action || from || to);
+  // Any new filter goes back to the first page.
+  const filter =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v);
+      setPage(1);
+    };
   const onSort = (key: 'when' | 'who' | 'what') => {
     toggle(key);
     setPage(1);
@@ -102,6 +126,43 @@ function AuditPage() {
         description="Quem fez o quê e quando. O registro guarda só identificadores e nomes de campos, nunca os dados pessoais."
       />
       <Card>
+        <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+          <SearchInput
+            className="min-w-60"
+            placeholder="Buscar por usuário (login) ou ação"
+            value={search}
+            onChange={filter(setSearch)}
+          />
+          <div className="w-64">
+            <Select
+              aria-label="Ação"
+              value={action}
+              onChange={(e) => filter(setAction)(e.target.value)}
+            >
+              <option value="">Ação: todas</option>
+              {Object.entries(AUDIT_ACTION_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <DatePicker aria-label="De" value={from} onChange={filter(setFrom)} />
+            <span className="text-muted-foreground text-sm">até</span>
+            <DatePicker aria-label="Até" value={to} onChange={filter(setTo)} />
+          </div>
+          <ClearFilters
+            active={filtered}
+            onClear={() => {
+              setSearch('');
+              setAction('');
+              setFrom('');
+              setTo('');
+              setPage(1);
+            }}
+          />
+        </div>
         {isPending && (
           <div className="flex flex-col gap-2 p-4">
             <Skeleton className="h-10" />
@@ -113,8 +174,12 @@ function AuditPage() {
         {data && data.items.length === 0 && (
           <EmptyState
             icon={ScrollText}
-            title="Nenhum registro ainda"
-            description="As ações dos usuários passam a aparecer aqui."
+            title={filtered ? 'Nenhum registro encontrado' : 'Nenhum registro ainda'}
+            description={
+              filtered
+                ? 'Ajuste ou limpe os filtros.'
+                : 'As ações dos usuários passam a aparecer aqui.'
+            }
           />
         )}
         {data && data.items.length > 0 && (

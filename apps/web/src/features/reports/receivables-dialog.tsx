@@ -5,7 +5,9 @@ import type { Receivables } from '@orders/shared';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { ClearFilters, SearchInput } from '@/components/shared/filters';
 import { Pagination } from '@/components/shared/pagination';
+import { matchesSearch } from '@orders/shared';
 import { usePaged } from '@/lib/use-paged';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
@@ -135,7 +137,9 @@ export function ReceivablesDialog({
 }) {
   const { money: brl } = useHideValues();
   const { data, isPending, error } = useReceivables(customerIds, mode !== null);
-  const debtors = usePaged(data?.customers, 8, customerIds.join(','));
+  const [search, setSearch] = useState('');
+  const found = data?.customers.filter((c) => matchesSearch(search, [c.name, c.phone]));
+  const debtors = usePaged(found, 8, `${customerIds.join(',')}|${search}`);
 
   return (
     <Dialog open={mode !== null} onOpenChange={(o) => !o && onClose()}>
@@ -148,6 +152,16 @@ export function ReceivablesDialog({
               ` · ${plural(data.totals.customerCount, 'cliente', 'clientes')} · ${brl(data.totals.receivableCents)}`}
           </DialogDescription>
         </div>
+        {data && data.customers.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b px-5 py-3">
+            <SearchInput
+              placeholder="Buscar por nome ou telefone"
+              value={search}
+              onChange={setSearch}
+            />
+            <ClearFilters active={!!search} onClear={() => setSearch('')} />
+          </div>
+        )}
         <div className="overflow-y-auto">
           {isPending && (
             <div className="flex flex-col gap-2 p-5">
@@ -163,6 +177,9 @@ export function ReceivablesDialog({
               description="Não há saldo em aberto para os clientes selecionados."
             />
           )}
+          {data && data.customers.length > 0 && found?.length === 0 && (
+            <p className="text-muted-foreground p-5 text-sm">Nenhum cliente encontrado.</p>
+          )}
           {data && data.customers.length > 0 && (
             <ul>
               {debtors.items.map((c) => (
@@ -171,7 +188,7 @@ export function ReceivablesDialog({
             </ul>
           )}
         </div>
-        {data && data.customers.length > 0 && <Pagination {...debtors.pagination} />}
+        {data && (found?.length ?? 0) > 0 && <Pagination {...debtors.pagination} />}
       </DialogContent>
     </Dialog>
   );

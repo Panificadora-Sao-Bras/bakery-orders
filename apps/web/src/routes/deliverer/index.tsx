@@ -6,9 +6,11 @@ import { Pagination } from '@/components/shared/pagination';
 import { DeliveryBadge, PaymentBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { SearchInput } from '@/components/shared/filters';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDebounced } from '@/lib/use-debounced';
 import { useOrders } from '@/features/orders/queries';
-import { addDays, brl, dateBR, todayISO, plural } from '@/lib/format';
+import { addDays, brl, dateBR, todayISO, plural, bags } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/deliverer/')({ component: MyOrders });
@@ -22,10 +24,13 @@ const PERIODS = [
 function MyOrders() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('hoje');
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const q = useDebounced(search);
   const today = todayISO();
   const { data, isPending, error } = useOrders({
     from: period === 'hoje' ? today : period === '7d' ? addDays(today, -6) : undefined,
     to: period === 'todos' ? undefined : today,
+    q: q.trim() || undefined,
     page,
     pageSize: 15,
   });
@@ -57,6 +62,16 @@ function MyOrders() {
         ))}
       </div>
 
+      <SearchInput
+        className="[&_input]:h-10"
+        placeholder="Buscar por cliente, produto ou data"
+        value={search}
+        onChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+      />
+
       {data && data.items.length > 0 && (
         <Card className="bg-primary text-primary-foreground flex items-center justify-between border-0 p-4">
           <div>
@@ -83,13 +98,19 @@ function MyOrders() {
           <EmptyState
             icon={ClipboardList}
             title="Nenhum pedido por aqui"
-            description="Quando você registrar uma entrega, ela aparece nesta lista."
+            description={
+              q.trim()
+                ? 'Nenhum pedido encontrado para essa busca.'
+                : 'Quando você registrar uma entrega, ela aparece nesta lista.'
+            }
             action={
-              <Button asChild>
-                <Link to="/deliverer/new">
-                  <Plus /> Registrar pedido
-                </Link>
-              </Button>
+              q.trim() ? undefined : (
+                <Button asChild>
+                  <Link to="/deliverer/new">
+                    <Plus /> Registrar pedido
+                  </Link>
+                </Button>
+              )
             }
           />
         </Card>
@@ -102,7 +123,7 @@ function MyOrders() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{p.customer.name}</p>
                   <p className="text-muted-foreground mt-0.5 text-xs">
-                    {dateBR(p.deliveryDate)} · {plural(p.itemCount, 'item', 'itens')}
+                    {dateBR(p.deliveryDate)} · {bags(p.quantity)}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <DeliveryBadge status={p.deliveryStatus} />

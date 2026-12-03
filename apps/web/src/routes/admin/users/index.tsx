@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Pencil, Plus, UserCog } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -8,10 +8,13 @@ import { ActiveBadge } from '@/components/shared/status-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ClearFilters, SearchInput } from '@/components/shared/filters';
+import { Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SortHeader } from '@/components/ui/sort-header';
-import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { LinkTr, Table, Td, Th, Thead } from '@/components/ui/table';
 import { useUsers } from '@/features/users/queries';
+import { matchesSearch, type Role } from '@orders/shared';
 import { ROLE_LABEL } from '@/lib/labels';
 import { usePaged } from '@/lib/use-paged';
 import { useSort, useSorted } from '@/lib/use-sort';
@@ -19,8 +22,18 @@ import { useSort, useSorted } from '@/lib/use-sort';
 export const Route = createFileRoute('/admin/users/')({ component: UsersPage });
 
 function UsersPage() {
-  const [inactive, setInactive] = useState(false);
-  const { data, isPending, error } = useUsers(inactive);
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [role, setRole] = useState<Role | ''>('');
+  const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
+  const { data: all, isPending, error } = useUsers(status !== 'active');
+  const data = all?.filter(
+    (u) =>
+      (status === 'all' || u.active === (status === 'active')) &&
+      (!role || u.role === role) &&
+      matchesSearch(search, [u.name, u.login, ROLE_LABEL[u.role]]),
+  );
+  const filtered = status !== 'active' || !!search || !!role;
   const { sort, toggle, resetKey } = useSort<'name' | 'login' | 'role' | 'active'>({
     key: 'name',
     dir: 'asc',
@@ -31,7 +44,7 @@ function UsersPage() {
     role: (u) => ROLE_LABEL[u.role],
     active: (u) => u.active,
   });
-  const { items, pagination } = usePaged(sorted, 15, `${inactive}|${resetKey}`);
+  const { items, pagination } = usePaged(sorted, 15, `${search}|${role}|${status}|${resetKey}`);
 
   return (
     <>
@@ -47,16 +60,46 @@ function UsersPage() {
         }
       />
       <Card>
-        <div className="flex items-center justify-end border-b px-4 py-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="accent-primary size-4"
-              checked={inactive}
-              onChange={(e) => setInactive(e.target.checked)}
-            />
-            Mostrar inativos
-          </label>
+        <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+          <SearchInput
+            className="min-w-60"
+            placeholder="Buscar por nome ou login"
+            value={search}
+            onChange={setSearch}
+          />
+          <div className="w-44">
+            <Select
+              aria-label="Papel"
+              value={role}
+              onChange={(e) => setRole(e.target.value as Role | '')}
+            >
+              <option value="">Papel: todos</option>
+              {Object.entries(ROLE_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="w-44">
+            <Select
+              aria-label="Situação"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as typeof status)}
+            >
+              <option value="active">Situação: ativos</option>
+              <option value="inactive">Situação: inativos</option>
+              <option value="all">Situação: todos</option>
+            </Select>
+          </div>
+          <ClearFilters
+            active={filtered}
+            onClear={() => {
+              setSearch('');
+              setRole('');
+              setStatus('active');
+            }}
+          />
         </div>
         {isPending && (
           <div className="flex flex-col gap-2 p-4">
@@ -66,7 +109,11 @@ function UsersPage() {
         )}
         {error && <p className="text-destructive p-4 text-sm">{error.message}</p>}
         {data && data.length === 0 && (
-          <EmptyState icon={UserCog} title="Nenhum usuário encontrado" />
+          <EmptyState
+            icon={UserCog}
+            title="Nenhum usuário encontrado"
+            description={filtered ? 'Tente outro termo de busca ou limpe os filtros.' : undefined}
+          />
         )}
         {data && data.length > 0 && (
           <>
@@ -82,7 +129,10 @@ function UsersPage() {
               </Thead>
               <tbody>
                 {items.map((u) => (
-                  <Tr key={u.id}>
+                  <LinkTr
+                    key={u.id}
+                    onOpen={() => void navigate({ to: '/admin/users/$id', params: { id: u.id } })}
+                  >
                     <Td className="font-medium">{u.name}</Td>
                     <Td className="text-muted-foreground">@{u.login}</Td>
                     <Td>
@@ -100,7 +150,7 @@ function UsersPage() {
                         </Link>
                       </Button>
                     </Td>
-                  </Tr>
+                  </LinkTr>
                 ))}
               </tbody>
             </Table>

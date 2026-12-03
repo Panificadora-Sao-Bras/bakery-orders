@@ -37,3 +37,6 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 
 /** 49.5 -> "49,5", 20 -> "20" (quantities come in halves). */
 export const qty = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** "8 bolsas", "1 bolsa", "2,5 bolsas" (quantities come in halves). */
+export const bags = (n: number) => `${qty(n)} ${n === 1 ? 'bolsa' : 'bolsas'}`;

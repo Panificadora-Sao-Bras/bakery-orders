@@ -11,13 +11,13 @@ import { api, qs } from '@/lib/api';
 
 const baseKey = ['customers'] as const;
 
-export const useCustomers = (search = '', inactive = false) =>
+export type CustomerStatus = 'active' | 'inactive' | 'all';
+
+/** `status` only applies to ADMIN: the API always returns just the active ones to deliverers. */
+export const useCustomers = (search = '', status: CustomerStatus = 'active') =>
   useQuery({
-    queryKey: [...baseKey, 'list', { search, inactive }],
-    queryFn: () =>
-      api<Customer[]>(
-        `/customers${qs({ q: search.trim() || undefined, inactive: inactive || undefined })}`,
-      ),
+    queryKey: [...baseKey, 'list', { search, status }],
+    queryFn: () => api<Customer[]>(`/customers${qs({ q: search.trim() || undefined, status })}`),
   });
 
 export const useCustomer = (id: string) =>

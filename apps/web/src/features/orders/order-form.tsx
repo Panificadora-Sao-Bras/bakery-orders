@@ -30,6 +30,8 @@ import { uuid } from '@/lib/uuid';
 import { useCreateOrder } from './queries';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['CASH', 'PIX', 'CARD', 'ON_CREDIT'];
+// Most sales are on credit and registered after the delivery, so the form starts that way.
+const DEFAULT_METHOD: PaymentMethod = 'ON_CREDIT';
 
 /**
  * Order creation. Same form for admin and deliverer: the deliverer registers the
@@ -39,20 +41,25 @@ const PAYMENT_METHODS: PaymentMethod[] = ['CASH', 'PIX', 'CARD', 'ON_CREDIT'];
 export function OrderForm({
   mode,
   onCreated,
+  onCancel,
 }: {
   mode: 'admin' | 'entregador';
   onCreated: (p: Order) => void;
+  /** "Cancelar": leaves the form without saving. */
+  onCancel: () => void;
 }) {
   const inField = mode === 'entregador';
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [deliveryDate, setDeliveryDate] = useState(todayISO);
-  const [method, setMethod] = useState<PaymentMethod>('CASH');
-  const [delivered, setDelivered] = useState(inField);
-  const [paid, setPaid] = useState(inField);
+  const [method, setMethod] = useState<PaymentMethod>(DEFAULT_METHOD);
+  const [delivered, setDelivered] = useState(true);
+  const [paid, setPaid] = useState(false); // the default method is on credit
   const [notes, setNotes] = useState('');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const orderIdRef = useRef(uuid()); // evita duplicar em duplo clique/reenvio
+  // "Adicionar mais": after saving, the form starts over instead of leaving the page.
+  const [addMore, setAddMore] = useState(false);
 
   const products = useProducts();
   const create = useCreateOrder();
@@ -102,7 +109,23 @@ export function OrderForm({
     create.mutate(parsed.data, {
       onSuccess: (p) => {
         toast.success('Pedido registrado');
-        onCreated(p);
+        if (!addMore) {
+          onCreated(p);
+          return;
+        }
+        // Same as opening a fresh "Novo pedido": every field back to its starting value.
+        orderIdRef.current = uuid();
+        setCustomer(null);
+        setDeliveryDate(todayISO());
+        setMethod(DEFAULT_METHOD);
+        setDelivered(true);
+        setPaid(false);
+        setNotes('');
+        setQuantities({});
+        setDrafts({});
+        setErrors({});
+        create.reset();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       },
     });
   }
@@ -313,9 +336,25 @@ export function OrderForm({
           </p>
           <p className="text-xl font-semibold tabular-nums">{brl(total)}</p>
         </div>
-        <Button type="submit" size="lg" disabled={create.isPending}>
-          {create.isPending ? 'Registrando…' : 'Registrar pedido'}
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="accent-primary size-4"
+              checked={addMore}
+              onChange={(e) => setAddMore(e.target.checked)}
+            />
+            Adicionar mais
+          </label>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="lg" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button type="submit" size="lg" disabled={create.isPending}>
+              {create.isPending ? 'Registrando…' : 'Registrar pedido'}
+            </Button>
+          </div>
+        </div>
       </div>
     </form>
   );

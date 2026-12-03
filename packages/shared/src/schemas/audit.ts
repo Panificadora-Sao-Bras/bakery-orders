@@ -1,9 +1,16 @@
 import { z } from 'zod';
+import { isoDate } from './common';
 
 export const auditFiltersSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),
   entity: z.string().max(40).optional(),
+  /** Exact action (e.g. payment.void). */
+  action: z.string().max(40).optional(),
+  /** Free text: user login or action. */
+  q: z.string().trim().max(60).optional(),
+  from: isoDate.optional(), // day of the entry >=
+  to: isoDate.optional(), // day of the entry <=
   /** Column to sort by (table headers) and direction. Default: most recent first. */
   sortBy: z.enum(['when', 'who', 'what']).default('when'),
   sortDir: z.enum(['asc', 'desc']).default('desc'),

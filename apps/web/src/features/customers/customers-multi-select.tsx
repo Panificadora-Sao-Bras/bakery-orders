@@ -16,7 +16,7 @@ export function CustomersMultiSelect({
   value: string[];
   onChange: (ids: string[]) => void;
 }) {
-  const { data } = useCustomers('', true);
+  const { data } = useCustomers('', 'all');
   const label =
     value.length === 0
       ? 'Todos os clientes'

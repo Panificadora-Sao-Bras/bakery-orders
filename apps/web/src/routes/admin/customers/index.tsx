@@ -1,19 +1,19 @@
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Banknote, Eye, Plus, Search, Users } from 'lucide-react';
+import { Banknote, Eye, Plus, Users } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Pagination } from '@/components/shared/pagination';
 import { PageHeader } from '@/components/shared/page-header';
 import { ActiveBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { ClearFilters, SearchInput } from '@/components/shared/filters';
+import { Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SortHeader } from '@/components/ui/sort-header';
-import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { useCustomers } from '@/features/customers/queries';
+import { LinkTr, Table, Td, Th, Thead } from '@/components/ui/table';
+import { useCustomers, type CustomerStatus } from '@/features/customers/queries';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
-import { LIMITS } from '@orders/shared';
 import { useDebounced } from '@/lib/use-debounced';
 import { usePaged } from '@/lib/use-paged';
 import { useSort, useSorted } from '@/lib/use-sort';
@@ -22,10 +22,11 @@ export const Route = createFileRoute('/admin/customers/')({ component: Customers
 
 function CustomersPage() {
   const [search, setSearch] = useState('');
-  const [inactive, setInactive] = useState(false);
+  const navigate = useNavigate();
+  const [status, setStatus] = useState<CustomerStatus>('active');
   const [paying, setPaying] = useState<{ id: string; name: string } | null>(null);
   const term = useDebounced(search);
-  const { data, isPending, error } = useCustomers(term, inactive);
+  const { data, isPending, error } = useCustomers(term, status);
   const { sort, toggle, resetKey } = useSort<'name' | 'phone' | 'active'>({
     key: 'name',
     dir: 'asc',
@@ -35,7 +36,7 @@ function CustomersPage() {
     phone: (c) => c.phone,
     active: (c) => c.active,
   });
-  const { items, pagination } = usePaged(sorted, 15, `${term}|${inactive}|${resetKey}`);
+  const { items, pagination } = usePaged(sorted, 15, `${term}|${status}|${resetKey}`);
 
   return (
     <>
@@ -52,25 +53,30 @@ function CustomersPage() {
       />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-          <div className="relative min-w-60 flex-1">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input
-              className="pl-9"
-              maxLength={LIMITS.search}
-              placeholder="Buscar por nome ou telefone"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+          <SearchInput
+            className="min-w-60"
+            placeholder="Buscar por nome, telefone, endereço ou observação"
+            value={search}
+            onChange={setSearch}
+          />
+          <div className="w-44">
+            <Select
+              aria-label="Situação"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as CustomerStatus)}
+            >
+              <option value="active">Situação: ativos</option>
+              <option value="inactive">Situação: inativos</option>
+              <option value="all">Situação: todos</option>
+            </Select>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="accent-primary size-4"
-              checked={inactive}
-              onChange={(e) => setInactive(e.target.checked)}
-            />
-            Mostrar inativos
-          </label>
+          <ClearFilters
+            active={!!search || status !== 'active'}
+            onClear={() => {
+              setSearch('');
+              setStatus('active');
+            }}
+          />
         </div>
         {isPending && (
           <div className="flex flex-col gap-2 p-4">
@@ -83,14 +89,19 @@ function CustomersPage() {
         {data && data.length === 0 && (
           <EmptyState
             icon={Users}
-            title={term ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}
+            title={
+              term || status !== 'active'
+                ? 'Nenhum cliente encontrado'
+                : 'Nenhum cliente cadastrado'
+            }
             description={
-              term
-                ? 'Tente outro termo de busca.'
+              term || status !== 'active'
+                ? 'Tente outro termo de busca ou limpe os filtros.'
                 : 'Cadastre o primeiro cliente para começar a registrar pedidos.'
             }
             action={
-              !term && (
+              !term &&
+              status === 'active' && (
                 <Button asChild>
                   <Link to="/admin/customers/new">
                     <Plus /> Novo cliente
@@ -119,7 +130,12 @@ function CustomersPage() {
               </Thead>
               <tbody>
                 {items.map((c) => (
-                  <Tr key={c.id}>
+                  <LinkTr
+                    key={c.id}
+                    onOpen={() =>
+                      void navigate({ to: '/admin/customers/$id', params: { id: c.id } })
+                    }
+                  >
                     <Td>
                       <p className="font-medium">{c.name}</p>
                       {c.address && (
@@ -148,7 +164,7 @@ function CustomersPage() {
                         </Button>
                       </div>
                     </Td>
-                  </Tr>
+                  </LinkTr>
                 ))}
               </tbody>
             </Table>

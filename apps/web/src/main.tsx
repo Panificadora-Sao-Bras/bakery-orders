@@ -20,7 +20,20 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster
+        position="top-right"
+        closeButton
+        toastOptions={{
+          classNames: {
+            toast: 'font-sans',
+            title: 'font-medium',
+            success: '[&_[data-icon]]:text-success',
+            error: '[&_[data-icon]]:text-destructive',
+            warning: '[&_[data-icon]]:text-warning',
+            info: '[&_[data-icon]]:text-info',
+          },
+        }}
+      />
     </QueryClientProvider>
   </StrictMode>,
 );

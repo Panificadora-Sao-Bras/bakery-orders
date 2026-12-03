@@ -43,7 +43,29 @@ export class AuditService {
   }
 
   async list(f: AuditFilters): Promise<AuditPage> {
-    const where: Prisma.AuditLogWhereInput = f.entity ? { entity: f.entity } : {};
+    const where: Prisma.AuditLogWhereInput = {
+      ...(f.entity ? { entity: f.entity } : {}),
+      ...(f.action ? { action: f.action } : {}),
+      ...(f.q
+        ? {
+            OR: [
+              { userLogin: { contains: f.q, mode: 'insensitive' } },
+              { action: { contains: f.q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+      ...(f.from || f.to
+        ? {
+            createdAt: {
+              // Days in the business timezone (Maceio, UTC-3, no DST).
+              ...(f.from ? { gte: new Date(`${f.from}T03:00:00.000Z`) } : {}),
+              ...(f.to
+                ? { lt: new Date(new Date(`${f.to}T03:00:00.000Z`).getTime() + 86400000) }
+                : {}),
+            },
+          }
+        : {}),
+    };
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.auditLog.count({ where }),
       this.prisma.auditLog.findMany({

@@ -84,3 +84,22 @@
     cursor: pointer;
   }
 }
+
+/* Toasts (sonner) in the system's look: white card, cream border, same radius and shadow as Card;
+   only the icon carries the success/error/warning/info color. */
+[data-sonner-toaster] {
+  --normal-bg: var(--card);
+  --normal-border: var(--border);
+  --normal-text: var(--foreground);
+  --border-radius: 0.75rem;
+  font-family: var(--font-sans);
+}
+[data-sonner-toast] {
+  font-size: 0.875rem;
+  box-shadow: 0 4px 16px rgba(43, 33, 24, 0.1);
+}
+[data-sonner-toast] [data-close-button] {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}

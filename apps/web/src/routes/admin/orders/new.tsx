@@ -12,6 +12,7 @@ function NewOrder() {
       <OrderForm
         mode="admin"
         onCreated={(p) => void navigate({ to: '/admin/orders/$id', params: { id: p.id } })}
+        onCancel={() => void navigate({ to: '/admin/orders' })}
       />
     </>
   );

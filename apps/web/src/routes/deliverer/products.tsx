@@ -1,4 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useState } from 'react';
+import { matchesSearch } from '@orders/shared';
+import { SearchInput } from '@/components/shared/filters';
 import { Package } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Card } from '@/components/ui/card';
@@ -11,18 +14,31 @@ import { Pagination } from '@/components/shared/pagination';
 export const Route = createFileRoute('/deliverer/products')({ component: ProductsLookup });
 
 function ProductsLookup() {
-  const { data, isPending } = useProducts();
-  const { items, pagination } = usePaged(data, 10);
+  const [search, setSearch] = useState('');
+  const { data: all, isPending } = useProducts();
+  const data = all?.filter((p) => matchesSearch(search, [p.name, p.description, p.unit]));
+  const { items, pagination } = usePaged(data, 10, search);
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Produtos</h1>
         <p className="text-muted-foreground text-sm">Preços vigentes.</p>
       </div>
+      {all && all.length > 0 && (
+        <SearchInput
+          className="[&_input]:h-10"
+          placeholder="Buscar produto"
+          value={search}
+          onChange={setSearch}
+        />
+      )}
       {isPending && <Skeleton className="h-32" />}
       {data?.length === 0 && (
         <Card>
-          <EmptyState icon={Package} title="Nenhum produto ativo" />
+          <EmptyState
+            icon={Package}
+            title={all?.length ? 'Nenhum produto encontrado' : 'Nenhum produto ativo'}
+          />
         </Card>
       )}
       <Card className="divide-y">

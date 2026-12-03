@@ -161,3 +161,70 @@ export interface ClientStatement {
   /** The message ready to paste on WhatsApp. */
   text: string;
 }
+
+/** Age bands of the open balance, counted from the order's delivery date (there is no due date). */
+export const AGING_BANDS = [
+  { key: 'd0_7', label: 'Até 7 dias', minDays: 0, maxDays: 7 },
+  { key: 'd8_30', label: '8 a 30 dias', minDays: 8, maxDays: 30 },
+  { key: 'd31_60', label: '31 a 60 dias', minDays: 31, maxDays: 60 },
+  { key: 'd61_plus', label: 'Mais de 60 dias', minDays: 61, maxDays: null },
+] as const;
+
+/** Open balance TODAY split by how old each open order is. */
+export interface ReceivableAging {
+  bands: {
+    key: (typeof AGING_BANDS)[number]['key'];
+    label: string;
+    receivableCents: number;
+    orderCount: number;
+    customerCount: number;
+  }[];
+  totalCents: number;
+  /** Age in days of the oldest open order; null when nothing is open. */
+  oldestDays: number | null;
+}
+
+interface Change {
+  current: number;
+  previous: number | null;
+}
+
+/**
+ * "Métricas" tab (CANCELED orders out of everything):
+ * - comparison: the period vs the one right before it with the same length (null for "Tudo")
+ * - weekdays: average bags per weekday (total bags / how many of that weekday the period has)
+ * - weekly: bags per week (Monday start), last 26 weeks of the period
+ * - payment: avgDaysToPay = days between delivery and payment, weighted by value, over the payments
+ *   of the period; creditShare = share of the invoiced value sold ON_CREDIT
+ * - atRisk (not period-based): active customers whose silence is at least twice their usual gap
+ *   between orders (and 7+ days), up to 120 days
+ */
+export interface Metrics {
+  period: { from: string; to: string };
+  previous: { from: string; to: string } | null;
+  comparison: {
+    invoicedCents: Change;
+    receivedCents: Change;
+    bags: Change;
+    orderCount: Change;
+    /** Customers with at least one order in the period. */
+    buyerCount: Change;
+  };
+  /** weekday: 0 = Sunday ... 6 = Saturday. */
+  weekdays: { weekday: number; bags: number; avgBags: number; days: number }[];
+  weekly: { weekStart: string; bags: number }[];
+  payment: {
+    avgDaysToPay: number | null;
+    creditShare: number | null;
+    creditCents: number;
+    invoicedCents: number;
+  };
+  atRisk: {
+    customerId: string;
+    name: string;
+    phone: string | null;
+    lastOrderDate: string;
+    daysSince: number;
+    avgGapDays: number;
+  }[];
+}

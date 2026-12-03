@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Banknote, Landmark, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -8,9 +8,12 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ClearFilters, SearchInput } from '@/components/shared/filters';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SortHeader } from '@/components/ui/sort-header';
-import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { LinkTr, Table, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { OpeningBalanceDialog } from '@/features/payments/opening-balance-dialog';
 import { openOrderLabel } from '@/features/payments/order-label';
 import { PaymentDialog } from '@/features/payments/payment-dialog';
@@ -20,6 +23,7 @@ import { RECEIVED_METHOD_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { useHelp } from '@/lib/use-help';
 import { useSort, useSorted } from '@/lib/use-sort';
+import { matchesSearch } from '@orders/shared';
 import { useCustomerStatement } from './queries';
 
 const PAGE_SIZE = 8;
@@ -32,7 +36,16 @@ export function CustomerAccount({
   customerId: string;
   customerName: string;
 }) {
+  const navigate = useNavigate();
   const { data, isPending, error } = useCustomerStatement(customerId);
+  // Filters of the two tables (dates for open orders; text, method and state for payments).
+  const [oFrom, setOFrom] = useState('');
+  const [oTo, setOTo] = useState('');
+  const [pText, setPText] = useState('');
+  const [pMethod, setPMethod] = useState('');
+  const [pState, setPState] = useState<'' | 'valid' | 'voided'>('');
+  const [pFrom, setPFrom] = useState('');
+  const [pTo, setPTo] = useState('');
   const voidPayment = useVoidPayment();
   const { on: showHelp } = useHelp();
   const [paying, setPaying] = useState(false);
@@ -71,9 +84,21 @@ export function CustomerAccount({
     setPage(1);
   };
 
-  const paymentCount = data?.payments.length ?? 0;
+  const inRange = (d: string, from: string, to: string) => (!from || d >= from) && (!to || d <= to);
+  const shownOrders = sortedOrders?.filter((o) => inRange(o.deliveryDate, oFrom, oTo));
+  const shownPayments = sortedPayments?.filter(
+    (p) =>
+      inRange(p.paidOn, pFrom, pTo) &&
+      (!pMethod || p.method === pMethod) &&
+      (!pState || (pState === 'voided') === !!p.voidedAt) &&
+      matchesSearch(pText, [p.notes, RECEIVED_METHOD_LABEL[p.method], dateBR(p.paidOn)]),
+  );
+  const ordersFiltered = !!(oFrom || oTo);
+  const paymentsFiltered = !!(pText || pMethod || pState || pFrom || pTo);
+
+  const paymentCount = shownPayments?.length ?? 0;
   // Voiding or refetching can shrink the list: never sit on a page that no longer exists.
-  const openCount = data?.openOrders.length ?? 0;
+  const openCount = shownOrders?.length ?? 0;
   const safeOrdersPage = Math.min(ordersPage, Math.max(1, Math.ceil(openCount / PAGE_SIZE)));
   const safePage = Math.min(page, Math.max(1, Math.ceil(paymentCount / PAGE_SIZE)));
 
@@ -117,8 +142,41 @@ export function CustomerAccount({
                   quita primeiro o pedido mais antigo, depois o seguinte, e assim por diante.
                 </p>
               )}
+              {data.openOrders.length > 0 && (
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <DatePicker
+                    aria-label="Pedidos de"
+                    className="w-40"
+                    value={oFrom}
+                    onChange={(v) => {
+                      setOFrom(v);
+                      setOrdersPage(1);
+                    }}
+                  />
+                  <span className="text-muted-foreground text-sm">até</span>
+                  <DatePicker
+                    aria-label="Pedidos até"
+                    className="w-40"
+                    value={oTo}
+                    onChange={(v) => {
+                      setOTo(v);
+                      setOrdersPage(1);
+                    }}
+                  />
+                  <ClearFilters
+                    active={ordersFiltered}
+                    onClear={() => {
+                      setOFrom('');
+                      setOTo('');
+                      setOrdersPage(1);
+                    }}
+                  />
+                </div>
+              )}
               {data.openOrders.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Nenhum pedido em aberto.</p>
+              ) : openCount === 0 ? (
+                <p className="text-muted-foreground text-sm">Nenhum pedido neste período.</p>
               ) : (
                 <div className="overflow-hidden rounded-lg border">
                   <Table>
@@ -157,10 +215,15 @@ export function CustomerAccount({
                       </tr>
                     </Thead>
                     <tbody>
-                      {(sortedOrders ?? [])
+                      {(shownOrders ?? [])
                         .slice((safeOrdersPage - 1) * PAGE_SIZE, safeOrdersPage * PAGE_SIZE)
                         .map((o) => (
-                          <Tr key={o.id}>
+                          <LinkTr
+                            key={o.id}
+                            onOpen={() =>
+                              void navigate({ to: '/admin/orders/$id', params: { id: o.id } })
+                            }
+                          >
                             <Td>
                               <Link
                                 to="/admin/orders/$id"
@@ -177,7 +240,7 @@ export function CustomerAccount({
                             <Td className="text-right font-medium tabular-nums">
                               {brl(o.remainingCents)}
                             </Td>
-                          </Tr>
+                          </LinkTr>
                         ))}
                     </tbody>
                   </Table>
@@ -193,12 +256,90 @@ export function CustomerAccount({
 
             <section>
               <h3 className="mb-2 text-sm font-semibold">Pagamentos</h3>
+              {data.payments.length > 0 && (
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <SearchInput
+                    className="min-w-48"
+                    placeholder="Buscar por data ou observação"
+                    value={pText}
+                    onChange={(v) => {
+                      setPText(v);
+                      setPage(1);
+                    }}
+                  />
+                  <div className="w-36">
+                    <Select
+                      aria-label="Forma"
+                      value={pMethod}
+                      onChange={(e) => {
+                        setPMethod(e.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      <option value="">Forma: todas</option>
+                      {Object.entries(RECEIVED_METHOD_LABEL).map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="w-40">
+                    <Select
+                      aria-label="Situação do pagamento"
+                      value={pState}
+                      onChange={(e) => {
+                        setPState(e.target.value as typeof pState);
+                        setPage(1);
+                      }}
+                    >
+                      <option value="">Situação: todos</option>
+                      <option value="valid">Válidos</option>
+                      <option value="voided">Estornados</option>
+                    </Select>
+                  </div>
+                  <DatePicker
+                    aria-label="Pagamentos de"
+                    className="w-40"
+                    value={pFrom}
+                    onChange={(v) => {
+                      setPFrom(v);
+                      setPage(1);
+                    }}
+                  />
+                  <span className="text-muted-foreground text-sm">até</span>
+                  <DatePicker
+                    aria-label="Pagamentos até"
+                    className="w-40"
+                    value={pTo}
+                    onChange={(v) => {
+                      setPTo(v);
+                      setPage(1);
+                    }}
+                  />
+                  <ClearFilters
+                    active={paymentsFiltered}
+                    onClear={() => {
+                      setPText('');
+                      setPMethod('');
+                      setPState('');
+                      setPFrom('');
+                      setPTo('');
+                      setPage(1);
+                    }}
+                  />
+                </div>
+              )}
               {data.payments.length === 0 ? (
                 <EmptyState
                   icon={Banknote}
                   title="Nenhum pagamento registrado"
                   description="Os pagamentos deste cliente aparecem aqui."
                 />
+              ) : paymentCount === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                  Nenhum pagamento encontrado. Ajuste ou limpe os filtros.
+                </p>
               ) : (
                 <div className="overflow-hidden rounded-lg border">
                   <Table>
@@ -228,7 +369,7 @@ export function CustomerAccount({
                       </tr>
                     </Thead>
                     <tbody>
-                      {(sortedPayments ?? [])
+                      {(shownPayments ?? [])
                         .slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
                         .map((p) => (
                           <Tr key={p.id} className={cn(p.voidedAt && 'text-muted-foreground')}>

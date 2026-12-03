@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { ClipboardList, X } from 'lucide-react';
-import type { DeliveryStatus, PaymentStatus } from '@orders/shared';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { ClipboardList } from 'lucide-react';
+import type { DeliveryStatus, PaymentMethod, PaymentStatus } from '@orders/shared';
+import { ClearFilters, SearchInput } from '@/components/shared/filters';
 import { EmptyState } from '@/components/shared/empty-state';
 import { MoneyInput } from '@/components/shared/money-input';
 import { Pagination } from '@/components/shared/pagination';
@@ -14,10 +15,10 @@ import { Field, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SortHeader } from '@/components/ui/sort-header';
 import { nextSort } from '@/lib/use-sort';
-import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { LinkTr, Table, Td, Th, Thead } from '@/components/ui/table';
 import { useOrders, type ListFilters } from '@/features/orders/queries';
-import { brl, dateBR, plural } from '@/lib/format';
-import { DELIVERY_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/labels';
+import { bags, brl, dateBR, plural } from '@/lib/format';
+import { DELIVERY_STATUS_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/labels';
 import { useDebounced } from '@/lib/use-debounced';
 
 const PAGE_SIZE = 15;
@@ -27,6 +28,7 @@ const INITIAL: Filters = { page: 1, sortBy: 'date', sortDir: 'desc' };
 
 /** Orders of one customer: filters (date, value, status), sorting and 15 per page. */
 export function CustomerOrders({ customerId }: { customerId: string }) {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(INITIAL);
   // Typing amounts or dates should not fire a request per keystroke.
   const applied = useDebounced(filters, 350);
@@ -45,7 +47,9 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
       set({ sortBy: next.key, sortDir: next.dir });
     },
   };
-  const dirty =
+  const dirty = !!(
+    filters.q ||
+    filters.paymentMethod ||
     filters.from ||
     filters.to ||
     filters.minTotalCents ||
@@ -53,7 +57,8 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
     filters.paymentStatus ||
     filters.deliveryStatus ||
     filters.sortBy !== 'date' ||
-    filters.sortDir !== 'desc';
+    filters.sortDir !== 'desc'
+  );
 
   return (
     <Card>
@@ -69,6 +74,12 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
       </CardHeader>
 
       <div className="grid gap-3 border-y p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SearchInput
+          className="sm:col-span-2 lg:col-span-4"
+          placeholder="Buscar por data (ex.: 21/04/2026), produto ou observação"
+          value={filters.q ?? ''}
+          onChange={(v) => set({ q: v || undefined })}
+        />
         <Field label="Entrega de">
           <DatePicker value={filters.from ?? ''} onChange={(v) => set({ from: v || undefined })} />
         </Field>
@@ -117,12 +128,23 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
             ))}
           </Select>
         </Field>
+        <Field label="Forma">
+          <Select
+            value={filters.paymentMethod ?? ''}
+            onChange={(e) =>
+              set({ paymentMethod: (e.target.value || undefined) as PaymentMethod | undefined })
+            }
+          >
+            <option value="">Todas</option>
+            {Object.entries(PAYMENT_METHOD_LABEL).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <div className="flex items-end">
-          {dirty && (
-            <Button variant="ghost" size="sm" onClick={() => setFilters(INITIAL)}>
-              <X /> Limpar filtros
-            </Button>
-          )}
+          <ClearFilters active={dirty} onClear={() => setFilters(INITIAL)} />
         </div>
       </div>
 
@@ -147,14 +169,15 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
             <Thead>
               <tr>
                 <SortHeader label="Entrega" sortKey="date" {...sortProps} />
-                <SortHeader
-                  label="Itens"
-                  sortKey="items"
-                  className="hidden sm:table-cell"
-                  {...sortProps}
-                />
                 <SortHeader label="Situação" sortKey="delivery" {...sortProps} />
                 <SortHeader label="Pagamento" sortKey="payment" {...sortProps} />
+                <SortHeader
+                  label="Quantidade"
+                  sortKey="items"
+                  className="hidden text-right sm:table-cell"
+                  align="right"
+                  {...sortProps}
+                />
                 <SortHeader
                   label="Total"
                   sortKey="total"
@@ -167,11 +190,11 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
             </Thead>
             <tbody>
               {data.items.map((o) => (
-                <Tr key={o.id} className="hover:bg-muted/40">
+                <LinkTr
+                  key={o.id}
+                  onOpen={() => void navigate({ to: '/admin/orders/$id', params: { id: o.id } })}
+                >
                   <Td className="whitespace-nowrap tabular-nums">{dateBR(o.deliveryDate)}</Td>
-                  <Td className="text-muted-foreground hidden sm:table-cell">
-                    {o.type === 'OPENING_BALANCE' ? '—' : plural(o.itemCount, 'item', 'itens')}
-                  </Td>
                   <Td>
                     {o.type === 'OPENING_BALANCE' ? (
                       <Badge variant="info">Saldo anterior</Badge>
@@ -181,6 +204,9 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
                   </Td>
                   <Td>
                     <PaymentBadge status={o.paymentStatus} />
+                  </Td>
+                  <Td className="hidden whitespace-nowrap text-right tabular-nums sm:table-cell">
+                    {o.type === 'OPENING_BALANCE' ? '—' : bags(o.quantity)}
                   </Td>
                   <Td className="text-right font-medium tabular-nums">
                     {brl(o.totalCents)}
@@ -197,7 +223,7 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
                       </Link>
                     </Button>
                   </Td>
-                </Tr>
+                </LinkTr>
               ))}
             </tbody>
           </Table>

@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Eye, Package, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -7,10 +7,13 @@ import { PageHeader } from '@/components/shared/page-header';
 import { ActiveBadge } from '@/components/shared/status-badges';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ClearFilters, SearchInput } from '@/components/shared/filters';
+import { Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SortHeader } from '@/components/ui/sort-header';
-import { Table, Td, Th, Thead, Tr } from '@/components/ui/table';
+import { LinkTr, Table, Td, Th, Thead } from '@/components/ui/table';
 import { useProducts } from '@/features/products/queries';
+import { matchesSearch } from '@orders/shared';
 import { brl } from '@/lib/format';
 import { usePaged } from '@/lib/use-paged';
 import { useSort, useSorted } from '@/lib/use-sort';
@@ -18,8 +21,16 @@ import { useSort, useSorted } from '@/lib/use-sort';
 export const Route = createFileRoute('/admin/products/')({ component: ProductsPage });
 
 function ProductsPage() {
-  const [inactive, setInactive] = useState(false);
-  const { data, isPending, error } = useProducts(inactive);
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
+  const { data: all, isPending, error } = useProducts(status !== 'active');
+  const data = all?.filter(
+    (p) =>
+      (status === 'all' || p.active === (status === 'active')) &&
+      matchesSearch(search, [p.name, p.description, p.unit]),
+  );
+  const filtered = status !== 'active' || !!search;
   const { sort, toggle, resetKey } = useSort<'name' | 'unit' | 'price' | 'active'>(
     { key: 'name', dir: 'asc' },
     ['price'],
@@ -30,7 +41,7 @@ function ProductsPage() {
     price: (p) => p.currentPriceCents,
     active: (p) => p.active,
   });
-  const { items, pagination } = usePaged(sorted, 15, `${inactive}|${resetKey}`);
+  const { items, pagination } = usePaged(sorted, 15, `${search}|${status}|${resetKey}`);
 
   return (
     <>
@@ -46,16 +57,31 @@ function ProductsPage() {
         }
       />
       <Card>
-        <div className="flex items-center justify-end border-b px-4 py-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="accent-primary size-4"
-              checked={inactive}
-              onChange={(e) => setInactive(e.target.checked)}
-            />
-            Mostrar inativos
-          </label>
+        <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+          <SearchInput
+            className="min-w-60"
+            placeholder="Buscar por nome, descrição ou unidade"
+            value={search}
+            onChange={setSearch}
+          />
+          <div className="w-44">
+            <Select
+              aria-label="Situação"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as typeof status)}
+            >
+              <option value="active">Situação: ativos</option>
+              <option value="inactive">Situação: inativos</option>
+              <option value="all">Situação: todos</option>
+            </Select>
+          </div>
+          <ClearFilters
+            active={filtered}
+            onClear={() => {
+              setSearch('');
+              setStatus('active');
+            }}
+          />
         </div>
         {isPending && (
           <div className="flex flex-col gap-2 p-4">
@@ -65,7 +91,11 @@ function ProductsPage() {
         )}
         {error && <p className="text-destructive p-4 text-sm">{error.message}</p>}
         {data && data.length === 0 && (
-          <EmptyState icon={Package} title="Nenhum produto encontrado" />
+          <EmptyState
+            icon={Package}
+            title="Nenhum produto encontrado"
+            description={filtered ? 'Tente outro termo de busca ou limpe os filtros.' : undefined}
+          />
         )}
         {data && data.length > 0 && (
           <>
@@ -88,7 +118,13 @@ function ProductsPage() {
               </Thead>
               <tbody>
                 {items.map((p) => (
-                  <Tr key={p.id} className={p.active ? undefined : 'text-muted-foreground'}>
+                  <LinkTr
+                    key={p.id}
+                    className={p.active ? undefined : 'text-muted-foreground'}
+                    onOpen={() =>
+                      void navigate({ to: '/admin/products/$id', params: { id: p.id } })
+                    }
+                  >
                     <Td>
                       <p className="font-medium">{p.name}</p>
                       {p.description && (
@@ -111,7 +147,7 @@ function ProductsPage() {
                         </Link>
                       </Button>
                     </Td>
-                  </Tr>
+                  </LinkTr>
                 ))}
               </tbody>
             </Table>

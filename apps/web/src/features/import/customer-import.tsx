@@ -14,7 +14,7 @@ const fold = (v: string) =>
   v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
- * Spreadsheet import for ONE customer (lives in the customer's "Gerência" tab).
+ * Spreadsheet import for ONE customer (lives in the customer's "Importar" tab).
  * Upload -> review everything -> import. Nothing is written until "Importar esta aba".
  */
 export function CustomerImport({ customer }: { customer: Customer }) {

@@ -1,17 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { lineCents } from '@orders/shared';
+import { AGING_BANDS, lineCents } from '@orders/shared';
 import type {
   ClientStatement,
   CustomerReportFilters,
   Dashboard,
+  Metrics,
+  ReceivableAging,
   ReceivablesFilters,
   Receivables,
   ReportFilters,
 } from '@orders/shared';
-import { daysBetween, fromDate, toDate } from '../../common/dates';
+import { daysBetween, fromDate, toDate, todayMaceio } from '../../common/dates';
 import { clientStatement, customerReportWorkbook, loadCustomerReport } from './customer-report';
 import { PrismaService } from '../../prisma/prisma.service';
+import { loadMetrics } from './metrics';
 import { loadOpenOrders, toOpenOrder } from '../payments/open-orders';
 
 @Injectable()
@@ -83,6 +86,41 @@ export class ReportsService {
         receivableCents: customers.reduce((s, c) => s + c.receivableCents, 0),
         customerCount: customers.length,
       },
+    };
+  }
+
+  /** Numbers of the "Métricas" tab: comparison with the previous period, rhythm, cash health. */
+  async metrics(input: ReportFilters): Promise<Metrics> {
+    const f = input.all ? await this.allTime(input) : input;
+    return loadMetrics(this.prisma, f, input.all);
+  }
+
+  /** Open balance TODAY by age of the open orders (days since delivery; opening balance too). */
+  async receivableAging(f: ReceivablesFilters): Promise<ReceivableAging> {
+    const open = await loadOpenOrders(this.prisma, f.customerIds);
+    const today = toDate(todayMaceio()).getTime();
+    const bands = AGING_BANDS.map((b) => ({
+      key: b.key,
+      label: b.label,
+      receivableCents: 0,
+      orderCount: 0,
+      customers: new Set<string>(),
+    }));
+    let oldestDays: number | null = null;
+    for (const o of open) {
+      const days = Math.max(0, Math.round((today - toDate(o.deliveryDate).getTime()) / 86400000));
+      const i = AGING_BANDS.findIndex(
+        (b) => days >= b.minDays && (b.maxDays === null || days <= b.maxDays),
+      );
+      bands[i].receivableCents += o.remainingCents;
+      bands[i].orderCount += 1;
+      bands[i].customers.add(o.customerId);
+      if (oldestDays === null || days > oldestDays) oldestDays = days;
+    }
+    return {
+      bands: bands.map(({ customers, ...b }) => ({ ...b, customerCount: customers.size })),
+      totalCents: bands.reduce((sum, b) => sum + b.receivableCents, 0),
+      oldestDays,
     };
   }
 

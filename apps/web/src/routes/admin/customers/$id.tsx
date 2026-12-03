@@ -2,11 +2,13 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   Banknote,
+  ClipboardList,
   FileUp,
   LayoutDashboard,
   Send,
   SendHorizontal,
-  SlidersHorizontal,
+  UserRound,
+  Wallet,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -31,11 +33,11 @@ import { HideValuesButton } from '@/features/reports/privacy';
 
 const NO_DATA_TITLE = 'Nenhum dado de pedido, pagamento ou débito cadastrado';
 
-type Tab = 'dashboard' | 'gerencia' | 'cliente' | 'importar';
+type Tab = 'dashboard' | 'perfil' | 'pagamentos' | 'pedidos' | 'cliente' | 'importar';
 
 export const Route = createFileRoute('/admin/customers/$id')({
   validateSearch: z.object({
-    tab: z.enum(['dashboard', 'gerencia', 'cliente', 'importar']).optional(),
+    tab: z.enum(['dashboard', 'perfil', 'pagamentos', 'pedidos', 'cliente', 'importar']).optional(),
     // Period brought from the Painel into the export tab.
     from: z.string().optional(),
     to: z.string().optional(),
@@ -89,10 +91,12 @@ function CustomerPage() {
             }
             items={[
               { value: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-              { value: 'gerencia', label: 'Gerência', icon: SlidersHorizontal },
+              { value: 'perfil', label: 'Perfil', icon: UserRound },
+              { value: 'pagamentos', label: 'Pagamentos', icon: Wallet },
+              { value: 'pedidos', label: 'Pedidos', icon: ClipboardList },
               {
                 value: 'cliente',
-                label: 'Exportação para cliente',
+                label: 'Exportação',
                 icon: Send,
                 disabled: noData,
                 hint: NO_DATA_TITLE,
@@ -103,7 +107,7 @@ function CustomerPage() {
 
           {tab === 'dashboard' && <CustomerInsightsPanel customerId={data.id} />}
 
-          {tab === 'gerencia' && (
+          {tab === 'perfil' && (
             <div className="flex flex-col gap-6">
               <CustomerForm
                 title="Dados do cliente"
@@ -125,11 +129,15 @@ function CustomerPage() {
                   })
                 }
               />
-              <CustomerOrders customerId={data.id} />
-              <CustomerAccount customerId={data.id} customerName={data.name} />
               <CustomerPrivacy customer={data} />
             </div>
           )}
+
+          {tab === 'pagamentos' && (
+            <CustomerAccount customerId={data.id} customerName={data.name} />
+          )}
+
+          {tab === 'pedidos' && <CustomerOrders customerId={data.id} />}
 
           {tab === 'cliente' && noData && (
             <Card>

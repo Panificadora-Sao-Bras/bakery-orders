@@ -65,10 +65,10 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Produtos: listagem dos produtos (ativos por padrão, filtro para inativos) com
   preço atual; visível para ADMIN e DELIVERER (entregador). Detalhe do produto mostra o
   histórico de preços (só ADMIN altera preço).
-- Clientes, usuários: CRUD no admin. A página do cliente tem quatro abas (`?tab=`): Dashboard (indicadores,
-  gráficos e resumo, `GET /customers/:id/insights`) e Gerência (dados com botão Editar, pedidos paginados
-  com filtros, pagamentos paginados e saldo) Exportação para cliente (resumo do período em PNG e texto de WhatsApp, só com o que é do cliente: nada de
-  faturamento nem observações internas; `GET /reports/customer-statement`) e Importar (planilha).
+- Clientes, usuários: CRUD no admin. A página do cliente tem seis abas (`?tab=`): Dashboard (indicadores,
+  gráficos e resumo, `GET /customers/:id/insights`), Perfil (dados com botão Editar e Privacidade/LGPD),
+  Pagamentos (pagamentos paginados e saldo), Pedidos (pedidos paginados com filtros), Exportação (resumo do período em PNG e texto de WhatsApp, só com o que é do cliente: nada de
+  faturamento nem observações internas; `GET /reports/customer-statement`; `?tab=cliente`) e Importar (planilha).
 - Pedidos: criação (admin e entregador), listagem com filtros, marcação de
   entrega e pagamento.
 - Painel (`/admin`, única tela de indicadores: não existe mais a tela "Relatórios"): dashboard com filtro de
@@ -123,7 +123,7 @@ Rotas da API: `/api/{auth,users,customers,products,orders,payments,reports}` (ex
 - Auditoria (`audit_logs`, tela `/admin/audit`, só ADMIN): quem fez o quê e quando (login, clientes,
   usuários, pedidos, pagamentos, importação, exportações). Guarda ids, contagens e NOMES de campos, nunca
   dado pessoal. Nova ação sensível: chame `AuditService.log` no controller.
-- LGPD por cliente (aba Gerência > Privacidade): `GET /customers/:id/personal-data` (cópia dos dados, JSON) e
+- LGPD por cliente (aba Perfil > Privacidade): `GET /customers/:id/personal-data` (cópia dos dados, JSON) e
   `POST /customers/:id/anonymize` (apaga nome, telefone, endereço e observações do cliente e as observações
   de seus pedidos e pagamentos; desativa; mantém valores). Exceção consciente à regra de pagamentos só de
   inserção: apenas texto livre é limpo, nunca valores. Irreversível.

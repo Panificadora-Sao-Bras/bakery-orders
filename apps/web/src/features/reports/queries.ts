@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { Dashboard, Receivables } from '@orders/shared';
+import type { Dashboard, Metrics, ReceivableAging, Receivables } from '@orders/shared';
 import { api, qs } from '@/lib/api';
 
 export interface PeriodFilter {
@@ -32,4 +32,20 @@ export const useReceivables = (customerIds: string[], enabled: boolean) =>
     queryFn: () =>
       api<Receivables>(`/reports/receivables${qs({ customerIds: customerIds.join(',') })}`),
     enabled,
+  });
+
+/** Open balance TODAY by age of the open orders; only the customers filter applies. */
+export const useReceivableAging = (customerIds: string[]) =>
+  useQuery({
+    queryKey: ['reports', 'aging', customerIds],
+    queryFn: () =>
+      api<ReceivableAging>(`/reports/aging${qs({ customerIds: customerIds.join(',') })}`),
+  });
+
+/** Comparison with the previous period, weekly rhythm, cash health and customers at risk. */
+export const useMetrics = (f: PeriodFilter) =>
+  useQuery({
+    queryKey: ['reports', 'metrics', f],
+    queryFn: () => api<Metrics>(`/reports/metrics${reportParams(f)}`),
+    placeholderData: keepPreviousData,
   });

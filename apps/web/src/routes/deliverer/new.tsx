@@ -16,6 +16,7 @@ function NewOrder() {
       <OrderForm
         mode="entregador"
         onCreated={(p) => void navigate({ to: '/deliverer/orders/$id', params: { id: p.id } })}
+        onCancel={() => void navigate({ to: '/deliverer' })}
       />
     </div>
   );

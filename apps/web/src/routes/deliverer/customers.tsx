@@ -1,12 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { MapPin, Phone, Search, Users } from 'lucide-react';
+import { MapPin, Phone, Users } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/shared/filters';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCustomers } from '@/features/customers/queries';
-import { LIMITS } from '@orders/shared';
 import { useDebounced } from '@/lib/use-debounced';
 import { usePaged } from '@/lib/use-paged';
 import { Pagination } from '@/components/shared/pagination';
@@ -22,16 +21,12 @@ function CustomersLookup() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold tracking-tight">Clientes</h1>
-      <div className="relative">
-        <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-        <Input
-          className="h-10 pl-9"
-          maxLength={LIMITS.search}
-          placeholder="Buscar cliente"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+      <SearchInput
+        className="[&_input]:h-10"
+        placeholder="Buscar por nome, endereço ou telefone"
+        value={search}
+        onChange={setSearch}
+      />
       {isPending && <Skeleton className="h-24" />}
       {data?.length === 0 && (
         <Card>

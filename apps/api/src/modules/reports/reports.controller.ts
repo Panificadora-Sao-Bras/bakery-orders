@@ -28,6 +28,16 @@ export class ReportsController {
     return this.reports.receivables(filters);
   }
 
+  @Get('metrics')
+  metrics(@Query() filters: ReportFiltersDto) {
+    return this.reports.metrics(filters);
+  }
+
+  @Get('aging')
+  aging(@Query() filters: ReceivablesFiltersDto) {
+    return this.reports.receivableAging(filters);
+  }
+
   @Get('customer-statement')
   customerStatement(@Query() filters: CustomerReportFiltersDto) {
     return this.reports.clientStatement(filters);

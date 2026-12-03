@@ -29,10 +29,13 @@ export class CustomersController {
   list(
     @Query('q') q: string | undefined,
     @Query('inactive') inactive: string | undefined,
+    @Query('status') status: string | undefined,
     @CurrentUser() u: AuthenticatedUser,
   ) {
-    // DELIVERER only sees active customers.
-    return this.customers.list(q, u.role === 'ADMIN' && inactive === 'true');
+    // DELIVERER only sees active customers. `inactive=true` (legacy) means "all".
+    if (u.role !== 'ADMIN') return this.customers.list(q, 'active');
+    const s = status === 'inactive' || status === 'all' || status === 'active' ? status : undefined;
+    return this.customers.list(q, s ?? (inactive === 'true' ? 'all' : 'active'));
   }
 
   @Get(':id')

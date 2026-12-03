@@ -57,6 +57,8 @@ export const updatePaymentSchema = z.object({
 export type UpdatePaymentInput = z.infer<typeof updatePaymentSchema>;
 
 export const orderFiltersSchema = z.object({
+  /** Free text: customer, who registered, notes, product, or a date (21/04/2026, 04/2026, 2026-04-21). */
+  q: z.string().trim().max(LIMITS.search).optional(),
   customerId: z.string().uuid().optional(),
   deliveryStatus: DeliveryStatusEnum.optional(),
   paymentStatus: PaymentStatusEnum.optional(),
@@ -105,7 +107,11 @@ const orderBase = z.object({
 export const orderSchema = orderBase.extend({ items: z.array(orderItemSchema) });
 export type Order = z.infer<typeof orderSchema>;
 
-export const orderSummarySchema = orderBase.extend({ itemCount: z.number().int() });
+export const orderSummarySchema = orderBase.extend({
+  itemCount: z.number().int(),
+  /** Total bags/units in the order (sum of the item quantities, in halves). */
+  quantity: z.number(),
+});
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
 export const orderPageSchema = z.object({

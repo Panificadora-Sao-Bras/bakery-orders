@@ -61,6 +61,72 @@ const full = (o: OrderFullDb) => ({
   })),
 });
 
+/** A search word that is a date: 21/04/2026, 21/04/26, 04/2026 (whole month) or 2026-04-21. */
+function dateTerm(w: string): Prisma.OrderWhereInput | null {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(w);
+  const br = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(w);
+  const month = /^(\d{1,2})[/.-](\d{4})$/.exec(w);
+  const valid = (y: number, m: number, d: number) => {
+    const t = new Date(Date.UTC(y, m - 1, d));
+    return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+  };
+  const pad = (n: number) => String(n).padStart(2, '0');
+  let ymd: [number, number, number] | null = null;
+  if (iso) ymd = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+  else if (br) {
+    const y = br[3].length === 2 ? 2000 + Number(br[3]) : Number(br[3]);
+    ymd = [y, Number(br[2]), Number(br[1])];
+  }
+  if (ymd && valid(...ymd)) {
+    return { deliveryDate: toDate(`${ymd[0]}-${pad(ymd[1])}-${pad(ymd[2])}`) };
+  }
+  if (month && Number(month[1]) >= 1 && Number(month[1]) <= 12) {
+    const y = Number(month[2]);
+    const m = Number(month[1]);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return {
+      deliveryDate: {
+        gte: toDate(`${y}-${pad(m)}-01`),
+        lte: toDate(`${y}-${pad(m)}-${pad(last)}`),
+      },
+    };
+  }
+  return null;
+}
+
+/** Every word typed must match: a date, or the customer, who registered it, notes or a product. */
+function searchWhere(q: string, byDayMonth: Map<string, string[]>): Prisma.OrderWhereInput[] {
+  return q
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      const date = dateTerm(w);
+      if (date) return date;
+      const ids = byDayMonth.get(w);
+      if (ids && dayMonth(w)) return { id: { in: ids } };
+      const like = { contains: w, mode: 'insensitive' as const };
+      return {
+        OR: [
+          // A bare 1-2 digit number is also a day of the month ("24" = every 24th).
+          ...(ids ? [{ id: { in: ids } }] : []),
+          { customer: { name: like } },
+          { customer: { address: like } },
+          { createdBy: { name: like } },
+          { notes: like },
+          { items: { some: { product: { name: like } } } },
+        ],
+      };
+    });
+}
+
+/** "24/05" (any year): the day and month of the delivery date. */
+const dayMonth = (w: string) => {
+  const m = /^(\d{1,2})[/.-](\d{1,2})$/.exec(w);
+  return m && Number(m[1]) >= 1 && Number(m[1]) <= 31 && Number(m[2]) >= 1 && Number(m[2]) <= 12
+    ? { day: Number(m[1]), month: Number(m[2]) }
+    : null;
+};
+
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -129,8 +195,23 @@ export class OrdersService {
   }
 
   async list(f: OrderFilters, user: AuthenticatedUser) {
+    // Prisma cannot compare only the day and month of a date, so those words go through SQL.
+    const byDayMonth = new Map<string, string[]>();
+    for (const w of f.q?.split(/\s+/) ?? []) {
+      const dm = dayMonth(w) ?? (/^\d{1,2}$/.test(w) ? { day: Number(w), month: null } : null);
+      if (!dm || dm.day < 1 || dm.day > 31) continue;
+      const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+        SELECT id FROM orders
+        WHERE EXTRACT(DAY FROM delivery_date) = ${dm.day}
+          AND (${dm.month}::int IS NULL OR EXTRACT(MONTH FROM delivery_date) = ${dm.month}::int)`;
+      byDayMonth.set(
+        w,
+        rows.map((r) => r.id),
+      );
+    }
     const where: Prisma.OrderWhereInput = {
       ...(user.role === 'ADMIN' ? {} : { createdById: user.id }),
+      ...(f.q ? { AND: searchWhere(f.q, byDayMonth) } : {}),
       ...(f.customerId ? { customerId: f.customerId } : {}),
       ...(f.deliveryStatus ? { deliveryStatus: f.deliveryStatus } : {}),
       ...(f.paymentStatus ? { paymentStatus: f.paymentStatus } : {}),
@@ -161,29 +242,73 @@ export class OrdersService {
     const orderBy: Prisma.OrderOrderByWithRelationInput[] = {
       date: [{ deliveryDate: dir }, { createdAt: dir }],
       customer: [{ customer: { name: dir } }, ...newest],
-      items: [{ items: { _count: dir } }, ...newest],
+      items: [{ items: { _count: dir } }, ...newest], // not used: "items" sorts by quantity below
       method: [{ paymentMethod: dir }, ...newest],
       delivery: [{ deliveryStatus: dir }, ...newest],
       payment: [{ paymentStatus: dir }, ...newest],
       total: [{ totalCents: dir }, ...newest],
     }[f.sortBy];
-    const [total, sum, orders] = await this.prisma.$transaction([
+
+    const [total, sum] = await this.prisma.$transaction([
       this.prisma.order.count({ where }),
       this.prisma.order.aggregate({
         where: { AND: [where, { type: 'REGULAR', deliveryStatus: { not: 'CANCELED' } }] },
         _sum: { totalCents: true },
         _count: true,
       }),
-      this.prisma.order.findMany({
+    ]);
+
+    // Sum of the item quantities per order (Prisma cannot ORDER BY a relation sum).
+    const quantities = async (itemWhere: Prisma.OrderItemWhereInput) => {
+      const rows = await this.prisma.orderItem.groupBy({
+        by: ['orderId'],
+        where: itemWhere,
+        _sum: { quantity: true },
+        orderBy: { orderId: 'asc' },
+      });
+      return new Map(rows.map((r) => [r.orderId, r._sum?.quantity ?? 0]));
+    };
+
+    let pageIds: string[];
+    let qtyById: Map<string, number>;
+    if (f.sortBy === 'items') {
+      // Quantity sort: rank every matching order by its total quantity, then cut the page.
+      const ids = await this.prisma.order.findMany({
+        where,
+        select: { id: true },
+        orderBy: newest,
+      });
+      qtyById = await quantities({ order: where });
+      const sign = dir === 'asc' ? 1 : -1;
+      // Array.sort is stable: ties keep the "newest first" order from the query.
+      const ranked = ids
+        .map((o) => o.id)
+        .sort((a, b) => sign * ((qtyById.get(a) ?? 0) - (qtyById.get(b) ?? 0)));
+      pageIds = ranked.slice((f.page - 1) * f.pageSize, f.page * f.pageSize);
+    } else {
+      const ids = await this.prisma.order.findMany({
         where,
         orderBy,
+        select: { id: true },
         skip: (f.page - 1) * f.pageSize,
         take: f.pageSize,
-        include: { ...summaryInclude, _count: { select: { items: true } } },
-      }),
-    ]);
+      });
+      pageIds = ids.map((o) => o.id);
+      qtyById = await quantities({ orderId: { in: pageIds } });
+    }
+
+    const found = await this.prisma.order.findMany({
+      where: { id: { in: pageIds } },
+      include: { ...summaryInclude, _count: { select: { items: true } } },
+    });
+    const byId = new Map(found.map((o) => [o.id, o]));
+    const orders = pageIds.map((id) => byId.get(id)).filter((o) => o !== undefined);
     return {
-      items: orders.map((o) => ({ ...base(o), itemCount: o._count.items })),
+      items: orders.map((o) => ({
+        ...base(o),
+        itemCount: o._count.items,
+        quantity: qtyById.get(o.id) ?? 0,
+      })),
       total,
       sumCents: sum._sum.totalCents ?? 0,
       activeCount: sum._count,
