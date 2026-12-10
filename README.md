@@ -9,12 +9,12 @@ As regras de negócio e as convenções do código estão em [CLAUDE.md](CLAUDE.
 
 ## Stack
 
-| Parte                | Tecnologias                                                              |
-| -------------------- | ------------------------------------------------------------------------ |
-| `apps/api`           | NestJS, Prisma 7, PostgreSQL                                             |
-| `apps/web`           | React, Vite, TanStack Router/Query, Shadcn UI, React Hook Form, Recharts |
-| `packages/shared`    | Schemas Zod, tipos e enums compartilhados (`@orders/shared`)             |
-| Monorepo             | pnpm workspaces + Turborepo                                              |
+| Parte             | Tecnologias                                                              |
+| ----------------- | ------------------------------------------------------------------------ |
+| `apps/api`        | NestJS, Prisma 7, PostgreSQL                                             |
+| `apps/web`        | React, Vite, TanStack Router/Query, Shadcn UI, React Hook Form, Recharts |
+| `packages/shared` | Schemas Zod, tipos e enums compartilhados (`@orders/shared`)             |
+| Monorepo          | pnpm workspaces + Turborepo                                              |
 
 ## Pré-requisitos
 
@@ -54,15 +54,15 @@ Outro processo está nela. Encerre-o ou mude `PORT` no `.env` (e o proxy em `app
 
 ## Variáveis de ambiente
 
-| Variável                                      | Para quê                                                                                          |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                | Conexão com o Postgres                                                                            |
-| `JWT_SECRET`                                  | Assina os tokens. **Em produção precisa ter 32+ caracteres** (a API se recusa a iniciar). Gere com `openssl rand -hex 32` |
-| `JWT_EXPIRES_IN`                              | Validade do token (padrão `12h`)                                                                  |
-| `PORT`                                        | Porta da API (padrão `3000`)                                                                      |
-| `WEB_ORIGIN`                                  | URL do site, liberada no CORS                                                                     |
-| `SEED_ADMIN_NAME/LOGIN/PASSWORD`              | Só para o seed: criam o administrador principal                                                   |
-| `POSTGRES_USER/PASSWORD/DB/PORT`              | Só para o `docker-compose.yml`                                                                    |
+| Variável                         | Para quê                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                   | Conexão com o Postgres                                                                                                    |
+| `JWT_SECRET`                     | Assina os tokens. **Em produção precisa ter 32+ caracteres** (a API se recusa a iniciar). Gere com `openssl rand -hex 32` |
+| `JWT_EXPIRES_IN`                 | Validade do token (padrão `12h`)                                                                                          |
+| `PORT`                           | Porta da API (padrão `3000`)                                                                                              |
+| `WEB_ORIGIN`                     | URL do site, liberada no CORS                                                                                             |
+| `SEED_ADMIN_NAME/LOGIN/PASSWORD` | Só para o seed: criam o administrador principal                                                                           |
+| `POSTGRES_USER/PASSWORD/DB/PORT` | Só para o `docker-compose.yml`                                                                                            |
 
 > Cuidado: se o `DATABASE_URL` do seu `.env` apontar para um banco de produção (Neon),
 > comandos como `migrate dev`, `db seed` e testes que gravam dados vão agir **nele**.
@@ -137,7 +137,7 @@ Confira com `prisma migrate status`. Nunca use `migrate dev` nem `db seed` em pr
 
 ### Acompanhar o deploy no GitHub
 
-O workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) roda lint e build a cada push na `main` e acompanha o deploy do Render. Para isso, configure em *Settings > Secrets and variables > Actions*:
+O workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) roda lint e build a cada push na `main` e acompanha o deploy do Render. Para isso, configure em _Settings > Secrets and variables > Actions_:
 
 - Secret `RENDER_API_KEY`
 - Variables `RENDER_API_SERVICE_ID` e `RENDER_WEB_SERVICE_ID` (ids `srv-...`)
@@ -159,11 +159,11 @@ Sem isso os jobs de deploy só avisam e terminam, sem falhar.
 
 ## Problemas comuns
 
-| Sintoma                                                      | Causa provável                                                                                   |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `EADDRINUSE :::3000`                                         | Outra coisa usa a porta 3000                                                                     |
-| Login: `Cannot read properties of null (reading 'user')`     | O rewrite `/api/*` do site não existe ou está depois do `/*`                                     |
-| `500 Internal server error` logo após publicar               | Migrations pendentes no banco (`prisma migrate status`)                                          |
-| `500` ao registrar pagamento, depois de alguns segundos      | Timeout da transação (corrigido com `LEDGER_TX_OPTIONS`); veja o log do Render por `P2028`       |
-| API recusa iniciar em produção                               | `JWT_SECRET` com menos de 32 caracteres ou valor padrão                                          |
-| Muitas tentativas de login (429)                             | Aguarde 5 minutos                                                                                |
+| Sintoma                                                  | Causa provável                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `EADDRINUSE :::3000`                                     | Outra coisa usa a porta 3000                                                               |
+| Login: `Cannot read properties of null (reading 'user')` | O rewrite `/api/*` do site não existe ou está depois do `/*`                               |
+| `500 Internal server error` logo após publicar           | Migrations pendentes no banco (`prisma migrate status`)                                    |
+| `500` ao registrar pagamento, depois de alguns segundos  | Timeout da transação (corrigido com `LEDGER_TX_OPTIONS`); veja o log do Render por `P2028` |
+| API recusa iniciar em produção                           | `JWT_SECRET` com menos de 32 caracteres ou valor padrão                                    |
+| Muitas tentativas de login (429)                         | Aguarde 5 minutos                                                                          |
