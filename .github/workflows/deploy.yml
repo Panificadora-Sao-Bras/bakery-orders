@@ -1,8 +1,10 @@
 name: Build e deploy
 
-# A cada push na main:
-#  1. "Lint e build" confere que o projeto compila (visto verde/vermelho no commit);
-#  2. "Deploy: API" e "Deploy: Site" acompanham o deploy do Render desse mesmo commit
+# Em todo pull request e a cada push na main:
+#  1. "Lint e build" confere formatacao, lint e compilacao;
+#  2. "Migrations" aplica todas as migrations num Postgres vazio e checa se o schema.prisma bate com elas;
+# So no push na main, e somente se 1 e 2 passarem:
+#  3. "Deploy: API" e "Deploy: Site" acompanham o deploy do Render desse mesmo commit
 #     e mostram o andamento (compilando, publicando, no ar ou falhou) na aba Actions.
 #
 # Para acompanhar o Render, configure em Settings > Secrets and variables > Actions:
@@ -14,6 +16,7 @@ name: Build e deploy
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -37,11 +40,45 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @orders/shared build
       - run: pnpm --filter api prisma generate
+      - run: pnpm format:check
       - run: pnpm build
       - run: pnpm lint
 
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Aplicar as migrations num banco vazio
+        run: pnpm --filter api prisma migrate deploy
+      - name: Conferir se o schema.prisma bate com as migrations
+        run: pnpm --filter api prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
   deploy:
-    name: "Deploy: ${{ matrix.name }}"
+    name: 'Deploy: ${{ matrix.name }}'
+    needs: [ci, migrations]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
