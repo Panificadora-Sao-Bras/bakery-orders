@@ -39,6 +39,6 @@
     "dotenv-cli": "^11.1.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
-    "typescript": "~5.8.3"
+    "typescript": "~6.0.3"
   }
 }
