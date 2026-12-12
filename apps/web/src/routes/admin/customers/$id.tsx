@@ -74,12 +74,12 @@ function CustomerPage() {
             <HideValuesButton />
             {data && (
               <>
-                <Button asChild variant="outline">
+                <Button asChild>
                   <Link to="/admin/orders/new" search={{ customerId: data.id }}>
                     <Plus /> Novo pedido
                   </Link>
                 </Button>
-                <Button type="button" onClick={() => setPaying(true)}>
+                <Button type="button" variant="outline" onClick={() => setPaying(true)}>
                   <Banknote /> Novo pagamento
                 </Button>
               </>
