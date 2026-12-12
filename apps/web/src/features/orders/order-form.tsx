@@ -40,16 +40,19 @@ const DEFAULT_METHOD: PaymentMethod = 'ON_CREDIT';
  */
 export function OrderForm({
   mode,
+  initialCustomer,
   onCreated,
   onCancel,
 }: {
   mode: 'admin' | 'entregador';
+  /** Pre-selected customer (e.g. coming from the customer page). */
+  initialCustomer?: Customer | null;
   onCreated: (p: Order) => void;
   /** "Cancelar": leaves the form without saving. */
   onCancel: () => void;
 }) {
   const inField = mode === 'entregador';
-  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(initialCustomer ?? null);
   const [deliveryDate, setDeliveryDate] = useState(todayISO);
   const [method, setMethod] = useState<PaymentMethod>(DEFAULT_METHOD);
   const [delivered, setDelivered] = useState(true);
