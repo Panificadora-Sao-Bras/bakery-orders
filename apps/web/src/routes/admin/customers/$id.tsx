@@ -1,10 +1,11 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   Banknote,
   ClipboardList,
   FileUp,
   LayoutDashboard,
+  Plus,
   Send,
   SendHorizontal,
   UserRound,
@@ -72,9 +73,16 @@ function CustomerPage() {
           <>
             <HideValuesButton />
             {data && (
-              <Button type="button" onClick={() => setPaying(true)}>
-                <Banknote /> Novo pagamento
-              </Button>
+              <>
+                <Button asChild variant="outline">
+                  <Link to="/admin/orders/new" search={{ customerId: data.id }}>
+                    <Plus /> Novo pedido
+                  </Link>
+                </Button>
+                <Button type="button" onClick={() => setPaying(true)}>
+                  <Banknote /> Novo pagamento
+                </Button>
+              </>
             )}
             <HelpToggle />
           </>
