@@ -235,7 +235,10 @@ export class ReportsService {
     for (const [customerId, v] of byCustomer) nameByCustomer.set(customerId, v.name);
 
     const lastOrderByCustomer = new Map(
-      lastOrderRows.map((r) => [r.customerId, r._max.deliveryDate && fromDate(r._max.deliveryDate)]),
+      lastOrderRows.map((r) => [
+        r.customerId,
+        r._max.deliveryDate && fromDate(r._max.deliveryDate),
+      ]),
     );
     const lastPaymentByCustomer = new Map(
       lastPaymentRows.map((r) => [r.customerId, r._max.paidOn && fromDate(r._max.paidOn)]),

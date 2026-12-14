@@ -279,9 +279,9 @@ function DashboardPage() {
                   <p className="text-muted-foreground mt-2 border-t pt-2 text-xs leading-snug">
                     Cor da situação, pelo saldo em aberto:{' '}
                     <span className="font-medium text-amber-600">amarelo</span> até R$ 800,{' '}
-                    <span className="text-warning font-medium">laranja</span> de R$ 800 a R$
-                    2.000, <span className="text-destructive font-medium">vermelho</span> acima de
-                    R$ 2.000.
+                    <span className="text-warning font-medium">laranja</span> de R$ 800 a R$ 2.000,{' '}
+                    <span className="text-destructive font-medium">vermelho</span> acima de R$
+                    2.000.
                   </p>
                 )}
               </CardHeader>
