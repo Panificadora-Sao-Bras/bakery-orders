@@ -59,8 +59,11 @@ export const dashboardSchema = z.object({
     z.object({
       customerId: z.string().uuid(),
       name: z.string(),
-      invoicedCents: cents,
       receivableCents: cents,
+      /** Most recent REGULAR order delivery date, regardless of the selected period. */
+      lastOrderDate: isoDate.nullable(),
+      /** Most recent non-voided payment date, regardless of the selected period. */
+      lastPaymentDate: isoDate.nullable(),
     }),
   ),
 });
