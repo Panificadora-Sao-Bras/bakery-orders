@@ -165,12 +165,14 @@ function DashboardPage() {
                         name="Faturado"
                         fill="#f2c233"
                         radius={[3, 3, 0, 0]}
+                        maxBarSize={28}
                       />
                       <Bar
                         dataKey="received"
                         name="Recebido"
                         fill="#2e7d32"
                         radius={[3, 3, 0, 0]}
+                        maxBarSize={28}
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -194,20 +196,25 @@ function DashboardPage() {
                   )}
                   {products.items.map((p) => (
                     <div key={p.productId}>
-                      <div className="mb-1.5 flex justify-between gap-3 text-sm">
-                        <span className="font-medium">
+                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm font-medium">
                           {p.name}
-                          {!p.active && <span className="text-muted-foreground"> (inativo)</span>}
+                          {!p.active && (
+                            <span className="text-muted-foreground font-normal"> (inativo)</span>
+                          )}
                         </span>
-                        <span className="tabular-nums">
-                          {qty(p.quantity)} · {brl(p.totalCents)}
+                        <span className="shrink-0 text-base font-semibold tabular-nums">
+                          {brl(p.totalCents)}
                         </span>
                       </div>
-                      <div className="bg-muted h-2 overflow-hidden rounded-full">
+                      <div className="bg-muted h-2.5 overflow-hidden rounded-full">
                         <div
                           className="bg-primary h-full rounded-full"
                           style={{ width: `${(p.quantity / maxProduct) * 100}%` }}
                         />
+                      </div>
+                      <div className="text-muted-foreground mt-1 text-xs tabular-nums">
+                        {qty(p.quantity)} un
                       </div>
                     </div>
                   ))}
