@@ -116,13 +116,11 @@ export function OrderForm({
           onCreated(p);
           return;
         }
-        // Same as opening a fresh "Novo pedido": every field back to its starting value.
+        // Batch entry: cliente, forma de pagamento e entregue/pago ficam como estavam
+        // (o mesmo cliente costuma repetir vários pedidos seguidos); só o pedido em si
+        // (itens, data, notas) volta ao ponto de partida.
         orderIdRef.current = uuid();
-        setCustomer(null);
         setDeliveryDate(todayISO());
-        setMethod(DEFAULT_METHOD);
-        setDelivered(true);
-        setPaid(false);
         setNotes('');
         setQuantities({});
         setDrafts({});
