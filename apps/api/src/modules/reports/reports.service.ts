@@ -131,7 +131,16 @@ export class ReportsService {
    */
   async dashboard(input: ReportFilters): Promise<Dashboard> {
     const f = input.all ? await this.allTime(input) : input;
-    const [orders, items, products, payments, open, activeCustomers] = await Promise.all([
+    const [
+      orders,
+      items,
+      products,
+      payments,
+      open,
+      activeCustomers,
+      lastOrderRows,
+      lastPaymentRows,
+    ] = await Promise.all([
       this.prisma.order.findMany({
         where: { ...this.where(f), deliveryStatus: { not: 'CANCELED' }, type: 'REGULAR' },
         select: {
@@ -159,6 +168,25 @@ export class ReportsService {
       this.prisma.customer.findMany({
         where: { active: true, ...(f.customerIds.length ? { id: { in: f.customerIds } } : {}) },
         select: { id: true },
+      }),
+      // Last-ever (not period-scoped) order/payment dates, for "dias sem pagamento" and
+      // "último pedido" in the "Maiores clientes" table.
+      this.prisma.order.groupBy({
+        by: ['customerId'],
+        where: {
+          deliveryStatus: { not: 'CANCELED' },
+          type: 'REGULAR',
+          ...(f.customerIds.length ? { customerId: { in: f.customerIds } } : {}),
+        },
+        _max: { deliveryDate: true },
+      }),
+      this.prisma.payment.groupBy({
+        by: ['customerId'],
+        where: {
+          voidedAt: null,
+          ...(f.customerIds.length ? { customerId: { in: f.customerIds } } : {}),
+        },
+        _max: { paidOn: true },
       }),
     ]);
 
@@ -194,6 +222,7 @@ export class ReportsService {
     }
 
     const balanceByCustomer = new Map<string, number>();
+    const nameByCustomer = new Map<string, string>();
     let receivable = 0;
     for (const o of open) {
       receivable += o.remainingCents;
@@ -201,7 +230,19 @@ export class ReportsService {
         o.customerId,
         (balanceByCustomer.get(o.customerId) ?? 0) + o.remainingCents,
       );
+      nameByCustomer.set(o.customerId, o.customerName);
     }
+    for (const [customerId, v] of byCustomer) nameByCustomer.set(customerId, v.name);
+
+    const lastOrderByCustomer = new Map(
+      lastOrderRows.map((r) => [
+        r.customerId,
+        r._max.deliveryDate && fromDate(r._max.deliveryDate),
+      ]),
+    );
+    const lastPaymentByCustomer = new Map(
+      lastPaymentRows.map((r) => [r.customerId, r._max.paidOn && fromDate(r._max.paidOn)]),
+    );
 
     return {
       period: { from: f.from, to: f.to },
@@ -232,14 +273,17 @@ export class ReportsService {
           totalCents: byProductId.get(p.id)?.total ?? 0,
         }))
         .sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name, 'pt-BR')),
-      topCustomers: [...byCustomer]
-        .map(([customerId, v]) => ({
+      // Customers who ordered in the period OR still owe something today (a debtor can go
+      // quiet for months — they must not disappear from the list just for not ordering now).
+      topCustomers: [...new Set([...byCustomer.keys(), ...balanceByCustomer.keys()])]
+        .map((customerId) => ({
           customerId,
-          name: v.name,
-          invoicedCents: v.invoiced,
+          name: nameByCustomer.get(customerId) ?? '',
           receivableCents: balanceByCustomer.get(customerId) ?? 0,
+          lastOrderDate: lastOrderByCustomer.get(customerId) ?? null,
+          lastPaymentDate: lastPaymentByCustomer.get(customerId) ?? null,
         }))
-        .sort((a, b) => b.invoicedCents - a.invoicedCents),
+        .sort((a, b) => b.receivableCents - a.receivableCents),
     };
   }
 
