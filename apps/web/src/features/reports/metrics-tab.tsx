@@ -294,7 +294,7 @@ function AtRiskCard({
 
 /** "Métricas" tab of the Painel: shares the period and customers chosen above it. */
 export function MetricsTab({ filter }: { filter: PeriodFilter }) {
-  const { data, isPending, error } = useMetrics(filter);
+  const { data, isPending, isFetching, error } = useMetrics(filter);
   const { money: brl } = useHideValues();
   const c = data?.comparison;
   const previousLabel = data?.previous
@@ -314,7 +314,12 @@ export function MetricsTab({ filter }: { filter: PeriodFilter }) {
   }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div
+      className={cn(
+        'flex flex-col gap-6',
+        isFetching && !isPending ? 'opacity-60 transition-opacity' : 'transition-opacity',
+      )}
+    >
       {error && <p className="text-destructive text-sm">{error.message}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

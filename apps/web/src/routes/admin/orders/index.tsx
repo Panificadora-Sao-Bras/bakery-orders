@@ -40,7 +40,7 @@ function OrdersPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const filters: ListFilters = { ...search, page: search.page ?? 1, pageSize: 15 };
-  const { data, isPending, error } = useOrders(filters);
+  const { data, isPending, isFetching, error } = useOrders(filters);
   const sort = { key: filters.sortBy ?? 'date', dir: filters.sortDir ?? 'desc' };
   const onSort = (key: NonNullable<ListFilters['sortBy']>) => {
     const next = nextSort(sort, key, ['date', 'items', 'total']);
@@ -83,7 +83,7 @@ function OrdersPage() {
           />
         )}
         {data && data.items.length > 0 && (
-          <>
+          <div className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             <Table>
               <Thead>
                 <tr>
@@ -173,7 +173,7 @@ function OrdersPage() {
               total={data.total}
               onPage={(page) => void navigate({ search: (s: object) => ({ ...s, page }) as never })}
             />
-          </>
+          </div>
         )}
       </Card>
     </>

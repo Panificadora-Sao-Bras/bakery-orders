@@ -84,7 +84,7 @@ function DashboardPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const [filter, setFilter] = useState(initialFilter);
   const [paying, setPaying] = useState<{ id: string; name: string } | null>(null);
-  const { data, isError, error } = useDashboard(filter);
+  const { data, isError, error, isFetching } = useDashboard(filter);
   const { hidden, money: brl } = useHideValues();
   const { on: showHelp } = useHelp();
   // Customers with an open balance first (largest debt on top); any column can be clicked.
@@ -165,7 +165,12 @@ function DashboardPage() {
         {isError && <p className="text-destructive text-sm">{error.message}</p>}
         {tab === 'metrics' && <MetricsTab filter={filter} />}
         {tab === 'overview' && (
-          <>
+          <div
+            className={cn(
+              'flex flex-col gap-6',
+              isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity',
+            )}
+          >
             <FinancialSummary input={data} filter={filter} />
 
             <div className="grid gap-6 xl:grid-cols-3">
@@ -418,7 +423,7 @@ function DashboardPage() {
                 )}
               </div>
             </Card>
-          </>
+          </div>
         )}
       </div>
       <PaymentDialog

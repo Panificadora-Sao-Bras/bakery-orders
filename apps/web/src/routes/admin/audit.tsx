@@ -98,7 +98,7 @@ function AuditPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const q = useDebounced(search);
-  const { data, isPending, error } = useAudit({
+  const { data, isPending, isFetching, error } = useAudit({
     page,
     sort,
     q: q.trim() || undefined,
@@ -183,7 +183,7 @@ function AuditPage() {
           />
         )}
         {data && data.items.length > 0 && (
-          <>
+          <div className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             <Table>
               <Thead>
                 <tr>
@@ -226,7 +226,7 @@ function AuditPage() {
               total={data.total}
               onPage={setPage}
             />
-          </>
+          </div>
         )}
       </Card>
     </>
