@@ -105,7 +105,13 @@ function EmployeesPage() {
                 <tr>
                   <SortHeader label="Nome" sortKey="name" sort={sort} onSort={toggle} />
                   <SortHeader label="Cargo" sortKey="position" sort={sort} onSort={toggle} />
-                  <SortHeader label="Admissão" sortKey="hiredAt" sort={sort} onSort={toggle} />
+                  <SortHeader
+                    label="Admissão"
+                    sortKey="hiredAt"
+                    sort={sort}
+                    onSort={toggle}
+                    className="hidden md:table-cell"
+                  />
                   <SortHeader
                     label="Salário"
                     sortKey="salary"
@@ -132,7 +138,9 @@ function EmployeesPage() {
                       {e.phone && <p className="text-muted-foreground text-xs">{e.phone}</p>}
                     </Td>
                     <Td className="text-muted-foreground">{e.position}</Td>
-                    <Td className="text-muted-foreground tabular-nums">{dateBR(e.hiredAt)}</Td>
+                    <Td className="text-muted-foreground hidden tabular-nums md:table-cell">
+                      {dateBR(e.hiredAt)}
+                    </Td>
                     <Td className="text-right font-medium tabular-nums">
                       {brl(e.currentSalaryCents)}
                     </Td>

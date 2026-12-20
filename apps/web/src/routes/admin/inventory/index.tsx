@@ -68,7 +68,7 @@ function InventoryPage() {
                   label="Custo"
                   sortKey="cost"
                   align="right"
-                  className="text-right"
+                  className="hidden text-right md:table-cell"
                   {...sortProps}
                 />
                 <SortHeader
@@ -82,14 +82,14 @@ function InventoryPage() {
                   label="Produzido"
                   sortKey="produced"
                   align="right"
-                  className="text-right"
+                  className="hidden text-right sm:table-cell"
                   {...sortProps}
                 />
                 <SortHeader
                   label="Vendido"
                   sortKey="sold"
                   align="right"
-                  className="text-right"
+                  className="hidden text-right sm:table-cell"
                   {...sortProps}
                 />
                 <SortHeader
@@ -108,7 +108,7 @@ function InventoryPage() {
                   <Td className={i.active ? 'font-medium' : 'text-muted-foreground font-medium'}>
                     {i.name} ({i.unit})
                   </Td>
-                  <Td className="text-right tabular-nums">
+                  <Td className="hidden text-right tabular-nums md:table-cell">
                     {i.costCents === null ? (
                       <span className="text-muted-foreground">—</span>
                     ) : (
@@ -116,8 +116,12 @@ function InventoryPage() {
                     )}
                   </Td>
                   <Td className="text-right tabular-nums">{brl(i.currentPriceCents)}</Td>
-                  <Td className="text-right tabular-nums">{qty(i.producedTotal)}</Td>
-                  <Td className="text-right tabular-nums">{qty(i.soldTotal)}</Td>
+                  <Td className="hidden text-right tabular-nums sm:table-cell">
+                    {qty(i.producedTotal)}
+                  </Td>
+                  <Td className="hidden text-right tabular-nums sm:table-cell">
+                    {qty(i.soldTotal)}
+                  </Td>
                   <Td
                     className={
                       i.stockOnHand < 0

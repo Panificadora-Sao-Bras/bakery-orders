@@ -141,7 +141,13 @@ function CompanyAccountsPage() {
               <Thead>
                 <tr>
                   <SortHeader label="Data" sortKey="date" sort={sort} onSort={toggle} />
-                  <SortHeader label="Categoria" sortKey="category" sort={sort} onSort={toggle} />
+                  <SortHeader
+                    label="Categoria"
+                    sortKey="category"
+                    sort={sort}
+                    onSort={toggle}
+                    className="hidden sm:table-cell"
+                  />
                   <SortHeader label="Descrição" sortKey="description" sort={sort} onSort={toggle} />
                   <SortHeader
                     label="Valor"
@@ -151,7 +157,7 @@ function CompanyAccountsPage() {
                     align="right"
                     className="text-right"
                   />
-                  <Th>Situação</Th>
+                  <Th className="hidden sm:table-cell">Situação</Th>
                   <Th className="w-24" />
                 </tr>
               </Thead>
@@ -164,14 +170,14 @@ function CompanyAccountsPage() {
                     }
                   >
                     <Td className="text-muted-foreground tabular-nums">{dateBR(a.date)}</Td>
-                    <Td>
+                    <Td className="hidden sm:table-cell">
                       <Badge variant={a.category.type === 'ASSET' ? 'success' : 'warning'}>
                         {a.category.name}
                       </Badge>
                     </Td>
                     <Td>{a.description}</Td>
                     <Td className="text-right font-medium tabular-nums">{brl(a.amountCents)}</Td>
-                    <Td>
+                    <Td className="hidden sm:table-cell">
                       <Badge variant={a.settled ? 'neutral' : 'info'}>
                         {a.settled ? 'Quitado' : 'Em aberto'}
                       </Badge>
