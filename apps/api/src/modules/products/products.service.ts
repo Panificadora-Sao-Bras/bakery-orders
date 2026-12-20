@@ -9,6 +9,7 @@ const toPublic = (p: Product) => ({
   description: p.description,
   unit: p.unit,
   currentPriceCents: p.currentPriceCents,
+  costCents: p.costCents,
   active: p.active,
   createdAt: p.createdAt.toISOString(),
   updatedAt: p.updatedAt.toISOString(),
@@ -65,6 +66,7 @@ export class ProductsService {
             description: dto.description ?? null,
             unit: dto.unit,
             currentPriceCents: dto.priceCents,
+            costCents: dto.costCents ?? null,
           },
         });
         await tx.productPrice.create({

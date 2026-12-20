@@ -28,6 +28,11 @@ enum OrderType {
   OPENING_BALANCE // debt from before the system; total typed by the admin, no items
 }
 
+enum AccountType {
+  ASSET
+  LIABILITY
+}
+
 enum PaymentMethod {
   CASH
   PIX
@@ -49,6 +54,12 @@ model User {
   priceChanges   ProductPrice[]
   payments       Payment[]      @relation("PaymentCreatedBy")
   voidedPayments Payment[]      @relation("PaymentVoidedBy")
+
+  // One user account can belong to at most one employee record (e.g. a deliverer).
+  employee               Employee?
+  salaryChanges          EmployeeSalaryHistory[] @relation("SalaryChangedBy")
+  companyAccountsCreated CompanyAccount[]        @relation("CompanyAccountCreatedBy")
+  productionEntries      ProductionEntry[]       @relation("ProductionEntryCreatedBy")
 
   @@map("users")
 }
@@ -77,12 +88,16 @@ model Product {
   // Copy of the current price for fast listings. Only changed together with
   // the creation of a new ProductPrice row (same transaction).
   currentPriceCents Int      @map("current_price_cents")
+  // What the bakery pays for the inputs of this product (Estoque screen). No history: just the
+  // current figure, unlike the sale price which is append-only in ProductPrice.
+  costCents         Int?     @map("cost_cents")
   active            Boolean  @default(true)
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
-  prices ProductPrice[]
-  items  OrderItem[]
+  prices      ProductPrice[]
+  items       OrderItem[]
+  productions ProductionEntry[]
 
   @@map("products")
 }
@@ -199,4 +214,92 @@ model AuditLog {
   @@index([createdAt])
   @@index([entity, entityId])
   @@map("audit_logs")
+}
+
+model Employee {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  phone        String?
+  document     String? // CPF, free text (not validated, same as Customer)
+  position     String
+  hiredAt      DateTime  @map("hired_at") @db.Date
+  terminatedAt DateTime? @map("terminated_at") @db.Date
+  active       Boolean   @default(true)
+  // Set only for employees who also log into the system (e.g. deliverers).
+  userId       String?   @unique @map("user_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  user          User?                   @relation(fields: [userId], references: [id])
+  salaryHistory EmployeeSalaryHistory[]
+
+  @@map("employees")
+}
+
+// Salary history: every change creates a new row; never edited (same pattern as ProductPrice).
+model EmployeeSalaryHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  employeeId    String   @map("employee_id") @db.Uuid
+  salaryCents   Int      @map("salary_cents")
+  effectiveFrom DateTime @default(now()) @map("effective_from")
+  changedById   String   @map("changed_by_id") @db.Uuid
+
+  employee  Employee @relation(fields: [employeeId], references: [id])
+  changedBy User     @relation("SalaryChangedBy", fields: [changedById], references: [id])
+
+  @@index([employeeId, effectiveFrom])
+  @@map("employee_salary_history")
+}
+
+// Editable vocabulary for CompanyAccount ("categorias de contas" sub-screen).
+model AccountCategory {
+  id        String      @id @default(uuid()) @db.Uuid
+  name      String
+  type      AccountType
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  accounts CompanyAccount[]
+
+  @@unique([name, type])
+  @@map("account_categories")
+}
+
+// "Patrimônio": what the company owns (assets) and owes (liabilities), besides customer debt.
+model CompanyAccount {
+  id          String    @id @default(uuid()) @db.Uuid
+  categoryId  String    @map("category_id") @db.Uuid
+  description String
+  amountCents Int       @map("amount_cents")
+  date        DateTime  @db.Date
+  dueDate     DateTime? @map("due_date") @db.Date
+  settled     Boolean   @default(false)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  category  AccountCategory @relation(fields: [categoryId], references: [id])
+  createdBy User            @relation("CompanyAccountCreatedBy", fields: [createdById], references: [id])
+
+  @@index([categoryId])
+  @@index([date])
+  @@map("company_accounts")
+}
+
+// One row per day a batch of a product is produced ("Estoque"). Stock on hand is NOT stored:
+// it's produced (sum of this table) minus sold (sum of OrderItem), computed on read.
+model ProductionEntry {
+  id               String   @id @default(uuid()) @db.Uuid
+  productId        String   @map("product_id") @db.Uuid
+  date             DateTime @db.Date
+  quantityProduced Float    @map("quantity_produced") // half bags exist, same as OrderItem.quantity
+  createdById      String   @map("created_by_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  product   Product @relation(fields: [productId], references: [id])
+  createdBy User    @relation("ProductionEntryCreatedBy", fields: [createdById], references: [id])
+
+  @@index([productId, date])
+  @@map("production_entries")
 }

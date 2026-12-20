@@ -7,7 +7,10 @@ import { HealthModule } from './health/health.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CompanyAccountsModule } from './modules/company-accounts/company-accounts.module';
 import { CustomersModule } from './modules/customers/customers.module';
+import { EmployeesModule } from './modules/employees/employees.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
@@ -33,6 +36,9 @@ import { PrismaModule } from './prisma/prisma.module';
     PaymentsModule,
     ReportsModule,
     ImportsModule,
+    EmployeesModule,
+    CompanyAccountsModule,
+    InventoryModule,
   ],
   providers: [{ provide: APP_PIPE, useClass: ZodValidationPipe }],
 })

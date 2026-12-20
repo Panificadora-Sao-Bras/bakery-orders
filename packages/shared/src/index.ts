@@ -10,4 +10,7 @@ export * from './schemas/reports';
 export * from './schemas/imports';
 export * from './schemas/limits';
 export * from './schemas/audit';
+export * from './schemas/employees';
+export * from './schemas/company-accounts';
+export * from './schemas/inventory';
 export * from './search';

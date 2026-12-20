@@ -18,4 +18,8 @@ export const LIMITS = {
   paymentNotes: 150,
   message: 1000, // message to the customer (WhatsApp)
   search: 60,
+  document: 20, // CPF, free text
+  position: 60, // employee role/cargo
+  accountCategoryName: 60,
+  accountDescription: 150,
 } as const;

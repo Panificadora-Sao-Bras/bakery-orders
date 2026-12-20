@@ -56,9 +56,9 @@ function ProductDetails() {
               product={data}
               pending={update.isPending || changePrice.isPending}
               error={update.error?.message ?? changePrice.error?.message}
-              onSubmit={async ({ active, name, description, unit, priceCents }) => {
+              onSubmit={async ({ active, name, description, unit, priceCents, costCents }) => {
                 try {
-                  await update.mutateAsync({ active, name, description, unit });
+                  await update.mutateAsync({ active, name, description, unit, costCents });
                   if (priceCents !== data.currentPriceCents) {
                     await changePrice.mutateAsync({ priceCents });
                   }

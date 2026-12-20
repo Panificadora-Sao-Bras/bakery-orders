@@ -9,21 +9,26 @@ const priceCents = z
   .int('Informe o preço em centavos')
   .positive('Preço deve ser maior que zero');
 
+const costCents = z.number().int().nonnegative('Custo não pode ser negativo');
+
 export const createProductSchema = z.object({
   name,
   description: optionalText(LIMITS.productDescription),
   unit: unit.default('UN'),
   priceCents,
+  costCents: costCents.optional(),
 });
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
 // The price does NOT change here: use changePriceSchema (creates history).
+// Cost has no history (Estoque screen): it's just updated in place.
 export const updateProductSchema = z
   .object({
     name: name.optional(),
     description: optionalText(LIMITS.productDescription),
     unit: unit.optional(),
     active: z.boolean().optional(),
+    costCents: costCents.nullish(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Informe ao menos um campo');
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
@@ -37,6 +42,7 @@ export const productSchema = z.object({
   description: z.string().nullable(),
   unit: z.string(),
   currentPriceCents: cents,
+  costCents: cents.nullable(),
   active: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),

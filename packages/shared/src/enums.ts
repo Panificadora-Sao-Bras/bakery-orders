@@ -26,3 +26,7 @@ export const OrderType = OrderTypeEnum.enum;
 export const ReceivedMethodEnum = z.enum(['CASH', 'PIX', 'CARD']);
 export type ReceivedMethod = z.infer<typeof ReceivedMethodEnum>;
 export const ReceivedMethod = ReceivedMethodEnum.enum;
+
+export const AccountTypeEnum = z.enum(['ASSET', 'LIABILITY']);
+export type AccountType = z.infer<typeof AccountTypeEnum>;
+export const AccountType = AccountTypeEnum.enum;

@@ -19,9 +19,17 @@ import { Route as DelivererIndexRouteImport } from './routes/deliverer/index'
 import { Route as DelivererCustomersRouteImport } from './routes/deliverer/customers'
 import { Route as DelivererNewRouteImport } from './routes/deliverer/new'
 import { Route as DelivererProductsRouteImport } from './routes/deliverer/products'
+import { Route as AdminCompanyAccountsIndexRouteImport } from './routes/admin/company-accounts/index'
+import { Route as AdminCompanyAccountsIdRouteImport } from './routes/admin/company-accounts/$id'
+import { Route as AdminCompanyAccountsCategoriesRouteImport } from './routes/admin/company-accounts/categories'
+import { Route as AdminCompanyAccountsNewRouteImport } from './routes/admin/company-accounts/new'
 import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
 import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
 import { Route as AdminCustomersNewRouteImport } from './routes/admin/customers/new'
+import { Route as AdminEmployeesIndexRouteImport } from './routes/admin/employees/index'
+import { Route as AdminEmployeesIdRouteImport } from './routes/admin/employees/$id'
+import { Route as AdminEmployeesNewRouteImport } from './routes/admin/employees/new'
+import { Route as AdminInventoryIndexRouteImport } from './routes/admin/inventory/index'
 import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin/orders/$id'
 import { Route as AdminOrdersNewRouteImport } from './routes/admin/orders/new'
@@ -83,6 +91,28 @@ const DelivererProductsRoute = DelivererProductsRouteImport.update({
   path: '/products',
   getParentRoute: () => DelivererRoute,
 } as any)
+const AdminCompanyAccountsIndexRoute =
+  AdminCompanyAccountsIndexRouteImport.update({
+    id: '/company-accounts/',
+    path: '/company-accounts/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminCompanyAccountsIdRoute = AdminCompanyAccountsIdRouteImport.update({
+  id: '/company-accounts/$id',
+  path: '/company-accounts/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCompanyAccountsCategoriesRoute =
+  AdminCompanyAccountsCategoriesRouteImport.update({
+    id: '/company-accounts/categories',
+    path: '/company-accounts/categories',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminCompanyAccountsNewRoute = AdminCompanyAccountsNewRouteImport.update({
+  id: '/company-accounts/new',
+  path: '/company-accounts/new',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
   id: '/customers/',
   path: '/customers/',
@@ -96,6 +126,26 @@ const AdminCustomersIdRoute = AdminCustomersIdRouteImport.update({
 const AdminCustomersNewRoute = AdminCustomersNewRouteImport.update({
   id: '/customers/new',
   path: '/customers/new',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEmployeesIndexRoute = AdminEmployeesIndexRouteImport.update({
+  id: '/employees/',
+  path: '/employees/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEmployeesIdRoute = AdminEmployeesIdRouteImport.update({
+  id: '/employees/$id',
+  path: '/employees/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEmployeesNewRoute = AdminEmployeesNewRouteImport.update({
+  id: '/employees/new',
+  path: '/employees/new',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminInventoryIndexRoute = AdminInventoryIndexRouteImport.update({
+  id: '/inventory/',
+  path: '/inventory/',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
@@ -160,8 +210,13 @@ export interface FileRoutesByFullPath {
   '/deliverer/products': typeof DelivererProductsRoute
   '/admin/': typeof AdminIndexRoute
   '/deliverer/': typeof DelivererIndexRoute
+  '/admin/company-accounts/$id': typeof AdminCompanyAccountsIdRoute
+  '/admin/company-accounts/categories': typeof AdminCompanyAccountsCategoriesRoute
+  '/admin/company-accounts/new': typeof AdminCompanyAccountsNewRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/customers/new': typeof AdminCustomersNewRoute
+  '/admin/employees/$id': typeof AdminEmployeesIdRoute
+  '/admin/employees/new': typeof AdminEmployeesNewRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/admin/orders/new': typeof AdminOrdersNewRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
@@ -169,7 +224,10 @@ export interface FileRoutesByFullPath {
   '/admin/users/$id': typeof AdminUsersIdRoute
   '/admin/users/new': typeof AdminUsersNewRoute
   '/deliverer/orders/$id': typeof DelivererOrdersIdRoute
+  '/admin/company-accounts/': typeof AdminCompanyAccountsIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
+  '/admin/employees/': typeof AdminEmployeesIndexRoute
+  '/admin/inventory/': typeof AdminInventoryIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
@@ -183,8 +241,13 @@ export interface FileRoutesByTo {
   '/deliverer/products': typeof DelivererProductsRoute
   '/admin': typeof AdminIndexRoute
   '/deliverer': typeof DelivererIndexRoute
+  '/admin/company-accounts/$id': typeof AdminCompanyAccountsIdRoute
+  '/admin/company-accounts/categories': typeof AdminCompanyAccountsCategoriesRoute
+  '/admin/company-accounts/new': typeof AdminCompanyAccountsNewRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/customers/new': typeof AdminCustomersNewRoute
+  '/admin/employees/$id': typeof AdminEmployeesIdRoute
+  '/admin/employees/new': typeof AdminEmployeesNewRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/admin/orders/new': typeof AdminOrdersNewRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
@@ -192,7 +255,10 @@ export interface FileRoutesByTo {
   '/admin/users/$id': typeof AdminUsersIdRoute
   '/admin/users/new': typeof AdminUsersNewRoute
   '/deliverer/orders/$id': typeof DelivererOrdersIdRoute
+  '/admin/company-accounts': typeof AdminCompanyAccountsIndexRoute
   '/admin/customers': typeof AdminCustomersIndexRoute
+  '/admin/employees': typeof AdminEmployeesIndexRoute
+  '/admin/inventory': typeof AdminInventoryIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
@@ -209,8 +275,13 @@ export interface FileRoutesById {
   '/deliverer/products': typeof DelivererProductsRoute
   '/admin/': typeof AdminIndexRoute
   '/deliverer/': typeof DelivererIndexRoute
+  '/admin/company-accounts/$id': typeof AdminCompanyAccountsIdRoute
+  '/admin/company-accounts/categories': typeof AdminCompanyAccountsCategoriesRoute
+  '/admin/company-accounts/new': typeof AdminCompanyAccountsNewRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
   '/admin/customers/new': typeof AdminCustomersNewRoute
+  '/admin/employees/$id': typeof AdminEmployeesIdRoute
+  '/admin/employees/new': typeof AdminEmployeesNewRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/admin/orders/new': typeof AdminOrdersNewRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
@@ -218,7 +289,10 @@ export interface FileRoutesById {
   '/admin/users/$id': typeof AdminUsersIdRoute
   '/admin/users/new': typeof AdminUsersNewRoute
   '/deliverer/orders/$id': typeof DelivererOrdersIdRoute
+  '/admin/company-accounts/': typeof AdminCompanyAccountsIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
+  '/admin/employees/': typeof AdminEmployeesIndexRoute
+  '/admin/inventory/': typeof AdminInventoryIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
@@ -236,8 +310,13 @@ export interface FileRouteTypes {
     | '/deliverer/products'
     | '/admin/'
     | '/deliverer/'
+    | '/admin/company-accounts/$id'
+    | '/admin/company-accounts/categories'
+    | '/admin/company-accounts/new'
     | '/admin/customers/$id'
     | '/admin/customers/new'
+    | '/admin/employees/$id'
+    | '/admin/employees/new'
     | '/admin/orders/$id'
     | '/admin/orders/new'
     | '/admin/products/$id'
@@ -245,7 +324,10 @@ export interface FileRouteTypes {
     | '/admin/users/$id'
     | '/admin/users/new'
     | '/deliverer/orders/$id'
+    | '/admin/company-accounts/'
     | '/admin/customers/'
+    | '/admin/employees/'
+    | '/admin/inventory/'
     | '/admin/orders/'
     | '/admin/products/'
     | '/admin/users/'
@@ -259,8 +341,13 @@ export interface FileRouteTypes {
     | '/deliverer/products'
     | '/admin'
     | '/deliverer'
+    | '/admin/company-accounts/$id'
+    | '/admin/company-accounts/categories'
+    | '/admin/company-accounts/new'
     | '/admin/customers/$id'
     | '/admin/customers/new'
+    | '/admin/employees/$id'
+    | '/admin/employees/new'
     | '/admin/orders/$id'
     | '/admin/orders/new'
     | '/admin/products/$id'
@@ -268,7 +355,10 @@ export interface FileRouteTypes {
     | '/admin/users/$id'
     | '/admin/users/new'
     | '/deliverer/orders/$id'
+    | '/admin/company-accounts'
     | '/admin/customers'
+    | '/admin/employees'
+    | '/admin/inventory'
     | '/admin/orders'
     | '/admin/products'
     | '/admin/users'
@@ -284,8 +374,13 @@ export interface FileRouteTypes {
     | '/deliverer/products'
     | '/admin/'
     | '/deliverer/'
+    | '/admin/company-accounts/$id'
+    | '/admin/company-accounts/categories'
+    | '/admin/company-accounts/new'
     | '/admin/customers/$id'
     | '/admin/customers/new'
+    | '/admin/employees/$id'
+    | '/admin/employees/new'
     | '/admin/orders/$id'
     | '/admin/orders/new'
     | '/admin/products/$id'
@@ -293,7 +388,10 @@ export interface FileRouteTypes {
     | '/admin/users/$id'
     | '/admin/users/new'
     | '/deliverer/orders/$id'
+    | '/admin/company-accounts/'
     | '/admin/customers/'
+    | '/admin/employees/'
+    | '/admin/inventory/'
     | '/admin/orders/'
     | '/admin/products/'
     | '/admin/users/'
@@ -378,6 +476,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DelivererProductsRouteImport
       parentRoute: typeof DelivererRoute
     }
+    '/admin/company-accounts/': {
+      id: '/admin/company-accounts/'
+      path: '/company-accounts'
+      fullPath: '/admin/company-accounts/'
+      preLoaderRoute: typeof AdminCompanyAccountsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/company-accounts/$id': {
+      id: '/admin/company-accounts/$id'
+      path: '/company-accounts/$id'
+      fullPath: '/admin/company-accounts/$id'
+      preLoaderRoute: typeof AdminCompanyAccountsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/company-accounts/categories': {
+      id: '/admin/company-accounts/categories'
+      path: '/company-accounts/categories'
+      fullPath: '/admin/company-accounts/categories'
+      preLoaderRoute: typeof AdminCompanyAccountsCategoriesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/company-accounts/new': {
+      id: '/admin/company-accounts/new'
+      path: '/company-accounts/new'
+      fullPath: '/admin/company-accounts/new'
+      preLoaderRoute: typeof AdminCompanyAccountsNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/customers/': {
       id: '/admin/customers/'
       path: '/customers'
@@ -397,6 +523,34 @@ declare module '@tanstack/react-router' {
       path: '/customers/new'
       fullPath: '/admin/customers/new'
       preLoaderRoute: typeof AdminCustomersNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/employees/': {
+      id: '/admin/employees/'
+      path: '/employees'
+      fullPath: '/admin/employees/'
+      preLoaderRoute: typeof AdminEmployeesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/employees/$id': {
+      id: '/admin/employees/$id'
+      path: '/employees/$id'
+      fullPath: '/admin/employees/$id'
+      preLoaderRoute: typeof AdminEmployeesIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/employees/new': {
+      id: '/admin/employees/new'
+      path: '/employees/new'
+      fullPath: '/admin/employees/new'
+      preLoaderRoute: typeof AdminEmployeesNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/inventory/': {
+      id: '/admin/inventory/'
+      path: '/inventory'
+      fullPath: '/admin/inventory/'
+      preLoaderRoute: typeof AdminInventoryIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/orders/': {
@@ -475,15 +629,23 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminCompanyAccountsIdRoute: typeof AdminCompanyAccountsIdRoute
+  AdminCompanyAccountsCategoriesRoute: typeof AdminCompanyAccountsCategoriesRoute
+  AdminCompanyAccountsNewRoute: typeof AdminCompanyAccountsNewRoute
   AdminCustomersIdRoute: typeof AdminCustomersIdRoute
   AdminCustomersNewRoute: typeof AdminCustomersNewRoute
+  AdminEmployeesIdRoute: typeof AdminEmployeesIdRoute
+  AdminEmployeesNewRoute: typeof AdminEmployeesNewRoute
   AdminOrdersIdRoute: typeof AdminOrdersIdRoute
   AdminOrdersNewRoute: typeof AdminOrdersNewRoute
   AdminProductsIdRoute: typeof AdminProductsIdRoute
   AdminProductsNewRoute: typeof AdminProductsNewRoute
   AdminUsersIdRoute: typeof AdminUsersIdRoute
   AdminUsersNewRoute: typeof AdminUsersNewRoute
+  AdminCompanyAccountsIndexRoute: typeof AdminCompanyAccountsIndexRoute
   AdminCustomersIndexRoute: typeof AdminCustomersIndexRoute
+  AdminEmployeesIndexRoute: typeof AdminEmployeesIndexRoute
+  AdminInventoryIndexRoute: typeof AdminInventoryIndexRoute
   AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
   AdminUsersIndexRoute: typeof AdminUsersIndexRoute
@@ -492,15 +654,23 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminCompanyAccountsIdRoute: AdminCompanyAccountsIdRoute,
+  AdminCompanyAccountsCategoriesRoute: AdminCompanyAccountsCategoriesRoute,
+  AdminCompanyAccountsNewRoute: AdminCompanyAccountsNewRoute,
   AdminCustomersIdRoute: AdminCustomersIdRoute,
   AdminCustomersNewRoute: AdminCustomersNewRoute,
+  AdminEmployeesIdRoute: AdminEmployeesIdRoute,
+  AdminEmployeesNewRoute: AdminEmployeesNewRoute,
   AdminOrdersIdRoute: AdminOrdersIdRoute,
   AdminOrdersNewRoute: AdminOrdersNewRoute,
   AdminProductsIdRoute: AdminProductsIdRoute,
   AdminProductsNewRoute: AdminProductsNewRoute,
   AdminUsersIdRoute: AdminUsersIdRoute,
   AdminUsersNewRoute: AdminUsersNewRoute,
+  AdminCompanyAccountsIndexRoute: AdminCompanyAccountsIndexRoute,
   AdminCustomersIndexRoute: AdminCustomersIndexRoute,
+  AdminEmployeesIndexRoute: AdminEmployeesIndexRoute,
+  AdminInventoryIndexRoute: AdminInventoryIndexRoute,
   AdminOrdersIndexRoute: AdminOrdersIndexRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
   AdminUsersIndexRoute: AdminUsersIndexRoute,

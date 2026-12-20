@@ -53,6 +53,7 @@ export function ProductForm({
       description: product?.description ?? '',
       unit: product?.unit ?? 'UN',
       priceCents: product?.currentPriceCents ?? 0,
+      costCents: product?.costCents ?? undefined,
       active: product?.active ?? true,
     },
   });
@@ -97,6 +98,20 @@ export function ProductForm({
               name="priceCents"
               render={({ field }) => (
                 <MoneyInput id="price" value={field.value ?? 0} onChange={field.onChange} />
+              )}
+            />
+          </Field>
+          <Field
+            label="Custo de compra"
+            htmlFor="cost"
+            error={errors.costCents?.message}
+            hint="Opcional: quanto custa produzir, pra comparar com o preço de venda no Estoque"
+          >
+            <Controller
+              control={control}
+              name="costCents"
+              render={({ field }) => (
+                <MoneyInput id="cost" value={field.value ?? 0} onChange={field.onChange} />
               )}
             />
           </Field>
