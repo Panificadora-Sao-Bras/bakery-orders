@@ -103,7 +103,13 @@ function ProductsPage() {
               <Thead>
                 <tr>
                   <SortHeader label="Produto" sortKey="name" sort={sort} onSort={toggle} />
-                  <SortHeader label="Unidade" sortKey="unit" sort={sort} onSort={toggle} />
+                  <SortHeader
+                    label="Unidade"
+                    sortKey="unit"
+                    sort={sort}
+                    onSort={toggle}
+                    className="hidden sm:table-cell"
+                  />
                   <SortHeader
                     label="Preço atual"
                     sortKey="price"
@@ -133,7 +139,7 @@ function ProductsPage() {
                         </p>
                       )}
                     </Td>
-                    <Td className="text-muted-foreground">{p.unit}</Td>
+                    <Td className="text-muted-foreground hidden sm:table-cell">{p.unit}</Td>
                     <Td className="text-right font-medium tabular-nums">
                       {brl(p.currentPriceCents)}
                     </Td>

@@ -121,7 +121,13 @@ function UsersPage() {
               <Thead>
                 <tr>
                   <SortHeader label="Nome" sortKey="name" sort={sort} onSort={toggle} />
-                  <SortHeader label="Login" sortKey="login" sort={sort} onSort={toggle} />
+                  <SortHeader
+                    label="Login"
+                    sortKey="login"
+                    sort={sort}
+                    onSort={toggle}
+                    className="hidden sm:table-cell"
+                  />
                   <SortHeader label="Papel" sortKey="role" sort={sort} onSort={toggle} />
                   <SortHeader label="Situação" sortKey="active" sort={sort} onSort={toggle} />
                   <Th className="w-24" />
@@ -134,7 +140,7 @@ function UsersPage() {
                     onOpen={() => void navigate({ to: '/admin/users/$id', params: { id: u.id } })}
                   >
                     <Td className="font-medium">{u.name}</Td>
-                    <Td className="text-muted-foreground">@{u.login}</Td>
+                    <Td className="text-muted-foreground hidden sm:table-cell">@{u.login}</Td>
                     <Td>
                       <Badge variant={u.role === 'ADMIN' ? 'info' : 'neutral'}>
                         {ROLE_LABEL[u.role]}

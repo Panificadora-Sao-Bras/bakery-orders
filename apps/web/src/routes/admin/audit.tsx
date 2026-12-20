@@ -147,7 +147,7 @@ function AuditPage() {
               ))}
             </Select>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <DatePicker aria-label="De" value={from} onChange={filter(setFrom)} />
             <span className="text-muted-foreground text-sm">até</span>
             <DatePicker aria-label="Até" value={to} onChange={filter(setTo)} />

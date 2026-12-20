@@ -100,7 +100,7 @@ export function OrderFiltersBar({
           </option>
         ))}
       </Select>
-      <div className="flex items-center gap-2 sm:col-span-2">
+      <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
         <DatePicker
           aria-label="Entrega de"
           value={filters.from ?? ''}
