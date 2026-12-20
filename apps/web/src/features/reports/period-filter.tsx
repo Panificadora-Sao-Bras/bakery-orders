@@ -55,7 +55,7 @@ export function PeriodFilterBar({
 
   return (
     <div className="bg-card flex flex-wrap items-center gap-3 rounded-xl border p-3">
-      <div className="bg-muted flex rounded-lg p-1">
+      <div className="bg-muted flex min-w-0 max-w-full overflow-x-auto rounded-lg p-1">
         {OPTIONS.map((p) => (
           <button
             key={p.id}
@@ -76,10 +76,10 @@ export function PeriodFilterBar({
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <DatePicker
           aria-label="De"
-          className="w-[10.5rem]"
+          className="w-36 sm:w-[10.5rem]"
           value={value.all && effectiveFrom ? effectiveFrom : value.from}
           max={value.to}
           onChange={(v) => {
@@ -91,7 +91,7 @@ export function PeriodFilterBar({
         <span className="text-muted-foreground text-sm">até</span>
         <DatePicker
           aria-label="Até"
-          className="w-[10.5rem]"
+          className="w-36 sm:w-[10.5rem]"
           value={value.to}
           min={value.from}
           onChange={(v) => {

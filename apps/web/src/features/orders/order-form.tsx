@@ -186,11 +186,11 @@ export function OrderForm({
               <div
                 key={p.id}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg border px-3 py-2.5',
+                  'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5',
                   q > 0 ? 'border-primary/40 bg-primary-soft/50' : 'border-transparent',
                 )}
               >
-                <div className="min-w-0 flex-1">
+                <div className="w-full min-w-0 flex-1 sm:w-auto">
                   <p className="truncate text-sm font-medium">{p.name}</p>
                   <p className="text-muted-foreground text-xs">
                     {brl(p.currentPriceCents)} / {p.unit}
@@ -326,7 +326,7 @@ export function OrderForm({
 
       <div
         className={cn(
-          'bg-card border-primary flex items-center justify-between gap-4 rounded-xl border p-4 shadow-sm',
+          'bg-card border-primary flex flex-col gap-4 rounded-xl border p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between',
           inField && 'sticky bottom-24 z-10',
         )}
       >
