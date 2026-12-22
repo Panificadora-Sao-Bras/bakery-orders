@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { LIMITS } from '@orders/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,6 +50,35 @@ export function ClearFilters({ active, onClear }: { active: boolean; onClear: ()
   return (
     <Button type="button" variant="ghost" size="sm" onClick={onClear}>
       <X /> Limpar filtros
+    </Button>
+  );
+}
+
+/**
+ * Shows/hides a filter panel. `active` lights up a dot while the panel is closed and some
+ * filter is applied, so it stays obvious the list is filtered even with the panel collapsed.
+ */
+export function FiltersToggle({
+  open,
+  onToggle,
+  active,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  active?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onToggle}
+      aria-pressed={open}
+      className={cn('relative', open && 'border-primary/40 bg-primary-soft text-primary')}
+    >
+      <SlidersHorizontal /> Filtros
+      {active && !open && (
+        <span className="bg-primary absolute top-1 right-1 size-1.5 rounded-full" />
+      )}
     </Button>
   );
 }

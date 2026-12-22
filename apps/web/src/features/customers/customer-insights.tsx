@@ -27,7 +27,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatCard } from '@/components/shared/stat-card';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { brl, dateBR, plural, qty } from '@/lib/format';
+import { dateBR, plural, qty } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useCustomerInsights } from './queries';
 import { useHideValues } from '../reports/privacy';
@@ -52,8 +52,8 @@ interface Line {
   text: string;
 }
 
-/** Plain-language reading of the numbers. */
-function readings(i: CustomerInsights): Line[] {
+/** Plain-language reading of the numbers. `money` masks values in anonymous mode. */
+function readings(i: CustomerInsights, money: (cents: number) => string): Line[] {
   const out: Line[] = [];
   const billed = i.purchasedCents + i.openingBalanceCents;
 
@@ -81,13 +81,13 @@ function readings(i: CustomerInsights): Line[] {
     if (i.previous30Cents === 0) {
       out.push({
         tone: 'info',
-        text: `Nos últimos 30 dias comprou ${brl(i.last30Cents)}; não houve compras nos 30 dias anteriores.`,
+        text: `Nos últimos 30 dias comprou ${money(i.last30Cents)}; não houve compras nos 30 dias anteriores.`,
       });
     } else {
       const delta = Math.round(((i.last30Cents - i.previous30Cents) / i.previous30Cents) * 100);
       out.push({
         tone: delta >= 0 ? 'success' : 'warning',
-        text: `Compras dos últimos 30 dias: ${brl(i.last30Cents)}, ${Math.abs(delta)}% ${delta >= 0 ? 'a mais' : 'a menos'} que nos 30 dias anteriores (${brl(i.previous30Cents)}).`,
+        text: `Compras dos últimos 30 dias: ${money(i.last30Cents)}, ${Math.abs(delta)}% ${delta >= 0 ? 'a mais' : 'a menos'} que nos 30 dias anteriores (${money(i.previous30Cents)}).`,
       });
     }
   }
@@ -95,7 +95,7 @@ function readings(i: CustomerInsights): Line[] {
   if (i.balanceCents > 0) {
     out.push({
       tone: 'warning',
-      text: `Deve ${brl(i.balanceCents)}, ${pct(i.balanceCents, billed)}% de tudo que já foi cobrado (${brl(billed)}).`,
+      text: `Deve ${money(i.balanceCents)}, ${pct(i.balanceCents, billed)}% de tudo que já foi cobrado (${money(billed)}).`,
     });
   } else {
     out.push({ tone: 'success', text: 'Não tem nenhum saldo em aberto.' });
@@ -107,7 +107,7 @@ function readings(i: CustomerInsights): Line[] {
     );
     out.push({
       tone: i.balanceCents > 0 && days > 60 ? 'warning' : 'info',
-      text: `Último pagamento: ${brl(i.lastPayment.amountCents)} em ${dateBR(i.lastPayment.date)} (${daysAgoText(days)}).`,
+      text: `Último pagamento: ${money(i.lastPayment.amountCents)} em ${dateBR(i.lastPayment.date)} (${daysAgoText(days)}).`,
     });
   } else if (i.balanceCents > 0) {
     out.push({ tone: 'warning', text: 'Nenhum pagamento registrado até agora.' });
@@ -258,7 +258,7 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
                       axisLine={false}
                       fontSize={12}
                       width={60}
-                      tickFormatter={(v: number) => `R$ ${v}`}
+                      tickFormatter={(v: number) => (hidden ? '••' : `R$ ${v}`)}
                     />
                     <Tooltip
                       cursor={{ fill: '#f3eee3' }}
@@ -299,7 +299,7 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
                       axisLine={false}
                       fontSize={12}
                       width={60}
-                      tickFormatter={(v: number) => `R$ ${v}`}
+                      tickFormatter={(v: number) => (hidden ? '••' : `R$ ${v}`)}
                     />
                     <Tooltip formatter={(v) => brl(Math.round(Number(v) * 100))} />
                     <Area
@@ -346,7 +346,7 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
                         tickLine={false}
                         axisLine={false}
                         fontSize={12}
-                        tickFormatter={(v: number) => `R$ ${v}`}
+                        tickFormatter={(v: number) => (hidden ? '••' : `R$ ${v}`)}
                       />
                       <YAxis
                         type="category"
@@ -377,7 +377,7 @@ export function CustomerInsightsPanel({ customerId }: { customerId: string }) {
               </CardHeader>
               <CardContent>
                 <ul className="flex flex-col gap-3">
-                  {readings(i).map((l) => {
+                  {readings(i, brl).map((l) => {
                     const Icon = ICON[l.tone];
                     return (
                       <li key={l.text} className="flex items-start gap-2.5 text-sm">
