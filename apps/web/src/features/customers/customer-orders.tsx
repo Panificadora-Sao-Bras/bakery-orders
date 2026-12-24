@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ClipboardList } from 'lucide-react';
 import type { DeliveryStatus, PaymentMethod, PaymentStatus } from '@orders/shared';
-import { ClearFilters, SearchInput } from '@/components/shared/filters';
+import { ClearFilters, FiltersToggle, SearchInput } from '@/components/shared/filters';
 import { EmptyState } from '@/components/shared/empty-state';
 import { MoneyInput } from '@/components/shared/money-input';
 import { Pagination } from '@/components/shared/pagination';
@@ -30,6 +30,7 @@ const INITIAL: Filters = { page: 1, sortBy: 'date', sortDir: 'desc' };
 export function CustomerOrders({ customerId }: { customerId: string }) {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(INITIAL);
+  const [open, setOpen] = useState(false);
   // Typing amounts or dates should not fire a request per keystroke.
   const applied = useDebounced(filters, 350);
   const { data, isPending, isFetching, error } = useOrders({
@@ -73,80 +74,85 @@ export function CustomerOrders({ customerId }: { customerId: string }) {
         </CardDescription>
       </CardHeader>
 
-      <div className="grid gap-3 border-y p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex flex-wrap items-center gap-3 border-y p-4">
         <SearchInput
-          className="sm:col-span-2 lg:col-span-4"
           placeholder="Buscar por data (ex.: 21/04/2026), produto ou observação"
           value={filters.q ?? ''}
           onChange={(v) => set({ q: v || undefined })}
         />
-        <Field label="Entrega de">
-          <DatePicker value={filters.from ?? ''} onChange={(v) => set({ from: v || undefined })} />
-        </Field>
-        <Field label="Entrega até">
-          <DatePicker value={filters.to ?? ''} onChange={(v) => set({ to: v || undefined })} />
-        </Field>
-        <Field label="Valor a partir de">
-          <MoneyInput
-            value={filters.minTotalCents ?? 0}
-            onChange={(v) => set({ minTotalCents: v || undefined })}
-          />
-        </Field>
-        <Field label="Valor até">
-          <MoneyInput
-            value={filters.maxTotalCents ?? 0}
-            onChange={(v) => set({ maxTotalCents: v || undefined })}
-          />
-        </Field>
-        <Field label="Pagamento">
-          <Select
-            value={filters.paymentStatus ?? ''}
-            onChange={(e) =>
-              set({ paymentStatus: (e.target.value || undefined) as PaymentStatus | undefined })
-            }
-          >
-            <option value="">Todos</option>
-            {Object.entries(PAYMENT_STATUS_LABEL).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Entrega">
-          <Select
-            value={filters.deliveryStatus ?? ''}
-            onChange={(e) =>
-              set({ deliveryStatus: (e.target.value || undefined) as DeliveryStatus | undefined })
-            }
-          >
-            <option value="">Todas</option>
-            {Object.entries(DELIVERY_STATUS_LABEL).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Forma">
-          <Select
-            value={filters.paymentMethod ?? ''}
-            onChange={(e) =>
-              set({ paymentMethod: (e.target.value || undefined) as PaymentMethod | undefined })
-            }
-          >
-            <option value="">Todas</option>
-            {Object.entries(PAYMENT_METHOD_LABEL).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="flex items-end">
-          <ClearFilters active={dirty} onClear={() => setFilters(INITIAL)} />
-        </div>
+        <FiltersToggle open={open} onToggle={() => setOpen((o) => !o)} active={dirty} />
       </div>
+
+      {open && (
+        <div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Entrega de">
+            <DatePicker value={filters.from ?? ''} onChange={(v) => set({ from: v || undefined })} />
+          </Field>
+          <Field label="Entrega até">
+            <DatePicker value={filters.to ?? ''} onChange={(v) => set({ to: v || undefined })} />
+          </Field>
+          <Field label="Valor a partir de">
+            <MoneyInput
+              value={filters.minTotalCents ?? 0}
+              onChange={(v) => set({ minTotalCents: v || undefined })}
+            />
+          </Field>
+          <Field label="Valor até">
+            <MoneyInput
+              value={filters.maxTotalCents ?? 0}
+              onChange={(v) => set({ maxTotalCents: v || undefined })}
+            />
+          </Field>
+          <Field label="Pagamento">
+            <Select
+              value={filters.paymentStatus ?? ''}
+              onChange={(e) =>
+                set({ paymentStatus: (e.target.value || undefined) as PaymentStatus | undefined })
+              }
+            >
+              <option value="">Todos</option>
+              {Object.entries(PAYMENT_STATUS_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Entrega">
+            <Select
+              value={filters.deliveryStatus ?? ''}
+              onChange={(e) =>
+                set({ deliveryStatus: (e.target.value || undefined) as DeliveryStatus | undefined })
+              }
+            >
+              <option value="">Todas</option>
+              {Object.entries(DELIVERY_STATUS_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Forma">
+            <Select
+              value={filters.paymentMethod ?? ''}
+              onChange={(e) =>
+                set({ paymentMethod: (e.target.value || undefined) as PaymentMethod | undefined })
+              }
+            >
+              <option value="">Todas</option>
+              {Object.entries(PAYMENT_METHOD_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="flex items-end">
+            <ClearFilters active={dirty} onClear={() => setFilters(INITIAL)} />
+          </div>
+        </div>
+      )}
 
       {isPending && (
         <div className="flex flex-col gap-2 p-4">
